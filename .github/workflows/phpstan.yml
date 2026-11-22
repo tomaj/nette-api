@@ -15,11 +15,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '8.4', '8.5' ]
+        php: [ '8.4', '8.5', '8.6' ]
         experimental: [ false ]
         include:
-          - php: '8.6'
+          - php: '8.7'
             experimental: true
+    # PHP 8.7 is a nightly build: it runs to show problems early but does not fail the workflow
     continue-on-error: ${{ matrix.experimental }}
 
     name: PHPstan PHP ${{ matrix.php }}
@@ -29,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main after 2.40.0 (PHP 8.6 stable)
         with:
           php-version: ${{ matrix.php }}
           coverage: none
