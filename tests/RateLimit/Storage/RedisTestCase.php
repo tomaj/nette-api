@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\RateLimit\Storage;
 
+use Predis\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tomaj\NetteApi\RateLimit\Algorithm\FixedWindow;
 use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
@@ -32,7 +33,7 @@ abstract class RedisTestCase extends StorageTestCase
     {
         if (!extension_loaded('redis')) {
             try {
-                $predis = new \Predis\Client(['host' => self::host(), 'port' => self::port()]);
+                $predis = new Client(['host' => self::host(), 'port' => self::port()]);
                 foreach ($predis->keys($this->prefix . '*') as $key) {
                     $predis->del($key);
                 }

@@ -105,7 +105,9 @@ final class LimiterTest extends TestCase
         $this->assertTrue($limiter->consume($context)[0]->accepted);
         $this->assertFalse($limiter->consume($context)[0]->accepted);
         $this->assertTrue($limiter->consume(ContextFactory::create(ip: '5.6.7.8'))[0]->accepted);
-        $this->assertSame([], $limiter->consume(ContextFactory::create(ip: '')), 'no key, no limit');
+        $this->assertTrue($limiter->consume(ContextFactory::create(ip: ''))[0]->accepted);
+        $this->assertTrue($limiter->consume(ContextFactory::create(ip: ''))[0]->accepted);
+        $this->assertFalse($limiter->consume(ContextFactory::create(ip: ''))[0]->accepted, 'requests without an address share one quota, the limit stays on');
     }
 
     public function testHighestLimit(): void
@@ -270,14 +272,6 @@ final class LimiterTest extends TestCase
         $this->assertSame([[sprintf("Rate limit 'p' is skipped, the authorization %s returned no identity after a successful authorized(). When it overrides authorized(), override getIdentity() too.", $authorization::class), ILogger::WARNING]], $logger->logs); // @phpstan-ignore property.notFound
 
         $logger->logs = []; // @phpstan-ignore property.notFound
-        $withoutIp = new SlidingWindowLimiter('q', 5, 60, new CompositeKey(new IdentityKey(), new IpKey()), new InMemoryStorage(), null, $logger);
-        $this->assertSame([], $withoutIp->consume(new RateLimitContext(
-            new Api(new EndpointIdentifier('GET', 1, 'users'), new AlwaysOkHandler(), $authorization),
-            new Request('Api:Api:default'),
-            RateLimitStage::AfterAuthorization,
-            '',
-            'user',
-        )), 'with the identity another part of the key decides');
         $ownKey = new class implements RateLimitKeyInterface {
             public function key(RateLimitContext $context): ?string
             {
@@ -289,6 +283,14 @@ final class LimiterTest extends TestCase
                 return false;
             }
         };
+        $otherPart = new SlidingWindowLimiter('q', 5, 60, new CompositeKey(new IdentityKey(), $ownKey), new InMemoryStorage(), null, $logger);
+        $this->assertSame([], $otherPart->consume(new RateLimitContext(
+            new Api(new EndpointIdentifier('GET', 1, 'users'), new AlwaysOkHandler(), $authorization),
+            new Request('Api:Api:default'),
+            RateLimitStage::AfterAuthorization,
+            '1.2.3.4',
+            'user',
+        )), 'with the identity another part of the key decides');
         $skipped = new SlidingWindowLimiter('r', 5, 60, $ownKey, new InMemoryStorage(), null, $logger);
         $this->assertSame([], $skipped->consume(new RateLimitContext(
             new Api(new EndpointIdentifier('GET', 1, 'users'), new AlwaysOkHandler(), $authorization),

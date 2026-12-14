@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\Test\RateLimit\Storage;
 
 use Tomaj\NetteApi\RateLimit\Storage\AlgorithmStep;
+use Tomaj\NetteApi\RateLimit\Storage\InMemoryStorage;
 use Tomaj\NetteApi\RateLimit\Algorithm\FixedWindow;
+use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
 use Tomaj\NetteApi\RateLimit\Algorithm\SlidingWindow;
 use Tomaj\NetteApi\RateLimit\Algorithm\TokenBucket;
 use PHPUnit\Framework\TestCase;
@@ -179,8 +181,8 @@ final class KeyValueStorageTest extends TestCase
     public function testAFailingAlgorithmIsABugNotAnOutage(): void
     {
         $error = new \RuntimeException('an unexpected state');
-        $algorithm = new class ($error) implements RateLimitAlgorithmInterface {
-            public function __construct(private readonly \RuntimeException $error)
+        $algorithm = new readonly class ($error) implements RateLimitAlgorithmInterface {
+            public function __construct(private \RuntimeException $error)
             {
             }
 
@@ -199,8 +201,8 @@ final class KeyValueStorageTest extends TestCase
         }
 
         $bug = new \LogicException('a bug');
-        $algorithm = new class ($bug) implements RateLimitAlgorithmInterface {
-            public function __construct(private readonly \LogicException $bug)
+        $algorithm = new readonly class ($bug) implements RateLimitAlgorithmInterface {
+            public function __construct(private \LogicException $bug)
             {
             }
 

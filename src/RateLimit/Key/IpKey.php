@@ -21,7 +21,7 @@ final readonly class IpKey implements RateLimitKeyInterface
     public const int MAX_LENGTH = 45;
 
     #[\Override]
-    public function key(RateLimitContext $context): ?string
+    public function key(RateLimitContext $context): string
     {
         $ip = $context->ip();
         if ($ip === null) {

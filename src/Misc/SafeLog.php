@@ -14,12 +14,15 @@ use Tracy\ILogger;
  */
 final class SafeLog
 {
-    public static function write(string|\Throwable $value, string $level, ?ILogger $logger = null): void
+    /**
+     * @param string $context says in error_log what failed, error_log gets only the message of a Throwable, not its trace
+     */
+    public static function write(string|\Throwable $value, string $level, ?ILogger $logger = null, string $context = ''): void
     {
         try {
             $logger !== null ? $logger->log($value, $level) : Debugger::log($value, $level);
         } catch (\Throwable $logError) {
-            error_log(($value instanceof \Throwable ? $value->getMessage() : $value) . ' (the logger failed: ' . $logError->getMessage() . ')');
+            error_log($context . ($value instanceof \Throwable ? $value->getMessage() : $value) . ' (the logger failed: ' . $logError->getMessage() . ')');
         }
     }
 }

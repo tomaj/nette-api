@@ -380,7 +380,7 @@ final class ApiPresenter implements IPresenter
                 $this->logRequest($request, $apiLogger, $code, $end - $start, $ip);
             } catch (Throwable $throwable) {
                 // the handler has run, a broken logger or IP detector must not lose its response, so the error is only logged
-                SafeLog::write($throwable, ILogger::EXCEPTION);
+                SafeLog::write($throwable, ILogger::EXCEPTION, context: 'The request log failed: ');
             }
         }
 

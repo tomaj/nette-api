@@ -15,7 +15,7 @@ use Tomaj\NetteApi\Api;
  * and the presenter reads the address once per request. The identity is a plain property, the presenter
  * already has it from AuthorizationIdentityInterface::getIdentity() after the authorization.
  */
-final readonly class RateLimitContext
+final class RateLimitContext
 {
     /**
      * @param string|(\Closure(): ?string)|null $ip the client IP, or how to get it when a limiter needs it
@@ -23,11 +23,11 @@ final readonly class RateLimitContext
      *                              or when the authorization does not provide one
      */
     public function __construct(
-        public Api $api,
-        public Request $request,
-        public RateLimitStage $stage,
+        public readonly Api $api,
+        public readonly Request $request,
+        public readonly RateLimitStage $stage,
         private string|\Closure|null $ip,
-        public ?string $identity = null,
+        public readonly ?string $identity = null,
     ) {
     }
 
@@ -36,6 +36,10 @@ final readonly class RateLimitContext
      */
     public function ip(): ?string
     {
-        return $this->ip instanceof \Closure ? ($this->ip)() : $this->ip;
+        if ($this->ip instanceof \Closure) {
+            $this->ip = ($this->ip)();
+        }
+
+        return $this->ip;
     }
 }

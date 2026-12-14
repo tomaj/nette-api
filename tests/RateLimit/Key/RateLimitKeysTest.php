@@ -53,7 +53,7 @@ final class RateLimitKeysTest extends TestCase
         $key = new CompositeKey(new IpKey(), new EndpointKey());
         $this->assertFalse($key->needsIdentity());
         $this->assertSame('ip:1.2.3.4|endpoint:GET:2:users:list', $key->key(ContextFactory::create()));
-        $this->assertNull($key->key(ContextFactory::create(ip: '')), 'a part without a key skips the limit');
+        $this->assertSame('ip:unknown|endpoint:GET:2:users:list', $key->key(ContextFactory::create(ip: '')), 'an empty address keeps the limit of an endpoint on');
 
         $key = new CompositeKey(new EndpointKey(), new IdentityKey());
         $this->assertTrue($key->needsIdentity());

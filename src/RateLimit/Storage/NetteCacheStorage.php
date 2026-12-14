@@ -98,10 +98,8 @@ final class NetteCacheStorage extends KeyValueStorage
     }
 
     /**
-     * A file deleted again and again, or a file system where the inodes of a path and of an open file differ, cannot be tested
-     * without faking the file system; the counter is then updated without the lock.
-     *
-     * @infection-ignore-all
+     * A file deleted again and again, or a file system where the inodes of a path and of an open file differ, would retry
+     * without end; after the third attempt the counter is updated without the lock.
      */
     private static function mayRetry(int $attempt): bool
     {
