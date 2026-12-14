@@ -379,7 +379,7 @@ http:
 	proxy: 10.0.0.0/8      # vaša reverse proxy alebo load balancer
 ```
 
-Bez toho všetci klienti za reverse proxy zdieľajú jednu kvótu, kvótu proxy. V debug režime bez `http: proxy:` prvá požiadavka s hlavičkou `X-Forwarded-For` alebo `Forwarded` zapíše do logu varovanie s touto opravou, raz za proces. Vlastný detektor sám rozhoduje, ktorým hlavičkám verí. IPv6 klient ovláda celú podsieť, preto je kvóta na `/64`; adresa IPv4 mapovaná do IPv6 (`::ffff:1.2.3.4`) sa počíta ako IPv4. Hodnota dlhšia než IP (45 znakov) sa zahashuje, takže podvrhnuté hlavičky nevytvoria dlhé kľúče v úložisku.
+Bez toho všetci klienti za reverse proxy zdieľajú jednu kvótu, kvótu proxy. V debug režime bez `http: proxy:` prvá požiadavka s hlavičkou `X-Forwarded-For` alebo `Forwarded` zapíše do logu varovanie s touto opravou, raz za proces. Vlastný detektor sám rozhoduje, ktorým hlavičkám verí. IPv6 klient ovláda celú podsieť, preto je kvóta na `/64`; adresa IPv4 mapovaná do IPv6 (`::ffff:1.2.3.4`) sa počíta ako IPv4. Hodnota dlhšia než IP (45 znakov) sa zahashuje, takže podvrhnuté hlavičky nevytvoria dlhé kľúče v úložisku. Požiadavky, pre ktoré vlastný detektor vráti prázdnu adresu, zdieľajú jednu kvótu, takže limit zostáva zapnutý.
 
 ### Logujú sa odpovede 429?
 

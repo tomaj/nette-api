@@ -339,6 +339,18 @@ final class ApiPresenterIpDetectorTest extends TestCase
         $this->assertSame(500, $presenter->response->getCode());
     }
 
+    public function testAMalformedResultOfAnOwnLimiterGoesToTheErrorHandler(): void
+    {
+        $limiter = new class implements RateLimiterInterface {
+            public function consume(RateLimitContext $context, int $cost = 1): array
+            {
+                // @phpstan-ignore return.type
+                return [new \stdClass()];
+            }
+        };
+        $this->failingLimiterExpected($this->presenter($limiter, ipDetector: true), '::consume() returned stdClass in its list, but it must return only Tomaj\NetteApi\RateLimit\RateLimitResult.');
+    }
+
     public function testAnExceptionOfAnOwnLimiterGoesToTheErrorHandler(): void
     {
         $limiter = new class implements RateLimiterInterface {

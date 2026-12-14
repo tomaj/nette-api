@@ -34,7 +34,13 @@ abstract class KeyValueStorage implements RateLimitStorageInterface
         } catch (\Exception $e) {
             throw self::failure('read from', $key, $e);
         }
-        $step = $algorithm->step($state, $limit, $interval, $cost, $now);
+        try {
+            $step = $algorithm->step($state, $limit, $interval, $cost, $now);
+        } catch (\LogicException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new \LogicException(sprintf('The rate limit algorithm %s failed: %s', $algorithm::class, $e->getMessage()), 0, $e);
+        }
         if ($step->state !== null) {
             try {
                 $this->save($key, $step->state, $step->ttl, $now);

@@ -66,7 +66,7 @@ final class NetteCacheStorage extends KeyValueStorage
     /**
      * @return resource|null the locked file, null when the file cannot be used or locked (the counter is then updated without the lock)
      */
-    private function lock(string $key)
+    private function lock(string $key, int $attempt = 1)
     {
         if ($this->lockDirectory === false) {
             return null;
@@ -91,10 +91,21 @@ final class NetteCacheStorage extends KeyValueStorage
             flock($handle, LOCK_UN);
             fclose($handle);
             unset($this->locks[$index]);
-            return $this->lock($key);
+            return self::mayRetry($attempt) ? $this->lock($key, $attempt + 1) : null;
         }
 
         return $handle;
+    }
+
+    /**
+     * A file deleted again and again, or a file system where the inodes of a path and of an open file differ, cannot be tested
+     * without faking the file system; the counter is then updated without the lock.
+     *
+     * @infection-ignore-all
+     */
+    private static function mayRetry(int $attempt): bool
+    {
+        return $attempt < 3;
     }
 
     /**

@@ -31,6 +31,14 @@ abstract class RedisTestCase extends StorageTestCase
     protected function tearDown(): void
     {
         if (!extension_loaded('redis')) {
+            try {
+                $predis = new \Predis\Client(['host' => self::host(), 'port' => self::port()]);
+                foreach ($predis->keys($this->prefix . '*') as $key) {
+                    $predis->del($key);
+                }
+            } catch (\Exception) {
+                // Redis is not reachable, the test was skipped
+            }
             return;
         }
         try {

@@ -11,7 +11,6 @@ use Nette\DI\Attributes\Inject;
 use Nette\DI\Container;
 use Nette\Http\Response;
 use Throwable;
-use Tracy\Debugger;
 use Tracy\ILogger;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
@@ -32,6 +31,7 @@ use Tomaj\NetteApi\Misc\CorsOriginCallback;
 use Tomaj\NetteApi\Misc\CorsOriginPolicy;
 use Tomaj\NetteApi\Misc\CorsOriginValidatorInterface;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Params\ParamsProcessor;
@@ -380,7 +380,7 @@ final class ApiPresenter implements IPresenter
                 $this->logRequest($request, $apiLogger, $code, $end - $start, $ip);
             } catch (Throwable $throwable) {
                 // the handler has run, a broken logger or IP detector must not lose its response, so the error is only logged
-                self::logError($throwable);
+                SafeLog::write($throwable, ILogger::EXCEPTION);
             }
         }
 
@@ -429,6 +429,12 @@ final class ApiPresenter implements IPresenter
     {
         try {
             $results = $rateLimit->consume($context);
+            foreach ($results as $result) {
+                // @phpstan-ignore instanceof.alwaysTrue (only a phpdoc type, an own limiter can return anything)
+                if (!$result instanceof RateLimitResult) {
+                    throw new \LogicException(sprintf('%s::consume() returned %s in its list, but it must return only %s.', $rateLimit::class, get_debug_type($result), RateLimitResult::class));
+                }
+            }
         } catch (Throwable $throwable) {
             // a wrong configuration or a bug of an own limiter or IP detector, answered like an exception of a handler
             $response = $this->errorHandler->handle($throwable, $params);
@@ -460,16 +466,6 @@ final class ApiPresenter implements IPresenter
 
         return $rejected->errorResponse
             ?? $this->errorHandler->handleRateLimit(new RateLimitResponse(max(0, $rejected->limit), max(0, $rejected->remaining), $retryAfter));
-    }
-
-    private static function logError(Throwable $throwable): void
-    {
-        try {
-            Debugger::log($throwable, ILogger::EXCEPTION);
-        } catch (Throwable $logError) {
-            // Tracy without a log directory
-            error_log('The request log failed: ' . $throwable->getMessage() . ' (the logger failed: ' . $logError->getMessage() . ')');
-        }
     }
 
     /**

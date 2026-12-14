@@ -23,7 +23,7 @@ final class RateLimitKeysTest extends TestCase
         $key = new IpKey();
         $this->assertFalse($key->needsIdentity());
         $this->assertSame('ip:1.2.3.4', $key->key(ContextFactory::create()));
-        $this->assertNull($key->key(ContextFactory::create(ip: '')));
+        $this->assertSame('ip:unknown', $key->key(ContextFactory::create(ip: '')), 'an empty address must not turn the limit off');
         $ipv6 = 'ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255';
         $this->assertSame(45, strlen($ipv6));
         $this->assertSame('ip:ffff:ffff:ffff:ffff::/64', $key->key(ContextFactory::create(ip: $ipv6)), 'the longest IP is not hashed');

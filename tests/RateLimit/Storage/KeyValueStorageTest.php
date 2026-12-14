@@ -176,6 +176,43 @@ final class KeyValueStorageTest extends TestCase
         }
     }
 
+    public function testAFailingAlgorithmIsABugNotAnOutage(): void
+    {
+        $error = new \RuntimeException('an unexpected state');
+        $algorithm = new class ($error) implements RateLimitAlgorithmInterface {
+            public function __construct(private readonly \RuntimeException $error)
+            {
+            }
+
+            public function step(mixed $state, int $limit, int $interval, int $cost, float $now): AlgorithmStep
+            {
+                throw $this->error;
+            }
+        };
+        try {
+            new InMemoryStorage()->consume($algorithm, 'k', 3, 60, 1, 1000.0);
+            $this->fail('a bug expected');
+        } catch (\LogicException $e) {
+            $this->assertSame('The rate limit algorithm ' . $algorithm::class . ' failed: an unexpected state', $e->getMessage());
+            $this->assertSame(0, $e->getCode());
+            $this->assertSame($error, $e->getPrevious());
+        }
+
+        $bug = new \LogicException('a bug');
+        $algorithm = new class ($bug) implements RateLimitAlgorithmInterface {
+            public function __construct(private readonly \LogicException $bug)
+            {
+            }
+
+            public function step(mixed $state, int $limit, int $interval, int $cost, float $now): AlgorithmStep
+            {
+                throw $this->bug;
+            }
+        };
+        $this->expectExceptionObject($bug);
+        new InMemoryStorage()->consume($algorithm, 'k', 3, 60, 1, 1000.0);
+    }
+
     public function testBugsOfAnOwnStorageAreNotHidden(): void
     {
         foreach ([[new \LogicException('bug'), null], [null, new \LogicException('bug')], [new \TypeError('bug'), null], [null, new \Error('bug')]] as [$load, $save]) {

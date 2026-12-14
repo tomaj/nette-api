@@ -55,9 +55,6 @@ class BasicAuthentication implements ApiAuthorizationInterface, AuthorizationIde
     }
 
     /**
-     * {@inheritdoc}
-     */
-    /**
      * The user name of the last successful authorized()
      */
     #[\Override]
@@ -66,6 +63,9 @@ class BasicAuthentication implements ApiAuthorizationInterface, AuthorizationIde
         return $this->identity;
     }
 
+    /**
+     * {@inheritdoc}
+     */
     #[\Override]
     public function getErrorMessage(): ?string
     {

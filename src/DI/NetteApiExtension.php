@@ -1257,6 +1257,14 @@ final class NetteApiExtension extends CompilerExtension
     private function checkRateLimitStorage(): void
     {
         $builder = $this->getContainerBuilder();
+        $rateLimiting = $this->config()->rateLimiting;
+        if ($rateLimiting->storage !== 'redis' && ($rateLimiting->redis !== null || $rateLimiting->prefix !== RedisStorage::PREFIX)) {
+            throw new InvalidConfigurationException(sprintf(
+                'api.rateLimiting.%s is set, but it is used only with storage: redis and the storage is %s, so the counters would not be in Redis. Add storage: redis, or remove it.',
+                $rateLimiting->redis !== null ? 'redis' : 'prefix',
+                self::describe($rateLimiting->storage),
+            ));
+        }
         if ($this->config()->rateLimiting->storage !== 'cache' || !$builder->hasDefinition($this->prefix(self::RATE_LIMIT_STORAGE))) {
             return;
         }

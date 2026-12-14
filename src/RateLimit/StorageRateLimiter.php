@@ -6,10 +6,10 @@ namespace Tomaj\NetteApi\RateLimit;
 
 use Psr\Clock\ClockInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
 use Tomaj\NetteApi\RateLimit\Key\RateLimitKeyInterface;
 use Tomaj\NetteApi\RateLimit\Storage\RateLimitStorageInterface;
-use Tracy\Debugger;
 use Tracy\ILogger;
 
 /**
@@ -152,11 +152,6 @@ abstract class StorageRateLimiter implements RateLimiterInterface
 
     private function warn(string $message): void
     {
-        try {
-            $this->logger !== null ? $this->logger->log($message, ILogger::WARNING) : Debugger::log($message, ILogger::WARNING);
-        } catch (\Throwable $logError) {
-            // a logger without a log directory must not turn the fail-open into a 500
-            error_log($message . ' (the logger failed: ' . $logError->getMessage() . ')');
-        }
+        SafeLog::write($message, ILogger::WARNING, $this->logger);
     }
 }

@@ -110,7 +110,7 @@ api:
 		storage: cache          # the default
 		# storage: memory
 		# storage: redis
-		# redis: @redis         # \Redis, \RedisCluster, Predis\ClientInterface or a RedisClientInterface
+		# redis: @redis         # needs storage: redis; \Redis, \RedisCluster, Predis\ClientInterface or a RedisClientInterface
 		# prefix: 'myapp:rate-limit:'
 		# clock: App\MyClock    # a Psr\Clock\ClockInterface
 		# logger: @myLogger     # a Tracy\ILogger for the warnings, the Tracy log by default
@@ -379,7 +379,7 @@ http:
 	proxy: 10.0.0.0/8      # your reverse proxy or load balancer
 ```
 
-Without it, all clients behind a reverse proxy share one quota, the quota of the proxy. In debug mode without `http: proxy:`, the first request with an `X-Forwarded-For` or `Forwarded` header logs a warning with this fix, once per process. An own detector decides by itself which headers to trust. An IPv6 client controls a whole subnet, so the quota is per `/64`; an IPv4-mapped address (`::ffff:1.2.3.4`) counts as the IPv4 address. A value longer than an IP (45 characters) is hashed, so forged headers cannot make long storage keys.
+Without it, all clients behind a reverse proxy share one quota, the quota of the proxy. In debug mode without `http: proxy:`, the first request with an `X-Forwarded-For` or `Forwarded` header logs a warning with this fix, once per process. An own detector decides by itself which headers to trust. An IPv6 client controls a whole subnet, so the quota is per `/64`; an IPv4-mapped address (`::ffff:1.2.3.4`) counts as the IPv4 address. A value longer than an IP (45 characters) is hashed, so forged headers cannot make long storage keys. Requests for which an own detector returns an empty address share one quota, so the limit stays on.
 
 ### Are 429 responses logged?
 
