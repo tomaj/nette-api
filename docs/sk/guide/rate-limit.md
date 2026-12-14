@@ -110,7 +110,7 @@ api:
 		storage: cache          # predvolené
 		# storage: memory
 		# storage: redis
-		# redis: @redis         # \Redis, \RedisCluster, Predis\ClientInterface alebo RedisClientInterface
+		# redis: @redis         # potrebuje storage: redis; \Redis, \RedisCluster, Predis\ClientInterface alebo RedisClientInterface
 		# prefix: 'myapp:rate-limit:'
 		# clock: App\MyClock    # Psr\Clock\ClockInterface
 		# logger: @myLogger     # Tracy\ILogger pre varovania, predvolene Tracy log
@@ -239,13 +239,13 @@ Implementujte `RedisClientInterface::evaluate(string $script, array $keys, array
 
 ### Vlastný limiter
 
-Implementujte `RateLimiterInterface::consume(RateLimitContext $context, int $cost = 1): array` a vráťte jeden `RateLimitResult` pre každú politiku, alebo `[]`, keď v `$context->stage` neplatí žiadny limit. Použite ho ako `rateLimits: {mine: App\MyLimiter}` alebo `#[RateLimit('App\MyLimiter')]`. Presenter z názvu politiky odstráni znaky okrem tlačiteľných ASCII a escapuje `"` a `\`, takže hlavičky zostanú platné; záporné čísla (`limit`, `remaining`, `resetAfter`, `retryAfter`) pošle ako `0`. `resetAfter` s hodnotou `null` vynechá `t` z hlavičky `RateLimit`.
+Implementujte `RateLimiterInterface::consume(RateLimitContext $context, int $cost = 1): array` a vráťte jeden `RateLimitResult` pre každú politiku, alebo `[]`, keď v `$context->stage` neplatí žiadny limit. Použite ho ako `rateLimits: {mine: App\MyLimiter}` alebo `#[RateLimit('App\MyLimiter')]`. Presenter z názvu politiky odstráni znaky okrem tlačiteľných ASCII a escapuje `"` a `\`, takže hlavičky zostanú platné; záporné čísla (`limit`, `remaining`, `resetAfter`, `retryAfter`) pošle ako `0`. `resetAfter` s hodnotou `null` vynechá `t` z hlavičky `RateLimit`. Čokoľvek iné než `RateLimitResult` v zozname je chyba v kóde: presenter odpovie `500` cez error handler a do logu ide `LogicException` s názvom vášho limitera.
 
 ## Vlastný algoritmus
 
 Algoritmus rozhoduje, úložisko len uchováva jeho stav. Váš algoritmus preto funguje s každým úložiskom, aj s Redisom.
 
-`RateLimitAlgorithmInterface::step()` dostane stav, ktorý naposledy vrátil (`null` prvýkrát alebo po vypršaní), a vráti `AlgorithmStep`: výsledok, nový stav a počet sekúnd, koľko ho uchovať. Stav `null` sa neukladá. `RedisStorage` nevie načítať a uložiť v dvoch krokoch atomicky, preto algoritmus pre Redis implementuje aj `RedisScriptAlgorithmInterface::redisScript()` s rovnakou logikou v Lua:
+`RateLimitAlgorithmInterface::step()` dostane stav, ktorý naposledy vrátil (`null` prvýkrát alebo po vypršaní), a vráti `AlgorithmStep`: výsledok, nový stav a počet sekúnd, koľko ho uchovať. Stav `null` sa neukladá. Výnimka zo `step()` je chyba algoritmu, nie výpadok: zmení sa na `LogicException` a odpovie `500`, požiadavka neprejde. `RedisStorage` nevie načítať a uložiť v dvoch krokoch atomicky, preto algoritmus pre Redis implementuje aj `RedisScriptAlgorithmInterface::redisScript()` s rovnakou logikou v Lua:
 
 - `KEYS[1]` je kľúč počítadla, hash. Celý stav držte v jeho poliach (`HGET`, `HSET`) a nevytvárajte z neho ďalšie kľúče: skript smie použiť iba kľúče, ktoré deklaruje, Redis Cluster aj Dragonfly ostatné odmietnu. Vstavané algoritmy tam držia stav tiež (token bucket v poliach `tokens` a `time`, pevné okno v `start` a `count`, posuvné okno v `start`, `prev` a `curr`), preto použite iné názvy polí; politika, ktorej zmeníte algoritmus, potom nečíta cudzí stav.
 - `ARGV` sú `limit`, `interval`, `cost` a `now` (UNIX čas s mikrosekundami).
