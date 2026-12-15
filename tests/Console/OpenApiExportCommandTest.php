@@ -149,6 +149,7 @@ final class OpenApiExportCommandTest extends TestCase
         $display = $tester->getDisplay();
         $this->assertStringContainsString("--- $file\n+++ the current spec\n@@ ", $display);
         $this->assertStringContainsString("\n-                \"summary\": \"Old summary\",\n+                \"summary\": \"List users\",\n", $display);
+        $this->assertMatchesRegularExpression('/[^\n]\nThe OpenAPI spec differs from /', $display, 'the message follows the diff without a blank line');
         $this->assertStringContainsString("The OpenAPI spec differs from $file. If the change is intended, update the snapshot with: api:openapi:export --output=$file\n", $display);
         $this->assertSame(str_replace('"summary": "List users"', '"summary": "Old summary"', $snapshot), file_get_contents($file), 'check writes nothing');
     }
