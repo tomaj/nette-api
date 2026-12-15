@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\Test\RateLimit\Storage;
 
 use Tomaj\NetteApi\RateLimit\Storage\AlgorithmStep;
+use Tomaj\NetteApi\RateLimit\Storage\InMemoryStorage;
 use Tomaj\NetteApi\RateLimit\Algorithm\FixedWindow;
+use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
 use Tomaj\NetteApi\RateLimit\Algorithm\SlidingWindow;
 use Tomaj\NetteApi\RateLimit\Algorithm\TokenBucket;
 use PHPUnit\Framework\TestCase;
@@ -174,6 +176,43 @@ final class KeyValueStorageTest extends TestCase
             $storage = self::storage(['k' => $value]);
             $this->assertSame([true, 1, 5, null], self::values($storage->consume(new TokenBucket(), 'k', 2, 10, 1, 100.0)), get_debug_type($value));
         }
+    }
+
+    public function testAFailingAlgorithmIsABugNotAnOutage(): void
+    {
+        $error = new \RuntimeException('an unexpected state');
+        $algorithm = new readonly class ($error) implements RateLimitAlgorithmInterface {
+            public function __construct(private \RuntimeException $error)
+            {
+            }
+
+            public function step(mixed $state, int $limit, int $interval, int $cost, float $now): AlgorithmStep
+            {
+                throw $this->error;
+            }
+        };
+        try {
+            new InMemoryStorage()->consume($algorithm, 'k', 3, 60, 1, 1000.0);
+            $this->fail('a bug expected');
+        } catch (\LogicException $e) {
+            $this->assertSame('The rate limit algorithm ' . $algorithm::class . ' failed: an unexpected state', $e->getMessage());
+            $this->assertSame(0, $e->getCode());
+            $this->assertSame($error, $e->getPrevious());
+        }
+
+        $bug = new \LogicException('a bug');
+        $algorithm = new readonly class ($bug) implements RateLimitAlgorithmInterface {
+            public function __construct(private \LogicException $bug)
+            {
+            }
+
+            public function step(mixed $state, int $limit, int $interval, int $cost, float $now): AlgorithmStep
+            {
+                throw $this->bug;
+            }
+        };
+        $this->expectExceptionObject($bug);
+        new InMemoryStorage()->consume($algorithm, 'k', 3, 60, 1, 1000.0);
     }
 
     public function testBugsOfAnOwnStorageAreNotHidden(): void

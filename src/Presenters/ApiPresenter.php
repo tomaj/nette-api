@@ -11,7 +11,6 @@ use Nette\DI\Attributes\Inject;
 use Nette\DI\Container;
 use Nette\Http\Response;
 use Throwable;
-use Tracy\Debugger;
 use Tracy\ILogger;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
@@ -32,10 +31,12 @@ use Tomaj\NetteApi\Misc\CorsOriginCallback;
 use Tomaj\NetteApi\Misc\CorsOriginPolicy;
 use Tomaj\NetteApi\Misc\CorsOriginValidatorInterface;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\RateLimit\RateLimitContext;
+use Tomaj\NetteApi\RateLimit\RateLimiterChain;
 use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitResult;
@@ -380,7 +381,7 @@ final class ApiPresenter implements IPresenter
                 $this->logRequest($request, $apiLogger, $code, $end - $start, $ip);
             } catch (Throwable $throwable) {
                 // the handler has run, a broken logger or IP detector must not lose its response, so the error is only logged
-                self::logError($throwable);
+                SafeLog::write($throwable, ILogger::EXCEPTION, context: 'The request log failed: ');
             }
         }
 
@@ -428,7 +429,8 @@ final class ApiPresenter implements IPresenter
     private function checkRateLimit(RateLimiterInterface $rateLimit, RateLimitContext $context, array $params): ?IResponse
     {
         try {
-            $results = $rateLimit->consume($context);
+            // the chain checks the results of each limiter, also of a single one, and names the limiter that returned a wrong one
+            $results = new RateLimiterChain($rateLimit)->consume($context);
         } catch (Throwable $throwable) {
             // a wrong configuration or a bug of an own limiter or IP detector, answered like an exception of a handler
             $response = $this->errorHandler->handle($throwable, $params);
@@ -460,16 +462,6 @@ final class ApiPresenter implements IPresenter
 
         return $rejected->errorResponse
             ?? $this->errorHandler->handleRateLimit(new RateLimitResponse(max(0, $rejected->limit), max(0, $rejected->remaining), $retryAfter));
-    }
-
-    private static function logError(Throwable $throwable): void
-    {
-        try {
-            Debugger::log($throwable, ILogger::EXCEPTION);
-        } catch (Throwable $logError) {
-            // Tracy without a log directory
-            error_log('The request log failed: ' . $throwable->getMessage() . ' (the logger failed: ' . $logError->getMessage() . ')');
-        }
     }
 
     /**

@@ -272,6 +272,23 @@ final class NetteCacheStorageTest extends StorageTestCase
     }
 
     /**
+     * A lock file replaced on every attempt must not make lock() call itself without end
+     */
+    public function testLockOfAFileReplacedOnEveryAttemptIsTriedThreeTimes(): void
+    {
+        stream_wrapper_register(InodeChangingFileSystem::PROTOCOL, InodeChangingFileSystem::class);
+        try {
+            InodeChangingFileSystem::$opens = 0;
+            $storage = new NetteCacheStorage(new MemoryStorage(), lockDirectory: InodeChangingFileSystem::PROTOCOL . '://locks');
+            $this->assertTrue($storage->consume(new FixedWindow(), 'k', 3, 60, 1, 0.0)->accepted, 'the counter is updated without the lock');
+            $this->assertSame(3, InodeChangingFileSystem::$opens);
+            $this->assertSame([], new \ReflectionProperty(NetteCacheStorage::class, 'locks')->getValue($storage), 'no replaced file stays open');
+        } finally {
+            stream_wrapper_unregister(InodeChangingFileSystem::PROTOCOL);
+        }
+    }
+
+    /**
      * the locks used by consume('k') with the default lock directory in a process whose system temp directory is $temp
      */
     private static function defaultLocks(string $temp): string

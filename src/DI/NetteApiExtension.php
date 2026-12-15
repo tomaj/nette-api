@@ -404,6 +404,7 @@ final class NetteApiExtension extends CompilerExtension
         foreach ($this->rateLimitChecks as $check) {
             $check();
         }
+        $this->checkRedisSettings();
         $this->checkRateLimitStorage();
     }
 
@@ -1249,6 +1250,21 @@ final class NetteApiExtension extends CompilerExtension
             return new Reference(substr($client, 1));
         }
         return $client instanceof Statement ? $client : new Statement($client);
+    }
+
+    /**
+     * api.rateLimiting.redis and prefix are read only by storage: redis, with another storage they would be ignored silently
+     */
+    private function checkRedisSettings(): void
+    {
+        $rateLimiting = $this->config()->rateLimiting;
+        if ($rateLimiting->storage !== 'redis' && ($rateLimiting->redis !== null || $rateLimiting->prefix !== RedisStorage::PREFIX)) {
+            throw new InvalidConfigurationException(sprintf(
+                'api.rateLimiting.%s is set, but it is used only with storage: redis and the storage is %s, so the counters would not be in Redis. Add storage: redis, or remove it.',
+                $rateLimiting->redis !== null ? 'redis' : 'prefix',
+                self::describe($rateLimiting->storage),
+            ));
+        }
     }
 
     /**

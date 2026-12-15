@@ -110,7 +110,7 @@ api:
 		storage: cache          # the default
 		# storage: memory
 		# storage: redis
-		# redis: @redis         # \Redis, \RedisCluster, Predis\ClientInterface or a RedisClientInterface
+		# redis: @redis         # needs storage: redis; \Redis, \RedisCluster, Predis\ClientInterface or a RedisClientInterface
 		# prefix: 'myapp:rate-limit:'
 		# clock: App\MyClock    # a Psr\Clock\ClockInterface
 		# logger: @myLogger     # a Tracy\ILogger for the warnings, the Tracy log by default
@@ -239,13 +239,13 @@ Implement `RedisClientInterface::evaluate(string $script, array $keys, array $ar
 
 ### A custom limiter
 
-Implement `RateLimiterInterface::consume(RateLimitContext $context, int $cost = 1): array` and return one `RateLimitResult` per policy, or `[]` when no limit applies in `$context->stage`. Use it as `rateLimits: {mine: App\MyLimiter}` or `#[RateLimit('App\MyLimiter')]`. The presenter removes characters other than printable ASCII from the policy name and escapes `"` and `\`, so the headers stay valid; negative numbers (`limit`, `remaining`, `resetAfter`, `retryAfter`) are sent as `0`. A `resetAfter` of `null` leaves `t` out of the `RateLimit` header.
+Implement `RateLimiterInterface::consume(RateLimitContext $context, int $cost = 1): array` and return one `RateLimitResult` per policy, or `[]` when no limit applies in `$context->stage`. Use it as `rateLimits: {mine: App\MyLimiter}` or `#[RateLimit('App\MyLimiter')]`. The presenter removes characters other than printable ASCII from the policy name and escapes `"` and `\`, so the headers stay valid; negative numbers (`limit`, `remaining`, `resetAfter`, `retryAfter`) are sent as `0`. A `resetAfter` of `null` leaves `t` out of the `RateLimit` header. Anything other than a `RateLimitResult` in the list is a bug: the presenter answers `500` through the error handler, with a `LogicException` that names your limiter.
 
 ## A custom algorithm
 
 An algorithm decides; a storage only keeps its state. So your algorithm works with every storage, Redis included.
 
-`RateLimitAlgorithmInterface::step()` gets the state it returned last time (`null` the first time or after it expired) and returns an `AlgorithmStep`: the result, the new state, and the seconds to keep it. A `null` state is not saved. `RedisStorage` cannot load and save in two steps atomically, so an algorithm for Redis also implements `RedisScriptAlgorithmInterface::redisScript()` with the same logic in Lua:
+`RateLimitAlgorithmInterface::step()` gets the state it returned last time (`null` the first time or after it expired) and returns an `AlgorithmStep`: the result, the new state, and the seconds to keep it. A `null` state is not saved. An exception from `step()` is a bug of the algorithm, not an outage: it becomes a `LogicException` and answers `500` instead of letting the request pass. `RedisStorage` cannot load and save in two steps atomically, so an algorithm for Redis also implements `RedisScriptAlgorithmInterface::redisScript()` with the same logic in Lua:
 
 - `KEYS[1]` is the key of the counter, a hash. Keep the whole state in its fields (`HGET`, `HSET`) and do not build other keys from it: a script may touch only the keys it declares, Redis Cluster and Dragonfly reject the others. The built-in algorithms keep their state there too (the token bucket in the fields `tokens` and `time`, the fixed window in `start` and `count`, the sliding window in `start`, `prev` and `curr`), so use other field names; then a policy whose algorithm you change does not read a foreign state.
 - `ARGV` are `limit`, `interval`, `cost` and `now` (a UNIX timestamp with microseconds).
@@ -379,7 +379,7 @@ http:
 	proxy: 10.0.0.0/8      # your reverse proxy or load balancer
 ```
 
-Without it, all clients behind a reverse proxy share one quota, the quota of the proxy. In debug mode without `http: proxy:`, the first request with an `X-Forwarded-For` or `Forwarded` header logs a warning with this fix, once per process. An own detector decides by itself which headers to trust. An IPv6 client controls a whole subnet, so the quota is per `/64`; an IPv4-mapped address (`::ffff:1.2.3.4`) counts as the IPv4 address. A value longer than an IP (45 characters) is hashed, so forged headers cannot make long storage keys.
+Without it, all clients behind a reverse proxy share one quota, the quota of the proxy. In debug mode without `http: proxy:`, the first request with an `X-Forwarded-For` or `Forwarded` header logs a warning with this fix, once per process. An own detector decides by itself which headers to trust. An IPv6 client controls a whole subnet, so the quota is per `/64`; an IPv4-mapped address (`::ffff:1.2.3.4`) counts as the IPv4 address. A value longer than an IP (45 characters) is hashed, so forged headers cannot make long storage keys. Requests for which an own detector returns an empty address share one quota, so the limit stays on.
 
 ### Are 429 responses logged?
 

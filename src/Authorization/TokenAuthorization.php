@@ -66,9 +66,6 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
     }
 
     /**
-     * {@inheritdoc}
-     */
-    /**
      * The token of the last successful authorized()
      */
     #[\Override]
@@ -77,6 +74,9 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
         return $this->identity;
     }
 
+    /**
+     * {@inheritdoc}
+     */
     #[\Override]
     public function getErrorMessage(): ?string
     {

@@ -21,7 +21,7 @@ final readonly class IpKey implements RateLimitKeyInterface
     public const int MAX_LENGTH = 45;
 
     #[\Override]
-    public function key(RateLimitContext $context): ?string
+    public function key(RateLimitContext $context): string
     {
         $ip = $context->ip();
         if ($ip === null) {
@@ -37,7 +37,7 @@ final readonly class IpKey implements RateLimitKeyInterface
             ));
         }
         if ($ip === '') {
-            return null;
+            return 'ip:unknown'; // a detector without an address must not turn the limit off, for example on a login
         }
         // an IP is at most 45 characters; a longer value (a list from X-Forwarded-For, a forged header) is hashed to keep keys short
         return 'ip:' . (strlen($ip) > self::MAX_LENGTH ? hash('sha256', $ip) : self::normalize($ip));

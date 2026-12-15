@@ -30,6 +30,10 @@ final readonly class RateLimiterChain implements RateLimiterInterface
         $rejected = false;
         foreach ($this->limiters as $limiter) {
             foreach ($limiter->consume($context, $cost) as $result) {
+                // @phpstan-ignore instanceof.alwaysTrue (only a phpdoc type, an own limiter can return anything)
+                if (!$result instanceof RateLimitResult) {
+                    throw new \LogicException(sprintf('%s::consume() returned %s in its list, but it must return only %s.', $limiter::class, get_debug_type($result), RateLimitResult::class));
+                }
                 $results[] = $result;
                 $rejected = $rejected || !$result->accepted;
             }

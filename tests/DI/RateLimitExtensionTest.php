@@ -786,6 +786,24 @@ final class RateLimitExtensionTest extends TestCase
         ContainerFactory::compile("api:\n    rateLimits:\n        perIp: {limit: 60}\n");
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function redisSettingsWithoutRedis(): iterable
+    {
+        yield 'redis without a storage' => ['{redis: Tomaj\\NetteApi\\Test\\DI\\Fixtures\\FakeRedisClient}', 'api.rateLimiting.redis is set, but it is used only with storage: redis and the storage is cache,'];
+        yield 'redis with another storage' => ['{storage: memory, redis: Tomaj\\NetteApi\\Test\\DI\\Fixtures\\FakeRedisClient}', 'api.rateLimiting.redis is set, but it is used only with storage: redis and the storage is memory,'];
+        yield 'prefix without a storage' => ["{prefix: 'app:'}", 'api.rateLimiting.prefix is set, but it is used only with storage: redis and the storage is cache,'];
+    }
+
+    #[DataProvider('redisSettingsWithoutRedis')]
+    public function testRedisSettingsWithoutRedisFailTheCompilation(string $rateLimiting, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+        ContainerFactory::compile("api:\n    rateLimiting: $rateLimiting\n");
+    }
+
     public function testKeyClassThatCannotBeCreatedFailsTheCompilation(): void
     {
         $this->expectException(InvalidConfigurationException::class);
