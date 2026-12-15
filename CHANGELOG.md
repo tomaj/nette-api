@@ -7,13 +7,32 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
 Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 ### Added
-* Custom error message for token authorization
+* Log masking API (#187): `add`/`remove`/`get` methods for masked headers, header patterns and query parameters on `ApiPresenter`; `setLogMasking()` with `LogMaskMode::Full`, `Partial`, `Hash` (optional HMAC key) or `Omit`, or your own `LogValueMaskerInterface`; DI extension `logging: maskHeaders` / `maskQueryParams` as `true`, `false`, a list or `{names, add, remove, patterns}`, plus `masking` and `hashKey`. Wrong entries fail with what is wrong and how to fix it (a did-you-mean for typos), and a `logging:` key together with an `ApiPresenter` `setup:` call that changes the same list fails when the container is compiled, because the extension would replace the setup.
+* `ApiPresenter::setCorsOriginValidator()` and `Misc\CorsOriginValidatorInterface` for origins not known in advance (for example customer domains in a database): a callable or the interface decides per request, the allowed origin is reflected with `Vary: Origin` and optional credentials. Only a valid `scheme://host[:port]` origin reaches the validator. Also `api: cors: originValidator` in the DI extension. Misconfigurations (not callable, wrong signature, a non-bool result, combined with `setCorsAllowedOrigins()` / `mode` / `allowedOrigins`) throw a message with the fix (#186).
+* Rector config with a CI dry-run job, PHP_CodeSniffer config (PSR-12), Infection mutation testing in CI, lowest-dependency test job.
+* `UPGRADE-4.0.md`.
+* Enums `Validation\InputType`, `Params\ParamType` (`InputParam::getParamType()`) and `Presenters\CorsMode` (accepted by `ApiPresenter::setCorsHeader()`). Constructors and validators accept an enum case or a string.
+* `#[\Override]` on all overriding methods.
+* CodeQL and OpenSSF Scorecard workflows; Scorecard badge in README.
+* OpenAPI builder interfaces (`SpecBuilderInterface`, `PathBuilderInterface`, `ParameterBuilderInterface`, `RequestBodyBuilderInterface`, `ResponseBuilderInterface`, `SecuritySchemeBuilderInterface`). `OpenApiHandler`, `SpecBuilder` and `PathBuilder` accept the interfaces.
+* RFC 9457 Problem Details (#196): `Error\ProblemDetails`, `Response\ProblemDetailsResponse` (`application/problem+json`), `Error\ProblemDetailsErrorHandler` for every framework error (`400` with an `errors` list, `401`, `404`, `429` with `limit` and `retryAfter`, `500`; output schema errors as `outputErrors` only with error details on) and `Error\NegotiatingErrorHandler`, which sends problem details only to clients with `Accept: application/problem+json` and adds `Vary: Accept` to every error response. Opt-in, `DefaultErrorHandler` stays the default.
+* `OpenApi\ResponseBuilder(problemDetails: true)` documents error responses with a `ProblemDetails` schema as `application/problem+json`; `ResponseBuilder::problemDetailsSchema()`.
+* `examples/problem-details` and the Problem Details documentation page.
+* Nette DI extension `DI\NetteApiExtension` (#200): the whole API in one `api:` neon section, with endpoints (`method`, `version`, `package`, `action`, `handler` as a class, a statement or `@service`), named `authorizations` and `rateLimits`, `defaults`, `errors` (`format: default|problemDetails|negotiating`, `typeBaseUri`, `handler`), `outputConfigurator`, `cors`, `logging.maskHeaders`, `ipDetector` and `logger`. Handlers are created lazily, and mistakes (unknown handler, unknown name, duplicate endpoint, unknown key) fail the container compilation. Services you register yourself are used instead of the extension's ones. Optional, the `services:` setup keeps working.
+* `examples/di-extension` and the DI extension documentation page.
+* The DI extension adds the `Api: Tomaj\NetteApi\Presenters\*Presenter` application mapping unless `application: mapping` already has an `Api` entry.
+* Attribute endpoints (#198): `#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]`, `#[Delete]` and `#[Endpoint]` on a handler class (repeatable), `#[Authorization]` and `#[RateLimit]` for all endpoints of the class. `NetteApiExtension` reads them from autowired handler services and from classes in `api: discovery: paths` (optionally limited by `discovery: namespace`), at container compile time. They are checked together with `api: endpoints` (duplicates, unknown names).
+* `examples/attributes` and the attribute endpoints documentation page.
+* Detailed compile-time errors in `NetteApiExtension`: every message says what is wrong, where (the neon key, or the class and the attribute, with the bad value) and how to fix it, with an example and a "Did you mean" suggestion for misspelled names, services, namespaces and CORS modes. New checks for settings that silently did nothing: endpoint attributes on a method, `#[Authorization]`/`#[RateLimit]` without a route attribute, a non-autowired handler service with attributes that is not used, a `discovery: namespace` that matches no class, a quoted `'@service'` reference, a `@service` of the wrong type, `cors: mode` together with `allowedOrigins`, an invalid `cors: mode`, empty or invalid `allowedOrigins` (before: on the first request), and invalid `defaults` even when no endpoint uses them. Errors of the configuration schema (unknown key, wrong type, missing endpoint key, unknown `errors.format`) add the allowed keys or values and an example. Also checked now: a `@service` defined later by another extension, a class in a statement like `App\Nope(1)`, an HTTP method typo, a version, package or action with a space, `?` or `#`, an invalid `authorizations`/`rateLimits` name, a `typeBaseUri` that is not an absolute URI, an empty `cors: mode`, an empty `preflight` or `maskHeaders`, an invalid header name in them, a discovery path that is a file, a `discovery: namespace` without `paths`, and `logger` together with an own logger service.
+* Rate limiting (#195): `FixedWindowLimiter`, `SlidingWindowLimiter` and `TokenBucketLimiter` behind `RateLimit\RateLimiterInterface`, combined by `RateLimiterChain`; keys by IP, identity, endpoint or a combination (`Key\RateLimitKeyInterface`); storages in memory, in the Nette cache (atomic on one server through a file lock in `%tempDir%`, waiting at most 3 seconds) or in Redis with one atomic Lua script that keeps the whole state of a counter in one hash with one expiration (`Storage\RedisStorage` with ext-redis or Predis, keys `prefix{policy:key}` for Redis Cluster); own algorithms (`Algorithm\RateLimitAlgorithmInterface`, with `RedisScriptAlgorithmInterface` for Redis) and own storages (`Storage\RateLimitStorageInterface`, `KeyValueStorage`). `ApiPresenter` checks the limits before the authorization and, for identity keys, after it. A failing storage lets the request pass and logs a warning. Time comes from a `Psr\Clock\ClockInterface`. Intervals are from 1 second to 366 days. `IpKey` hashes values longer than an IP and other keys longer than 200 characters are hashed, the memory storage drops expired counters as it grows, and all algorithms keep the newest window or time of servers with skewed clocks. When the logger fails, the warning goes to `error_log`. Limits are at most 1 000 000 000, policy and `rateLimits` names are ASCII, the parts of a list key are escaped, and the presenter escapes policy names of own limiters in the headers. A list of policies stops at the first rejection, so rejected requests do not use up a shared quota. The `ip` key counts an IPv6 client per `/64`, and requests for which an own IP detector returns an empty address share one quota, so the limit stays on. An exception from the `step()` of an algorithm and anything other than a `RateLimitResult` from an own limiter are bugs, not outages: they answer `500` through the error handler. `api: rateLimiting: logger` sets the logger of the warnings. `Authorization\AuthorizationIdentityInterface` gives a limit keyed by `identity` the caller; the token authorizations and `BasicAuthentication` implement it. An authorization that returns no identity after a successful `authorized()` is logged once per process and policy. `ApiDecider::addApi()` without the 4th argument throws a `LogicException` naming the services when the container has more autowired `RateLimitInterface` services, instead of using none. A failing API logger after the handler only goes to the Tracy log, the response of the handler is sent.
+* DI extension: named policies in `api: rateLimits` (`{algorithm, limit, interval, key, name}`), `api: rateLimiting` (`storage`, `redis`, `prefix`, `clock`; `redis` or `prefix` without `storage: redis` fail the compilation), lists of policies and inline limits on endpoints and in `api: defaults`, `rateLimit: false`; inline limits always keep counters per endpoint (also with `name`), two named policies with the same `name` and an inline `name` equal to a named policy fail the compilation; `#[RateLimit]` takes a list or `limit`, `interval`, `algorithm`, `key` and `name` (#195).
+* `examples/rate-limit` uses the built-in policies; `examples/auth`, `examples/di-extension` and `examples/attributes` no longer ship an own `FileRateLimit` (#195).
 
 ### Changed (BC breaks)
 * Renamed the unsafe CORS mode `'auto'` (any website can make credentialed requests) to `'reflect-unsafe'` (`CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer`: `setCorsHeader('auto')` throws and `api: cors: mode: auto` fails the compilation, both with the allowlist to use instead and the new name (#186).
 * `ApiPresenter` sends no CORS headers by default (`'off'` instead of `'*'`), with or without the DI extension; set `setCorsAllowedOrigins()` / `cors: allowedOrigins` or `'*'` explicitly. See `UPGRADE-4.0.md` (#186).
 * `setCorsHeader()` throws `InvalidArgumentException` for a value that is neither a mode nor a `scheme://host[:port]` origin (before it was sent as the header, for example `'OFF'` or `'https://app.example.com/'`), and `setCorsAllowedOrigins()` errors say what is wrong and how to fix it (#186).
-* Minimum PHP version is 8.4. CI runs on PHP 8.4 and 8.5; PHP 8.6 runs as an experimental job.
+* Minimum PHP version is 8.4. CI requires PHP 8.4, 8.5 and 8.6; PHP 8.7 runs as an experimental nightly job.
 * Raised dependency minimums: `nette/application` ^3.2, `nette/di` ^3.2 and `nette/schema` ^1.3 (now required, for the DI extension), `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0.
 * Removed deprecated `Tomaj\NetteApi\Misc\BearerTokenRepositoryInterface` and `Tomaj\NetteApi\Misc\StaticBearerTokenRepository`. Use `TokenRepositoryInterface` and `StaticTokenRepository`.
 * All source files declare `strict_types=1`.
@@ -38,28 +57,6 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * `nette/caching` ^3.2 and `psr/clock` ^1.0 are required, for the rate limit storages and time (#195).
 * `TokenAuthorization` and `BasicAuthentication` have `public function getIdentity(): ?string`; a subclass with its own `getIdentity()` must use this signature (#195).
 
-### Added
-* Log masking API (#187): `add`/`remove`/`get` methods for masked headers, header patterns and query parameters on `ApiPresenter`; `setLogMasking()` with `LogMaskMode::Full`, `Partial`, `Hash` (optional HMAC key) or `Omit`, or your own `LogValueMaskerInterface`; DI extension `logging: maskHeaders` / `maskQueryParams` as `true`, `false`, a list or `{names, add, remove, patterns}`, plus `masking` and `hashKey`. Wrong entries fail with what is wrong and how to fix it (a did-you-mean for typos), and a `logging:` key together with an `ApiPresenter` `setup:` call that changes the same list fails when the container is compiled, because the extension would replace the setup.
-* `ApiPresenter::setCorsOriginValidator()` and `Misc\CorsOriginValidatorInterface` for origins not known in advance (for example customer domains in a database): a callable or the interface decides per request, the allowed origin is reflected with `Vary: Origin` and optional credentials. Only a valid `scheme://host[:port]` origin reaches the validator. Also `api: cors: originValidator` in the DI extension. Misconfigurations (not callable, wrong signature, a non-bool result, combined with `setCorsAllowedOrigins()` / `mode` / `allowedOrigins`) throw a message with the fix (#186).
-* Rector config with a CI dry-run job, PHP_CodeSniffer config (PSR-12), Infection mutation testing in CI, lowest-dependency test job.
-* `UPGRADE-4.0.md`.
-* Enums `Validation\InputType`, `Params\ParamType` (`InputParam::getParamType()`) and `Presenters\CorsMode` (accepted by `ApiPresenter::setCorsHeader()`). Constructors and validators accept an enum case or a string.
-* `#[\Override]` on all overriding methods.
-* CodeQL and OpenSSF Scorecard workflows; Scorecard badge in README.
-* OpenAPI builder interfaces (`SpecBuilderInterface`, `PathBuilderInterface`, `ParameterBuilderInterface`, `RequestBodyBuilderInterface`, `ResponseBuilderInterface`, `SecuritySchemeBuilderInterface`). `OpenApiHandler`, `SpecBuilder` and `PathBuilder` accept the interfaces.
-* RFC 9457 Problem Details (#196): `Error\ProblemDetails`, `Response\ProblemDetailsResponse` (`application/problem+json`), `Error\ProblemDetailsErrorHandler` for every framework error (`400` with an `errors` list, `401`, `404`, `429` with `limit` and `retryAfter`, `500`; output schema errors as `outputErrors` only with error details on) and `Error\NegotiatingErrorHandler`, which sends problem details only to clients with `Accept: application/problem+json` and adds `Vary: Accept` to every error response. Opt-in, `DefaultErrorHandler` stays the default.
-* `OpenApi\ResponseBuilder(problemDetails: true)` documents error responses with a `ProblemDetails` schema as `application/problem+json`; `ResponseBuilder::problemDetailsSchema()`.
-* `examples/problem-details` and the Problem Details documentation page.
-* Nette DI extension `DI\NetteApiExtension` (#200): the whole API in one `api:` neon section, with endpoints (`method`, `version`, `package`, `action`, `handler` as a class, a statement or `@service`), named `authorizations` and `rateLimits`, `defaults`, `errors` (`format: default|problemDetails|negotiating`, `typeBaseUri`, `handler`), `outputConfigurator`, `cors`, `logging.maskHeaders`, `ipDetector` and `logger`. Handlers are created lazily, and mistakes (unknown handler, unknown name, duplicate endpoint, unknown key) fail the container compilation. Services you register yourself are used instead of the extension's ones. Optional, the `services:` setup keeps working.
-* `examples/di-extension` and the DI extension documentation page.
-* The DI extension adds the `Api: Tomaj\NetteApi\Presenters\*Presenter` application mapping unless `application: mapping` already has an `Api` entry.
-* Attribute endpoints (#198): `#[Get]`, `#[Post]`, `#[Put]`, `#[Patch]`, `#[Delete]` and `#[Endpoint]` on a handler class (repeatable), `#[Authorization]` and `#[RateLimit]` for all endpoints of the class. `NetteApiExtension` reads them from autowired handler services and from classes in `api: discovery: paths` (optionally limited by `discovery: namespace`), at container compile time. They are checked together with `api: endpoints` (duplicates, unknown names).
-* `examples/attributes` and the attribute endpoints documentation page.
-* Detailed compile-time errors in `NetteApiExtension`: every message says what is wrong, where (the neon key, or the class and the attribute, with the bad value) and how to fix it, with an example and a "Did you mean" suggestion for misspelled names, services, namespaces and CORS modes. New checks for settings that silently did nothing: endpoint attributes on a method, `#[Authorization]`/`#[RateLimit]` without a route attribute, a non-autowired handler service with attributes that is not used, a `discovery: namespace` that matches no class, a quoted `'@service'` reference, a `@service` of the wrong type, `cors: mode` together with `allowedOrigins`, an invalid `cors: mode`, empty or invalid `allowedOrigins` (before: on the first request), and invalid `defaults` even when no endpoint uses them. Errors of the configuration schema (unknown key, wrong type, missing endpoint key, unknown `errors.format`) add the allowed keys or values and an example. Also checked now: a `@service` defined later by another extension, a class in a statement like `App\Nope(1)`, an HTTP method typo, a version, package or action with a space, `?` or `#`, an invalid `authorizations`/`rateLimits` name, a `typeBaseUri` that is not an absolute URI, an empty `cors: mode`, an empty `preflight` or `maskHeaders`, an invalid header name in them, a discovery path that is a file, a `discovery: namespace` without `paths`, and `logger` together with an own logger service.
-* Rate limiting (#195): `FixedWindowLimiter`, `SlidingWindowLimiter` and `TokenBucketLimiter` behind `RateLimit\RateLimiterInterface`, combined by `RateLimiterChain`; keys by IP, identity, endpoint or a combination (`Key\RateLimitKeyInterface`); storages in memory, in the Nette cache (atomic on one server through a file lock in `%tempDir%`, waiting at most 3 seconds) or in Redis with one atomic Lua script that keeps the whole state of a counter in one hash with one expiration (`Storage\RedisStorage` with ext-redis or Predis, keys `prefix{policy:key}` for Redis Cluster); own algorithms (`Algorithm\RateLimitAlgorithmInterface`, with `RedisScriptAlgorithmInterface` for Redis) and own storages (`Storage\RateLimitStorageInterface`, `KeyValueStorage`). `ApiPresenter` checks the limits before the authorization and, for identity keys, after it. A failing storage lets the request pass and logs a warning. Time comes from a `Psr\Clock\ClockInterface`. Intervals are from 1 second to 366 days. `IpKey` hashes values longer than an IP and other keys longer than 200 characters are hashed, the memory storage drops expired counters as it grows, and all algorithms keep the newest window or time of servers with skewed clocks. When the logger fails, the warning goes to `error_log`. Limits are at most 1 000 000 000, policy and `rateLimits` names are ASCII, the parts of a list key are escaped, and the presenter escapes policy names of own limiters in the headers. A list of policies stops at the first rejection, so rejected requests do not use up a shared quota. The `ip` key counts an IPv6 client per `/64`, and requests for which an own IP detector returns an empty address share one quota, so the limit stays on. An exception from the `step()` of an algorithm and anything other than a `RateLimitResult` from an own limiter are bugs, not outages: they answer `500` through the error handler. `api: rateLimiting: logger` sets the logger of the warnings. `Authorization\AuthorizationIdentityInterface` gives a limit keyed by `identity` the caller; the token authorizations and `BasicAuthentication` implement it. An authorization that returns no identity after a successful `authorized()` is logged once per process and policy. `ApiDecider::addApi()` without the 4th argument throws a `LogicException` naming the services when the container has more autowired `RateLimitInterface` services, instead of using none. A failing API logger after the handler only goes to the Tracy log, the response of the handler is sent.
-* DI extension: named policies in `api: rateLimits` (`{algorithm, limit, interval, key, name}`), `api: rateLimiting` (`storage`, `redis`, `prefix`, `clock`; `redis` or `prefix` without `storage: redis` fail the compilation), lists of policies and inline limits on endpoints and in `api: defaults`, `rateLimit: false`; inline limits always keep counters per endpoint (also with `name`), two named policies with the same `name` and an inline `name` equal to a named policy fail the compilation; `#[RateLimit]` takes a list or `limit`, `interval`, `algorithm`, `key` and `name` (#195).
-* `examples/rate-limit` uses the built-in policies; `examples/auth`, `examples/di-extension` and `examples/attributes` no longer ship an own `FileRateLimit` (#195).
-
 ### Changed
 * Dev tools: PHPUnit ^12 || ^13, PHPStan ^2.1 (level max, no baseline), Rector ^2.2, PHP_CodeSniffer ^4.0, Infection; `symfony/yaml` ^7.4.12 || ^8.0.12.
 * `vendor/bin/phpunit` no longer requires `XDEBUG_MODE=coverage`; coverage reports are opt-in via `composer coverage`.
@@ -71,7 +68,12 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * `Misc\IpDetector` returns `Nette\Http\IRequest::getRemoteAddress()`, so `Client-IP` and `X-Forwarded-For` are not trusted from any client any more; forwarded headers count only from the proxies in `http: proxy:`. Behind a reverse proxy you have to list it, see `UPGRADE-4.0.md`; in debug mode without `http: proxy:` the default detector logs a warning on the first request with a forwarded header (#234).
 * `DefaultErrorHandler::handleAuthorizationException()` no longer sends the exception message to the client. It answers `500 Internal server error`, logs the exception to Tracy and adds the message as `detail` only when `showErrorDetail()` is true (#188).
 
-## 3.6.0 - 2026-10-27
+## [3.7.0] - 2026-11-07
+
+### Added
+* Custom error message for token authorization
+
+## [3.6.0] - 2026-10-27
 
 ### Security
 * `BasicAuthentication` and `StaticTokenRepository` compare passwords and tokens with `hash_equals()` (constant time) instead of `===` / `in_array()`. Results are unchanged, including for non-string passwords and numeric tokens, which never matched before and still don't.
@@ -92,35 +94,35 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * OpenApiHandler: examples of outputs and JSON params that are not strings or arrays (e.g. `42`, `true`) no longer cause `TypeError`.
 * OpenApiHandler: numeric definition names (e.g. `"definitions": {"200": ...}`) are kept in `components/schemas`, so `$ref` to them works.
 
-## 3.5.0
+## [3.5.0] - 2026-10-22
 
 ### Added
 * Added support for PHP 8.5
 
-## 3.4.5
+## [3.4.5] - 2026-10-22
 
 ### Fixed
 * OpenApiHandler: ErrorWrongInput can contain any message in the response.
 
-## 3.4.4
+## [3.4.4] - 2026-09-30
 
 ### Fixed
 * Multi value validation and transformation if expected type is not array but instead expects array of specific type. For example if expected type is integer and value is array of integers, validation and transformation will pass.
 * Added check for required numeric values in InputValidator's transformType method.
 
-## 3.4.3
+## [3.4.3] - 2026-07-15
 ### Fixed
 * Invalid input type returned when value is empty in InputValidator
 
-## 3.4.2
+## [3.4.2] - 2026-07-15
 ### Fixed
 * Input validation before authorization check in ApiPresenter (causes issues with some authorization handlers that need to check input params)
 
-## 3.4.1
+## [3.4.1] - 2026-06-03
 ### Fixed
 * Don't overwrite global preflight handler if it is set and enableGlobalPreflight is called without parameter
 
-## 3.4.0
+## [3.4.0] - 2026-03-20
 
 ### Added
 * Allowed endpoints filter for OpenApiHandler
@@ -128,20 +130,25 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 ### Removed
 * Support for justinrainbow/json-schema (causes issues with validating schema)
 
-## 3.3.0
+## [3.3.0] - 2026-02-10
 
 ### Changed
 * update minimum PHP to version 8.2 (currently still supported version) + update league/fractal library [BC]
 * change Inject from PHPDoc format to native PHP attribute
 * [Reverted] Remove BC addApi register method now requires ApiHandlerInterface as second parameter instead of string or service name
 
-## 3.2.0
+## [3.2.1] - 2026-11-04
+
+### Added
+* Custom error message for token authorization
+
+## [3.2.0] - 2026-01-04
 
 ### Added
 - Input type validation for InputParam
 * Allow justinrainbow/json-schema to use v6 if necessary
 
-## 3.1.0
+## [3.1.0] - 2025-11-25
 
 ### Changed
 * Update Request body schema in OpenApiHandler
@@ -149,7 +156,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * [BC] Update to php >= 8.3, support for 8.4
 * [BC] addApi register method now requires ApiHandlerInterface as second parameter instead of string or service name
 
-## 3.0.0
+## [3.0.0] - 2025-03-04
 
 ### Changed
 * Support for semantic versioning api.
@@ -163,7 +170,12 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * CorsPreflightHandlerInterface - resolve multiple service registered handler error
 * Lazy API handlers
 
-## 2.12.0
+## [2.13.0] - 2026-01-04
+
+### Added
+* Allow justinrainbow/json-schema to use v6 if necessary
+
+## [2.12.0] - 2025-03-04
 
 ### Added
 * Button to copy `Body` content in api console
@@ -175,7 +187,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 ### Fixed
 * Allowed equal definitions in different handlers in OpenAPIHandler
 
-## 2.11.0
+## [2.11.0] - 2023-09-05
 
 ### Added
 
@@ -183,13 +195,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Support for JsonSerializable payload in JsonApiResponse
 * Support for latte/latte ^3.0 (Added Latte extension for ApiLink)
 
-## 2.10.1
+## [2.10.1] - 2023-08-18
 
 ### Fixed
 
 * Fix *null* `$body` for php 8.0
 
-## 2.10.0 - 2023-03-21
+## [2.10.0] - 2023-03-21
 
 ### Added
 
@@ -200,7 +212,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 * Fixed request url separator if url already contain some param
 
-## 2.9.0 - 2022-11-10
+## [2.9.0] - 2022-11-10
 
 ### Added
 
@@ -218,7 +230,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Missing expiration params in XmlApiResponse
 * Missing body request for PUT methost
 
-## 2.8.0 - 2022-06-15
+## [2.8.0] - 2022-06-15
 
 ### Changed
 
@@ -228,7 +240,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 * BaseUrl in OpenApiHandler
 
-## 2.7.0 - 2022-04-07
+## [2.7.0] - 2022-04-07
 
 ### Added
 
@@ -241,13 +253,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * RedirectOutput use new RedirectResponse
 * Property with name `type` is now available in json schema
 
-## 2.6.0 - 2021-10-08
+## [2.6.0] - 2021-10-08
 
 ### Updated
 
 * Use relaxed TokenRepositoryInterface in BearerTokenAuthorization ([more info here](https://github.com/tomaj/nette-api/pull/112))
 
-## 2.5.0 - 2021-09-17
+## [2.5.0] - 2021-09-17
 
 ### Fixed
 
@@ -256,19 +268,19 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * File and cookie parameters in Open API handler
 * Correct error shown when putting non-OutputInterface into ApiHandlerInterface::outputs()
 
-## 2.4.0 - 2021-04-24
+## [2.4.0] - 2021-04-24
 
 ### Added
 
 * User can set own form renderer for API console and own template file(s) for API console and for API listing
 
-## 2.3.1 - 2021-04-13
+## [2.3.1] - 2021-04-13
 
 ### Fixed
 
 * Added RateLimit to ApiDecider::addApi
 
-## 2.3.0 - 2021-01-20
+## [2.3.0] - 2021-01-20
 
 ### Changed
 
@@ -288,13 +300,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 * Compatibility with latte 2.9.0
 
-## 2.2.0 - 2020-08-27
+## [2.2.0] - 2020-08-27
 
 ### Added
 
 * Added Basic authentication
 
-## 2.1.0 - 2020-05-12
+## [2.1.0] - 2020-05-12
 
 ### Changed
 
@@ -315,13 +327,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Fixed static url part `/api/` in console
 * Fixed generating urls in console for RESTful urls using ApiLink and EndpointInterface
 
-## 2.0.1 - 2020-03-24
+## [2.0.1] - 2020-03-24
 
 ### Fixed
 
 * Fixed return types for ConsoleRequest::processParam() and ConsoleResponse::getResponseHeaders()
 
-## 2.0.0 - 2019-06-12
+## [2.0.0] - 2019-06-12
 
 ### Changed
 
@@ -347,107 +359,107 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Removed support for PHP 5.6, 7.0 and hhvm (BC Break)
 * Removed deprecated class ApiResponse (BC Break)
 
-## 1.17.0 - 2020-08-27
+## [1.17.0] - 2020-08-27
 
 ### Changed
 
 * Detailed error message enabled only for non production mode
 
-## 1.16.0 - 2019-06-19
+## [1.16.0] - 2019-06-19
 
 ### Added
 
 * Added ApiLink Macro
 
-## 1.15.0 - 2019-03-13
+## [1.15.0] - 2019-03-13
 
 ### Added
 
 * Added possibility to set own scope to Manager
 * Added JSON validation - if JSON is invalid, throw "wrong input" error instead of setting params to null
 
-## 1.14.0 - 2018-08-02
+## [1.14.0] - 2018-08-02
 
 ### Added
 
 * Added possibility to set own headers for CorsPreflightHandler
 * Added expiration to JsonApiResponse
 
-## 1.13.2 - 2018-03-23
+## [1.13.2] - 2018-03-23
 
 ### Fixed
 
 * Removed names of components because of commit in nette/component-model (https://github.com/nette/component-model/commit/1fb769f4602cf82694941530bac1111b3c5cd11b)
 
-## 1.13.1 - 2018-03-16
+## [1.13.1] - 2018-03-16
 
 ### Fixed
 
 * Fixed console for POST_JSON_KEY(s)
 
-## 1.13.0 - 2018-03-15
+## [1.13.0] - 2018-03-15
 
 ### Added
 
 * New InputParam type - POST_JSON_KEY for parsing key from json data in post body
 * Updated leaguge/fractal and other packages minor upgrade
 
-## 1.12.0 - 2018-02-08
+## [1.12.0] - 2018-02-08
 
 ### Fixed
 
 * Fixed console POST FIELDS output for integer values
 * Fixed parsing headers on nginx - missing method `getallheaders`
 
-## 1.11.0 - 2017-05-12
+## [1.11.0] - 2017-05-12
 
 ### Added
 
 * Added possibility to send current PHPSESSID via API Web Console
 * Removed Content-Type from CORS headers
 
-## 1.10.0 - 2016-12-14
+## [1.10.0] - 2016-12-14
 
 ### Added
 
 * Added X-Requested-With header to Cors handler
 
-## 1.9.1 - 2016-11-28
+## [1.9.1] - 2016-11-28
 
 ### Fixed
 
 * Added possibility to send empty fields via console request
 
-## 1.9.0 - 2016-11-08
+## [1.9.0] - 2016-11-08
 
 ### Added
 
 * Added support for PUT fields
 
-## 1.8.1 - 2016-10-28
+## [1.8.1] - 2016-10-28
 
 * Updated league/fractal library to 0.14.0
 
-## 1.8.0 - 2016-09-28
+## [1.8.0] - 2016-09-28
 
 ### Added
 
 * Added cors headers - Access-Control-Allow-Headers and Access-Control-Allow-Methods
 
-## 1.7.0 - 2016-09-11
+## [1.7.0] - 2016-09-11
 
 ### Added
 
 * Added default CORS preflight handler
 * Added possibility to enable global preflight handler for all handlers with `enableGlobalPreflight()` on `ApiDecider` 
 
-## 1.6.2 - 2016-07-22
+## [1.6.2] - 2016-07-22
 
 ### Fixed
 
 * InputParam validation of multi params, if available values are defined
 
-## 1.6.1 - 2016-07-05
+## [1.6.1] - 2016-07-05
 
 ### Changed
 
@@ -455,13 +467,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Service of type Tomaj\NetteApi\Misc\IpDetectorInterface is no more required if service of type Tomaj\NetteApi\Logger\ApiLoggerInterface is not configured and used
 * Service of type Tomaj\NetteApi\Logger\ApiLoggerInterface need not be named "apiLogger"
 
-## 1.6.0 - 2016-05-11
+## [1.6.0] - 2016-05-11
 
 ### Added
 
 * Added Content-Length header to Json and Xml responses
 
-## 1.5.0 - 2016-05-04
+## [1.5.0] - 2016-05-04
 
 ### Changed
 
@@ -469,7 +481,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Updated JsonApiResponse - separate charset from content type as changed in nette/application 2.3.12
 * Also change nette/application minimal version to 2.3.12
 
-## 1.4.0 - 2016-04-01
+## [1.4.0] - 2016-03-21
 
 ### Changed
 
@@ -479,14 +491,14 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 * fixed negative values for response time in API web console
 
-## 1.3.0 - 2016-02-17
+## [1.3.0] - 2016-02-17
 
 ### Added
 
 * added tracy for error logging from ApiPresenter
 * added tests for ApiPresenter
 
-## 1.2.0 - 2016-02-11
+## [1.2.0] - 2016-02-11
 
 ### Added
 
@@ -497,7 +509,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
    - (more info in readme section Inputs)
 * all new types are available in test console for easy testing api calls
 
-## 1.1.0 - 2016-01-15
+## [1.1.0] - 2016-01-15
 
 ### Added
 
@@ -508,13 +520,13 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
    - other - any other value will be send in Access-Control-Allow-Origin header
 * Rewritten few internal functions
 
-## 1.0.1 - 2015-01-07
+## [1.0.1] - 2016-01-07
 
 ### Fixed
 
 * Fixed parsing array variables from GET and POST when using multi InputParam
 
-## 1.0.0 - 2016-01-06
+## [1.0.0] - 2016-01-06
 
 ### Added
 
@@ -526,3 +538,61 @@ First version that can be used for api. Contains
 * UI Control for api listing
 * UI Control for web console to test api endpoints
 * Api versioning
+
+[unreleased]: https://github.com/tomaj/nette-api/compare/3.7.0...HEAD
+[3.7.0]: https://github.com/tomaj/nette-api/compare/3.6.0...3.7.0
+[3.6.0]: https://github.com/tomaj/nette-api/compare/3.5.0...3.6.0
+[3.5.0]: https://github.com/tomaj/nette-api/compare/3.4.5...3.5.0
+[3.4.5]: https://github.com/tomaj/nette-api/compare/3.4.4...3.4.5
+[3.4.4]: https://github.com/tomaj/nette-api/compare/3.4.3...3.4.4
+[3.4.3]: https://github.com/tomaj/nette-api/compare/3.4.2...3.4.3
+[3.4.2]: https://github.com/tomaj/nette-api/compare/3.4.1...3.4.2
+[3.4.1]: https://github.com/tomaj/nette-api/compare/3.4.0...3.4.1
+[3.4.0]: https://github.com/tomaj/nette-api/compare/3.3.0...3.4.0
+[3.3.0]: https://github.com/tomaj/nette-api/compare/3.2.1...3.3.0
+[3.2.1]: https://github.com/tomaj/nette-api/compare/3.2.0...3.2.1
+[3.2.0]: https://github.com/tomaj/nette-api/compare/3.1.0...3.2.0
+[3.1.0]: https://github.com/tomaj/nette-api/compare/3.0.0...3.1.0
+[3.0.0]: https://github.com/tomaj/nette-api/compare/2.13.0...3.0.0
+[2.13.0]: https://github.com/tomaj/nette-api/compare/2.12.0...2.13.0
+[2.12.0]: https://github.com/tomaj/nette-api/compare/2.11.0...2.12.0
+[2.11.0]: https://github.com/tomaj/nette-api/compare/2.10.1...2.11.0
+[2.10.1]: https://github.com/tomaj/nette-api/compare/2.10.0...2.10.1
+[2.10.0]: https://github.com/tomaj/nette-api/compare/2.9.0...2.10.0
+[2.9.0]: https://github.com/tomaj/nette-api/compare/2.8.0...2.9.0
+[2.8.0]: https://github.com/tomaj/nette-api/compare/2.7.0...2.8.0
+[2.7.0]: https://github.com/tomaj/nette-api/compare/2.6.0...2.7.0
+[2.6.0]: https://github.com/tomaj/nette-api/compare/2.5.0...2.6.0
+[2.5.0]: https://github.com/tomaj/nette-api/compare/2.4.0...2.5.0
+[2.4.0]: https://github.com/tomaj/nette-api/compare/2.3.1...2.4.0
+[2.3.1]: https://github.com/tomaj/nette-api/compare/2.3.0...2.3.1
+[2.3.0]: https://github.com/tomaj/nette-api/compare/2.2.0...2.3.0
+[2.2.0]: https://github.com/tomaj/nette-api/compare/2.1.0...2.2.0
+[2.1.0]: https://github.com/tomaj/nette-api/compare/2.0.1...2.1.0
+[2.0.1]: https://github.com/tomaj/nette-api/compare/2.0.0...2.0.1
+[2.0.0]: https://github.com/tomaj/nette-api/compare/1.18.0...2.0.0
+[1.17.0]: https://github.com/tomaj/nette-api/compare/1.16.0...1.17.0
+[1.16.0]: https://github.com/tomaj/nette-api/compare/1.15.0...1.16.0
+[1.15.0]: https://github.com/tomaj/nette-api/compare/1.14.0...1.15.0
+[1.14.0]: https://github.com/tomaj/nette-api/compare/1.13.2...1.14.0
+[1.13.2]: https://github.com/tomaj/nette-api/compare/1.13.1...1.13.2
+[1.13.1]: https://github.com/tomaj/nette-api/compare/1.13.0...1.13.1
+[1.13.0]: https://github.com/tomaj/nette-api/compare/1.12.0...1.13.0
+[1.12.0]: https://github.com/tomaj/nette-api/compare/1.11.0...1.12.0
+[1.11.0]: https://github.com/tomaj/nette-api/compare/1.10.0...1.11.0
+[1.10.0]: https://github.com/tomaj/nette-api/compare/1.9.1...1.10.0
+[1.9.1]: https://github.com/tomaj/nette-api/compare/1.9.0...1.9.1
+[1.9.0]: https://github.com/tomaj/nette-api/compare/1.8.1...1.9.0
+[1.8.1]: https://github.com/tomaj/nette-api/compare/1.8.0...1.8.1
+[1.8.0]: https://github.com/tomaj/nette-api/compare/1.7.0...1.8.0
+[1.7.0]: https://github.com/tomaj/nette-api/compare/1.6.2...1.7.0
+[1.6.2]: https://github.com/tomaj/nette-api/compare/1.6.1...1.6.2
+[1.6.1]: https://github.com/tomaj/nette-api/compare/1.6.0...1.6.1
+[1.6.0]: https://github.com/tomaj/nette-api/compare/1.5.0...1.6.0
+[1.5.0]: https://github.com/tomaj/nette-api/compare/1.4.0...1.5.0
+[1.4.0]: https://github.com/tomaj/nette-api/compare/1.3.0...1.4.0
+[1.3.0]: https://github.com/tomaj/nette-api/compare/1.2.0...1.3.0
+[1.2.0]: https://github.com/tomaj/nette-api/compare/1.1.0...1.2.0
+[1.1.0]: https://github.com/tomaj/nette-api/compare/1.0.1...1.1.0
+[1.0.1]: https://github.com/tomaj/nette-api/compare/1.0.0...1.0.1
+[1.0.0]: https://github.com/tomaj/nette-api/compare/0.1.0...1.0.0
