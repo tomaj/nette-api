@@ -118,13 +118,15 @@ for kind, (prefix, exists) in kinds.items():
 PY
 
 # github.com edit, blob and tree links are skipped so a 429 or 503 from GitHub
-# cannot fail the check. Absolute links to the published site (canonical,
-# og:url, og:image, sitemap) point at pages this crawl already checks
-# locally; new pages only exist there after the next deploy.
+# cannot fail the check. Compare links in CHANGELOG.md name tags, and a tag that
+# is not pushed yet answers 404, so they are skipped too. Absolute links to the
+# published site (canonical, og:url, og:image, sitemap) point at pages this crawl
+# already checks locally; new pages only exist there after the next deploy.
 skip_args=(
   --skip 'https://github\.com/tomaj/nette-api/edit/'
   --skip 'https://github\.com/tomaj/nette-api/blob/master/'
   --skip 'https://github\.com/tomaj/nette-api/tree/master/'
+  --skip 'https://github\.com/tomaj/nette-api/compare/'
   --skip 'https://tomaj\.github\.io/nette-api/'
   # Plain http links in CHANGELOG.md and CONTRIBUTING.md, included as they are.
   --skip '^http://(keepachangelog\.com|semver\.org|pear\.php\.net|www\.git-scm\.com)/'

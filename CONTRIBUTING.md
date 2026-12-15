@@ -40,11 +40,11 @@ $ composer coverage
 Releases follow [SemVer](http://semver.org/). Versions are plain numbers without a `v` prefix, such as `3.7.0`.
 
 1. Collect the changes under `## [Unreleased]` in `CHANGELOG.md`, using the headings `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` and `### Security`.
-2. To release, rename the heading to `## [X.Y.Z] - YYYY-MM-DD` (the release date), add the link `[X.Y.Z]: https://github.com/tomaj/nette-api/compare/PREVIOUS...X.Y.Z` below the list of links, and point `[unreleased]` at `X.Y.Z...HEAD`.
+2. To release, rename the Unreleased heading to `## [X.Y.Z] - YYYY-MM-DD` (the release date), put a new empty `## [Unreleased][unreleased]` heading above it, add the link `[X.Y.Z]: https://github.com/tomaj/nette-api/compare/PREVIOUS...X.Y.Z` directly under `[unreleased]` at the top of the links, and point `[unreleased]` at `X.Y.Z...HEAD`.
 3. Preview the release notes with `.github/scripts/release-notes.sh X.Y.Z`. It prints the section without its heading and fails when the section is missing or empty.
 4. Commit the changelog and tag that commit with `X.Y.Z`. Push the tag.
-5. The `Release` workflow (`.github/workflows/release.yml`) runs on every pushed version tag. It creates a GitHub release titled `X.Y.Z` with the notes from the section, and fails if the section is missing, so add the section before tagging. The release with the highest version is marked as the latest release; releases of older lines, such as a 3.x patch after 4.0.0, are not.
-6. Patch releases of 3.x are made on the `3.x` branch.
+5. The `Release` workflow (`.github/workflows/release.yml`) runs when a version tag is pushed from a commit that contains it, which GitHub takes from the tagged commit. It creates a GitHub release titled `X.Y.Z` with the notes from the section, and fails if the section is missing, so add the section before tagging. The release with the highest version is marked as the latest release; releases of older lines, such as a 3.x patch after 4.0.0, are not.
+6. Patch releases of 3.x are made on the `3.x` branch, which does not have the workflow or the script. Create their release by hand with `gh release create X.Y.Z --verify-tag --latest=false --notes-file FILE`, where `FILE` holds the section from `.github/scripts/release-notes.sh` run on a checkout of the tag.
 
 
 **Happy coding**!

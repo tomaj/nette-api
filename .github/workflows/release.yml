@@ -32,7 +32,7 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           # The highest version tag is the latest release; releases of older lines (for example 2.x or a 3.x patch) are not.
-          highest="$(git tag -l '[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n 1)"
+          highest="$(git tag -l | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
           if [ "$VERSION" = "$highest" ]; then
             latest="--latest"
           else

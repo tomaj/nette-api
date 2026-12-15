@@ -359,6 +359,19 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Removed support for PHP 5.6, 7.0 and hhvm (BC Break)
 * Removed deprecated class ApiResponse (BC Break)
 
+## [1.18.0] - 2021-08-30
+
+### Added
+- add DateTimeInterface
+- Add expiration to XML endpoints
+
+### Changed
+- Changed available types to DateTimeInterface|null
+- Update cors preflight handler for all responses
+
+### Fixed
+- Fixed cors preflight handler for all responses
+
 ## [1.17.0] - 2020-08-27
 
 ### Changed
@@ -481,7 +494,7 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 * Updated JsonApiResponse - separate charset from content type as changed in nette/application 2.3.12
 * Also change nette/application minimal version to 2.3.12
 
-## [1.4.0] - 2016-03-21
+## [1.4.0] - 2016-04-01
 
 ### Changed
 
@@ -571,6 +584,7 @@ First version that can be used for api. Contains
 [2.1.0]: https://github.com/tomaj/nette-api/compare/2.0.1...2.1.0
 [2.0.1]: https://github.com/tomaj/nette-api/compare/2.0.0...2.0.1
 [2.0.0]: https://github.com/tomaj/nette-api/compare/1.18.0...2.0.0
+[1.18.0]: https://github.com/tomaj/nette-api/compare/1.17.0...1.18.0
 [1.17.0]: https://github.com/tomaj/nette-api/compare/1.16.0...1.17.0
 [1.16.0]: https://github.com/tomaj/nette-api/compare/1.15.0...1.16.0
 [1.15.0]: https://github.com/tomaj/nette-api/compare/1.14.0...1.15.0
