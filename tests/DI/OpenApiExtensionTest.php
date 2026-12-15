@@ -15,6 +15,7 @@ use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Console\OpenApiExportCommand;
 use Tomaj\NetteApi\Handlers\RedocHandler;
 use Tomaj\NetteApi\Handlers\ScalarHandler;
+use Tomaj\NetteApi\OpenApi\OpenApiExporter;
 use Tomaj\NetteApi\RateLimit\NoRateLimit;
 
 /**
@@ -71,7 +72,7 @@ final class OpenApiExtensionTest extends TestCase
     {
         $container = $this->container(<<<'NEON'
             api:
-                openapi: {export: openapi.json, specBuilder: @specBuilder}
+                openapi: {export: openapi.json, baseUrl: 'https://api.example.com/', specBuilder: @specBuilder}
                 endpoints:
                     - {method: GET, version: 1, package: echo, handler: Tomaj\NetteApi\Handlers\EchoHandler}
             NEON, 'specBuilder: Tomaj\NetteApi\Test\DI\Fixtures\MarkedSpecBuilder');
@@ -80,6 +81,15 @@ final class OpenApiExtensionTest extends TestCase
         $tester->execute(['--output' => '-']);
 
         $this->assertStringContainsString('"x-marked": true', $tester->getDisplay());
+        $this->assertStringContainsString('"x-link": "https://api.example.com/api/v1/echo"', $tester->getDisplay());
+    }
+
+    public function testTheExporterIsNotAutowired(): void
+    {
+        $container = $this->container("api:\n    openapi: {export: openapi.json}\n    endpoints:\n        - {method: GET, version: 1, package: echo, handler: Tomaj\\NetteApi\\Handlers\\EchoHandler}\n");
+
+        $this->assertTrue($container->hasService('api.openapi.exporter'));
+        $this->assertNull($container->getByType(OpenApiExporter::class, false));
     }
 
     public function testSpecBuilderOfTheWrongTypeFails(): void

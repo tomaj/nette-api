@@ -431,7 +431,7 @@ final class NetteApiExtension extends CompilerExtension
         // a command has no request, so the links come from the router with the configured host as the reference URL
         $apiLink = new Statement(ApiLink::class, [new Statement(LinkGenerator::class, [
             new Reference(Router::class),
-            new Statement(UrlScript::class, [$baseUrl . '/']),
+            new Statement(UrlScript::class, [$baseUrl]),
             new Reference(IPresenterFactory::class),
         ])]);
         $arguments = [

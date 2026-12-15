@@ -12,6 +12,6 @@ final class MarkedSpecBuilder extends SpecBuilder
     #[\Override]
     public function build(array $apis, ?string $version, string $baseUrl, ApiLink $apiLink, array $initData = [], array $allowedEndpoints = []): array
     {
-        return ['x-marked' => true] + parent::build($apis, $version, $baseUrl, $apiLink, $initData, $allowedEndpoints);
+        return ['x-marked' => true, 'x-link' => $apiLink->link($apis[0]->getEndpoint())] + parent::build($apis, $version, $baseUrl, $apiLink, $initData, $allowedEndpoints);
     }
 }
