@@ -16,8 +16,6 @@ use Tomaj\NetteApi\Handlers\DefaultHandler;
 use Tomaj\NetteApi\Handlers\TypedHandler;
 use Tomaj\NetteApi\Input\DtoMetadataRegistry;
 use Tomaj\NetteApi\Input\EndpointTemplate;
-use Tomaj\NetteApi\Params\InputParam;
-use Tomaj\NetteApi\Params\ParamInterface;
 use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\RateLimit\AutowiredRateLimit;
 use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
@@ -213,22 +211,5 @@ class ApiDecider
         }
 
         return null;
-    }
-
-    /**
-     * A URL template must match the path params of a plain handler, and a path param needs a {name} in the URL.
-     *
-     * @param array<ParamInterface> $params the params the presenter has read from the handler
-     */
-    public static function assertPathParams(EndpointInterface $endpoint, ApiHandlerInterface $handler, array $params): void
-    {
-        $names = [];
-        foreach ($params as $param) {
-            if ($param->getType() === InputParam::TYPE_PATH) {
-                $names[] = $param->getKey();
-            }
-        }
-
-        EndpointTemplate::assert($endpoint->getUrl(), $names, $handler::class);
     }
 }

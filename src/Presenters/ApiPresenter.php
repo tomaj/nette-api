@@ -16,6 +16,12 @@ use Tracy\ILogger;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Handlers\TypedHandler;
+use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
+use Tomaj\NetteApi\Handlers\CorsPreflightHandlerInterface;
+use Tomaj\NetteApi\Params\InputParam;
+use Tomaj\NetteApi\Params\ParamInterface;
+use Tomaj\NetteApi\Input\EndpointTemplate;
+use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
@@ -337,10 +343,11 @@ final class ApiPresenter implements IPresenter
         } catch (Throwable $throwable) {
             $paramsProcessor = $throwable;
         }
-        if ($handlerParams !== null && !$handler instanceof TypedHandler && !$handler instanceof DefaultHandler) {
-            // a configuration error of the project, thrown and not answered; a typed handler is checked in ApiDecider,
-            // and the DefaultHandler of an unknown endpoint has the URL of the request, which may hold any braces
-            ApiDecider::assertPathParams($api->getEndpoint(), $handler, $handlerParams);
+        if ($handlerParams !== null && !$handler instanceof TypedHandler && !$handler instanceof DefaultHandler && !$handler instanceof CorsPreflightHandlerInterface) {
+            // a configuration error of the project, thrown and not answered; a typed handler is checked in ApiDecider.
+            // The DefaultHandler of an unknown endpoint and the global preflight handler belong to an endpoint with the URL
+            // of the request, which may hold any braces
+            $this->assertPathParams($api->getEndpoint(), $handler, $handlerParams);
         }
 
         $authResponse = $this->checkAuth($authorization, $params);
@@ -641,5 +648,22 @@ final class ApiPresenter implements IPresenter
         }
 
         return $url;
+    }
+
+    /**
+     * A URL template must match the path params of a plain handler, and a path param needs a {name} in the URL.
+     *
+     * @param array<ParamInterface> $params the params read from the handler
+     */
+    private function assertPathParams(EndpointInterface $endpoint, ApiHandlerInterface $handler, array $params): void
+    {
+        $names = [];
+        foreach ($params as $param) {
+            if ($param->getType() === InputParam::TYPE_PATH) {
+                $names[] = $param->getKey();
+            }
+        }
+
+        EndpointTemplate::assert($endpoint->getUrl(), $names, $handler::class);
     }
 }

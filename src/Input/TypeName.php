@@ -69,7 +69,7 @@ final class TypeName
      */
     private static function imports(\ReflectionClass $scope): array
     {
-        // eval()'d and anonymous classes have no file to read, and Nette\Utils\Reflection fails on them
+        // an eval()'d class has no file to read, and Nette\Utils\Reflection throws for an anonymous class
         if ($scope->isAnonymous() || !is_file((string) $scope->getFileName())) {
             return [];
         }

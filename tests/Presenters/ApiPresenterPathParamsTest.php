@@ -19,7 +19,7 @@ use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 
 /**
- * #197 review: params() of a plain handler is read once per request, and its path params are checked against the URL there.
+ * The params() of a plain handler is read once per request, and its path params are checked against the URL there.
  */
 final class ApiPresenterPathParamsTest extends TestCase
 {
@@ -60,6 +60,30 @@ final class ApiPresenterPathParamsTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('The URL has {} and the handler declares [id]');
         $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'users', 'apiAction' => 'detail']));
+    }
+
+    public function testThePreflightOfATemplatePathWithBracesInTheValueIsAnswered(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'OPTIONS';
+        $handler = new class extends AlwaysOkHandler {
+            public function params(): array
+            {
+                return [new PathInputParam('id')];
+            }
+        };
+        $decider = new ApiDecider(new Container());
+        $decider->addApi(new EndpointIdentifier('GET', 1, 'users', '{id}/detail'), $handler, new NoAuthorization());
+        $decider->enableGlobalPreflight();
+        $presenter = new ApiPresenter();
+        $presenter->apiDecider = $decider;
+        $presenter->response = new HttpResponse();
+        $presenter->context = new Container();
+        $presenter->outputConfigurator = new DebuggerConfigurator();
+        $presenter->errorHandler = new DefaultErrorHandler($presenter->outputConfigurator);
+
+        $response = $presenter->run(new Request('Api:Api:default', 'OPTIONS', ['version' => '1', 'package' => 'users', 'apiAction' => '{x}', 'params' => 'detail']));
+
+        $this->assertSame(200, $response->getCode());
     }
 
     private function presenter(AlwaysOkHandler $handler, string $action): ApiPresenter
