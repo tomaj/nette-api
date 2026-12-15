@@ -36,6 +36,7 @@ use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\RateLimit\RateLimitContext;
+use Tomaj\NetteApi\RateLimit\RateLimiterChain;
 use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitResult;
@@ -428,13 +429,8 @@ final class ApiPresenter implements IPresenter
     private function checkRateLimit(RateLimiterInterface $rateLimit, RateLimitContext $context, array $params): ?IResponse
     {
         try {
-            $results = $rateLimit->consume($context);
-            foreach ($results as $result) {
-                // @phpstan-ignore instanceof.alwaysTrue (only a phpdoc type, an own limiter can return anything)
-                if (!$result instanceof RateLimitResult) {
-                    throw new \LogicException(sprintf('%s::consume() returned %s in its list, but it must return only %s.', $rateLimit::class, get_debug_type($result), RateLimitResult::class));
-                }
-            }
+            // the chain checks the results of each limiter, also of a single one, and names the limiter that returned a wrong one
+            $results = new RateLimiterChain($rateLimit)->consume($context);
         } catch (Throwable $throwable) {
             // a wrong configuration or a bug of an own limiter or IP detector, answered like an exception of a handler
             $response = $this->errorHandler->handle($throwable, $params);

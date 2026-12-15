@@ -404,6 +404,7 @@ final class NetteApiExtension extends CompilerExtension
         foreach ($this->rateLimitChecks as $check) {
             $check();
         }
+        $this->checkRedisSettings();
         $this->checkRateLimitStorage();
     }
 
@@ -1252,11 +1253,10 @@ final class NetteApiExtension extends CompilerExtension
     }
 
     /**
-     * The cache storage needs a Nette\Caching\Storage service, nette/bootstrap registers one (cache.storage)
+     * api.rateLimiting.redis and prefix are read only by storage: redis, with another storage they would be ignored silently
      */
-    private function checkRateLimitStorage(): void
+    private function checkRedisSettings(): void
     {
-        $builder = $this->getContainerBuilder();
         $rateLimiting = $this->config()->rateLimiting;
         if ($rateLimiting->storage !== 'redis' && ($rateLimiting->redis !== null || $rateLimiting->prefix !== RedisStorage::PREFIX)) {
             throw new InvalidConfigurationException(sprintf(
@@ -1265,6 +1265,14 @@ final class NetteApiExtension extends CompilerExtension
                 self::describe($rateLimiting->storage),
             ));
         }
+    }
+
+    /**
+     * The cache storage needs a Nette\Caching\Storage service, nette/bootstrap registers one (cache.storage)
+     */
+    private function checkRateLimitStorage(): void
+    {
+        $builder = $this->getContainerBuilder();
         if ($this->config()->rateLimiting->storage !== 'cache' || !$builder->hasDefinition($this->prefix(self::RATE_LIMIT_STORAGE))) {
             return;
         }

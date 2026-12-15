@@ -25,6 +25,12 @@ final class NetteCacheStorage extends KeyValueStorage
     /** seconds to wait for the lock of a counter, then the request passes and the presenter logs a warning */
     public const float LOCK_TIMEOUT = 3.0;
 
+    /**
+     * A file deleted again and again, or a file system where the inodes of a path and of an open file differ, would retry
+     * without end; after the last attempt the counter is updated without the lock.
+     */
+    private const int LOCK_ATTEMPTS = 3;
+
     private readonly Cache $cache;
 
     private readonly string|false $lockDirectory;
@@ -91,19 +97,10 @@ final class NetteCacheStorage extends KeyValueStorage
             flock($handle, LOCK_UN);
             fclose($handle);
             unset($this->locks[$index]);
-            return self::mayRetry($attempt) ? $this->lock($key, $attempt + 1) : null;
+            return $attempt < self::LOCK_ATTEMPTS ? $this->lock($key, $attempt + 1) : null;
         }
 
         return $handle;
-    }
-
-    /**
-     * A file deleted again and again, or a file system where the inodes of a path and of an open file differ, would retry
-     * without end; after the third attempt the counter is updated without the lock.
-     */
-    private static function mayRetry(int $attempt): bool
-    {
-        return $attempt < 3;
     }
 
     /**

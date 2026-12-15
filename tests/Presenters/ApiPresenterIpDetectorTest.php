@@ -25,6 +25,7 @@ use Tomaj\NetteApi\Misc\StaticIpDetector;
 use Tomaj\NetteApi\Test\Error\StaticConfigurator;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\RateLimit\FixedWindowLimiter;
+use Tomaj\NetteApi\RateLimit\RateLimiterChain;
 use Tomaj\NetteApi\RateLimit\Key\CompositeKey;
 use Tomaj\NetteApi\RateLimit\Key\EndpointKey;
 use Tomaj\NetteApi\RateLimit\Key\IdentityKey;
@@ -348,7 +349,11 @@ final class ApiPresenterIpDetectorTest extends TestCase
                 return [new \stdClass()];
             }
         };
-        $this->failingLimiterExpected($this->presenter($limiter, ipDetector: true), '::consume() returned stdClass in its list, but it must return only Tomaj\NetteApi\RateLimit\RateLimitResult.');
+        $message = $limiter::class . '::consume() returned stdClass in its list, but it must return only Tomaj\NetteApi\RateLimit\RateLimitResult.';
+        $this->failingLimiterExpected($this->presenter($limiter, ipDetector: true), $message);
+
+        $list = new RateLimiterChain(new FixedWindowLimiter('perIp', 10, 60, new IpKey(), new InMemoryStorage()), $limiter);
+        $this->failingLimiterExpected($this->presenter($list, ipDetector: true), $message);
     }
 
     public function testAnExceptionOfAnOwnLimiterGoesToTheErrorHandler(): void
