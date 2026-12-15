@@ -7,11 +7,15 @@ We accept contributions via Pull Requests on [Github](https://github.com/tomaj/n
 
 ## Pull Requests
 
-- **[PSR-2 Coding Standard](https://github.com/php-fig/fig-standards/blob/master/accepted/PSR-2-coding-style-guide.md)** - The easiest way to apply the conventions is to install [PHP Code Sniffer](http://pear.php.net/package/PHP_CodeSniffer).
+- **[PSR-12 Coding Standard](https://www.php-fig.org/psr/psr-12/)** - `composer cs` checks `src/` with PHP_CodeSniffer.
 
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
 
-- **Document any change in behaviour** - Make sure the `README.md` and any other relevant documentation are kept up-to-date.
+- **Document any change in behaviour** - Update `README.md` and the documentation in `docs/`, in English and in Slovak (`docs/sk/`). `npm run check` in `docs/` fails when a Slovak page is missing.
+
+- **Add a CHANGELOG entry** - Put it under Unreleased in `CHANGELOG.md`.
+
+- **Add an UPGRADE entry** - If users must change their code or configuration, describe the change in `UPGRADE-4.0.md`.
 
 - **Consider our release cycle** - We try to follow [SemVer v2.0.0](http://semver.org/). Randomly breaking public APIs is not an option.
 
@@ -20,6 +24,21 @@ We accept contributions via Pull Requests on [Github](https://github.com/tomaj/n
 - **One pull request per feature** - If you want to do more than one thing, send multiple pull requests.
 
 - **Send coherent history** - Make sure each individual commit in your pull request is meaningful. If you had to make multiple intermediate commits while developing, please [squash them](http://www.git-scm.com/book/en/v2/Git-Tools-Rewriting-History#Changing-Multiple-Commit-Messages) before submitting.
+
+
+## Checks
+
+A pull request must pass the checks CI runs on it:
+
+| Check | Command |
+|-------|---------|
+| PSR-12 coding style (`src/`) | `composer cs` |
+| PHPStan, level max (`src/`) | `composer phpstan` |
+| Rector, dry run (`src/`, `tests/`) | `composer rector` |
+| PHPUnit (PHP 8.4 to 8.6, and lowest dependencies) | `composer test` |
+| Infection mutation testing (`src/`; CI runs it on changed lines in a pull request) | `composer infection` |
+
+For the documentation, run `npm run check`, `npm run docs:build` and `npm run docs:links` in `docs/`. CI builds the site and checks its links. The examples in `examples/` run their own `e2e.sh` checks.
 
 
 ## Running Tests
