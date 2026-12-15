@@ -36,7 +36,9 @@ A pull request must pass the checks CI runs on it:
 | PHPStan, level max (`src/`) | `composer phpstan` |
 | Rector, dry run (`src/`, `tests/`) | `composer rector` |
 | PHPUnit (PHP 8.4 to 8.6, and lowest dependencies) | `composer test` |
-| Infection mutation testing (`src/`; CI runs it on changed lines in a pull request) | `composer infection` |
+| Infection mutation testing on the changed lines, 100% required | `vendor/bin/infection --git-diff-lines --git-diff-base=origin/master --min-msi=100 --min-covered-msi=100 --ignore-msi-with-no-mutations` |
+
+Infection runs in CI on the lines a pull request changes and fails below 100% mutation score on them (`--min-msi=100 --min-covered-msi=100`). A mutant that survives on a changed line fails the check even when every test passes. Run the command above after `git fetch origin master`. The full run, `composer infection`, is what CI runs on `master`; it sets no minimum score. The Redis tests are skipped without a Redis server, so mutants they would kill are only caught when Redis runs locally (`ext-redis` or `predis` and a server on port 6379).
 
 For the documentation, run `npm run check`, `npm run docs:build` and `npm run docs:links` in `docs/`. CI builds the site and checks its links. The examples in `examples/` run their own `e2e.sh` checks.
 

@@ -8,4 +8,5 @@
 - [ ] Documentation is updated in English (`docs/`) and in Slovak (`docs/sk/`), if behaviour changes.
 - [ ] `CHANGELOG.md` has an entry under Unreleased.
 - [ ] `UPGRADE-4.0.md` has an entry, if users must change their code or configuration.
-- [ ] `composer cs`, `composer phpstan`, `composer rector` and `composer infection` pass locally.
+- [ ] `composer cs`, `composer phpstan`, `composer rector` and `composer test` pass locally.
+- [ ] Mutation testing reports 100% on the changed lines, the rule CI applies (see `CONTRIBUTING.md`).
