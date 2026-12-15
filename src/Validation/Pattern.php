@@ -61,7 +61,7 @@ final readonly class Pattern implements ConstraintInterface
         // a printable ASCII character that has no special meaning
         $literal = '[^\\\\.\[\](){}*+?|^$\x00-\x1F\x7F-\xFF]';
         // an escaped punctuation character, \n \r \t, and \d \w only where they are ASCII in PCRE
-        $escape = '\\\\[' . $punctuation . 'nrt' . ($unicode ? '' : 'dw') . ']';
+        $escape = sprintf('\\\\[%s%s]', $punctuation, $unicode ? 'nrt' : 'nrtdw');
         // a positive character class of literals, escapes and ranges (the `-` is literal or a range in both dialects)
         $class = '\[(?!\^)(?:[^\\\\\[\]\x00-\x1F\x7F-\xFF]|\\\\[' . $punctuation . '\-nrt])+\]';
         // a literal, escape, class or (non-capturing) group with an optional greedy or lazy quantifier
