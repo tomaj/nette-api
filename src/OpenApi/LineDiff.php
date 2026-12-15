@@ -130,8 +130,9 @@ final class LineDiff
         $table = array_fill(0, $rows + 1, array_fill(0, $columns + 1, 0));
         for ($i = $rows - 1; $i >= 0; $i--) {
             for ($j = $columns - 1; $j >= 0; $j--) {
+                $run = $table[$i + 1][$j + 1];
                 $table[$i][$j] = $from[$i] === $to[$j]
-                    ? $table[$i + 1][$j + 1] + 1
+                    ? ++$run
                     : max($table[$i + 1][$j], $table[$i][$j + 1]);
             }
         }

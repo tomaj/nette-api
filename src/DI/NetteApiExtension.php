@@ -427,7 +427,7 @@ final class NetteApiExtension extends CompilerExtension
             throw new InvalidConfigurationException("api.openapi.export needs the api:openapi:export command, which needs symfony/console. Run 'composer require symfony/console', or remove api.openapi.export.");
         }
 
-        $baseUrl = rtrim($openapi->baseUrl ?? 'http://localhost', '/');
+        $baseUrl = $openapi->baseUrl ?? 'http://localhost';
         // a command has no request, so the links come from the router with the configured host as the reference URL
         $apiLink = new Statement(ApiLink::class, [new Statement(LinkGenerator::class, [
             new Reference(Router::class),

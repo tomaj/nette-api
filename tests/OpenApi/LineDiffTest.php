@@ -43,6 +43,21 @@ final class LineDiffTest extends TestCase
             "a\nx\nc\ny\nd\n",
             "--- old\n+++ new\n@@ -1,4 +1,5 @@\n a\n-b\n+x\n c\n+y\n d\n",
         ];
+        yield 'the longest run of common lines is kept when a shorter one is possible' => [
+            "P\na\nb\nc\nQ\n",
+            "R\nc\na\nb\nS\n",
+            "--- old\n+++ new\n@@ -1,5 +1,5 @@\n-P\n+R\n+c\n a\n b\n-c\n-Q\n+S\n",
+        ];
+        yield 'a kept line is the last one of equal candidates' => [
+            "a\nc\nd\nd\n",
+            "b\nb\nb\nd\na\n",
+            "--- old\n+++ new\n@@ -1,4 +1,5 @@\n-a\n-c\n-d\n+b\n+b\n+b\n d\n+a\n",
+        ];
+        yield 'new lines before and after the kept line' => [
+            "a\nd\n",
+            "b\nb\nb\nd\na\na\n",
+            "--- old\n+++ new\n@@ -1,2 +1,6 @@\n-a\n+b\n+b\n+b\n d\n+a\n+a\n",
+        ];
         yield 'a missing final newline is not a change' => [
             "a\nb",
             "a\nc\n",
