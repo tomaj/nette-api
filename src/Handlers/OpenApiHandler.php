@@ -90,7 +90,11 @@ class OpenApiHandler extends BaseHandler
         );
 
         if ($params['format'] === 'yaml') {
-            return new TextApiResponse(IResponse::S200_OK, Yaml::dump($data, PHP_INT_MAX, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
+            return new TextApiResponse(
+                IResponse::S200_OK,
+                Yaml::dump($data, PHP_INT_MAX, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE),
+                'application/yaml',
+            );
         }
 
         return new JsonApiResponse(IResponse::S200_OK, $data);

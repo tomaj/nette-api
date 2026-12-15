@@ -8,6 +8,8 @@ Planned for 4.0, developed on `master`. 3.x is maintained on the `3.x` branch.
 
 ### Added
 * Custom error message for token authorization
+* OpenApiHandler now sets the `Content-Type` header to `application/yaml` for YAML responses.
+* TextApiResponse now accepts a third parameter for the content type.
 
 ### Changed (BC breaks)
 * Renamed the unsafe CORS mode `'auto'` (any website can make credentialed requests) to `'reflect-unsafe'` (`CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer`: `setCorsHeader('auto')` throws and `api: cors: mode: auto` fails the compilation, both with the allowlist to use instead and the new name (#186).
