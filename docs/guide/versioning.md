@@ -25,7 +25,7 @@ The [changelog](/changelog) lists every release, the [upgrade guide](/upgrade) t
 
 ### Will 3.x still get fixes after 4.0?
 
-There is no commitment to it. Development moves to 4.0 on `master`; a fix for 3.x is made only when it is needed, with no promised period or kind of fixes. A [4.0.0 milestone](https://github.com/tomaj/nette-api/milestone/9) is open with the breaking changes that are still planned. It has no release date yet. Until 4.0 ships, fixes and features go to 3.x, and the [changelog](/changelog) shows every release.
+There is no commitment to it. Development moves to 4.0 on `master`; a fix for 3.x is made only when it is needed, with no promised period or kind of fixes. A [4.0.0 milestone](https://github.com/tomaj/nette-api/milestone/9) is open with the breaking changes that are still planned. It has no release date yet. The [changelog](/changelog) shows every release.
 
 ### Do the pages mark features of a newer release?
 

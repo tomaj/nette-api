@@ -9,7 +9,7 @@ Every endpoint has an authorization object, the third argument of `addApi()`. It
 
 <Diagram name="authorization-1" alt="ApiPresenter calls authorized(); false answers 401 with getErrorMessage(), true continues to params and the handler" />
 
-When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on.
+When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on. In 3.x the message itself is sent to the client.
 
 ## Built-in classes
 
@@ -41,6 +41,7 @@ The token classes share `TokenAuthorization`: the token must be valid in the rep
 For a real app, implement `TokenRepositoryInterface` on top of your database.
 
 ::: warning Known limits in 3.x
+- **The message of an exception from `authorized()` reaches the client.** `DefaultErrorHandler` of 3.x answers `500` with the exception message, which can show database hosts or internal paths. 4.0 answers `Internal server error` and adds the message as `detail` only when error details are on.
 - **IP detection can be spoofed.** The `IpDetector` of 3.x prefers the `Client-IP` and `X-Forwarded-For` headers, which any client can send. Since 4.0 it takes the address from `Nette\Http\IRequest::getRemoteAddress()`, which trusts forwarded headers only from the proxies in `http: proxy:`, so **behind a reverse proxy list it there**, otherwise every client has the address of the proxy. **A token restricted to the address of the proxy (`127.0.0.1` behind a local nginx, a range of your load balancer) then passes for every client that has the token.** See [the upgrade guide](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
 - **Only the first range counts.** In a list, checking stops at the first entry with a `/`, so `10.0.0.0/8, 192.168.0.0/16` never matches the second range. Put the range last, or one range per token.
 - **BasicAuthentication reads the user from the request URL**, which `nette/http` 3.2 and newer leaves empty, so in 3.x it never passes there. Write a class that reads `$request->getBasicCredentials()`. 4.0 reads the `Authorization: Basic` header.

@@ -169,7 +169,7 @@ curl "http://localhost:8000/api/v1/hello?name=Nette"
 
 An endpoint that is not registered answers `404` with `{"status":"error","message":"Unknown api endpoint"}`.
 
-The presenter sends no `Access-Control-Allow-Origin` header by default (CORS is `'off'`), so a browser app on another origin cannot read the responses yet. Before you deploy such an app, set the origins you trust; see [CORS](/guide/cors).
+The presenter sends no `Access-Control-Allow-Origin` header by default (CORS is `'off'`), so a browser app on another origin cannot read the responses yet (the released 3.x sends `Access-Control-Allow-Origin: *` instead). Before you deploy such an app, set the origins you trust; see [CORS](/guide/cors).
 
 ## FAQ
 

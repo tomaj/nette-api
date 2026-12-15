@@ -1,6 +1,6 @@
 ---
 title: Referencia
-description: Všetky verejné triedy a rozhrania Nette API 3.x podľa namespace, s jednoriadkovým popisom a odkazom na stránku príručky.
+description: Všetky verejné triedy a rozhrania Nette API podľa namespace, s jednoriadkovým popisom a odkazom na stránku príručky.
 ---
 
 # Referencia

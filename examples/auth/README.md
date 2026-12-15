@@ -4,6 +4,8 @@ Bearer token, X-API-Key header, the built-in HTTP Basic, IP restrictions that ca
 
 Documentation: [tomaj.github.io/nette-api/examples/auth](https://tomaj.github.io/nette-api/examples/auth)
 
+Needs nette-api 4.0.
+
 ## Run it
 
 ```bash

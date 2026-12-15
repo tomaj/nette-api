@@ -25,7 +25,7 @@ Tento web opisuje **3.x**, aktuálnu radu vydaní; posledné vydanie je 3.7.0. N
 
 ### Bude 3.x dostávať opravy aj po 4.0?
 
-K tomu sa nezaväzujeme. Vývoj sa presúva do 4.0 vo vetve `master`; oprava pre 3.x sa urobí, len keď bude potrebná, bez sľúbeného obdobia alebo druhu opráv. Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s nekompatibilnými zmenami, ktoré sú ešte plánované. Dátum vydania zatiaľ nie je. Kým 4.0 nevyjde, idú opravy a novinky do 3.x a [changelog](/sk/changelog) ukazuje každé vydanie.
+K tomu sa nezaväzujeme. Vývoj sa presúva do 4.0 vo vetve `master`; oprava pre 3.x sa urobí, len keď bude potrebná, bez sľúbeného obdobia alebo druhu opráv. Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s nekompatibilnými zmenami, ktoré sú ešte plánované. Dátum vydania zatiaľ nie je. [Changelog](/sk/changelog) ukazuje každé vydanie.
 
 ### Označujú stránky novinky novšieho vydania?
 

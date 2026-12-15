@@ -169,7 +169,7 @@ curl "http://localhost:8000/api/v1/hello?name=Nette"
 
 Endpoint, ktorý nie je zaregistrovaný, vráti `404` s `{"status":"error","message":"Unknown api endpoint"}`.
 
-Presenter predvolene neposiela hlavičku `Access-Control-Allow-Origin` (CORS je `'off'`), takže prehliadačová aplikácia na inom origine zatiaľ nemôže čítať odpovede. Pred nasadením takejto aplikácie nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
+Presenter predvolene neposiela hlavičku `Access-Control-Allow-Origin` (CORS je `'off'`), takže prehliadačová aplikácia na inom origine zatiaľ nemôže čítať odpovede (vydaná 3.x namiesto toho posiela `Access-Control-Allow-Origin: *`). Pred nasadením takejto aplikácie nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
 
 ## Časté otázky
 

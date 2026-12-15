@@ -18,8 +18,8 @@ A handler is the code of one endpoint. It implements `Tomaj\NetteApi\Handlers\Ap
 | `outputs(): array` | `[]` | output check, OpenAPI |
 | `summary(): string` | `''` | OpenAPI, console |
 | `description(): string` | `''` | OpenAPI, console |
-| `tags(): array` | `[]` | OpenAPI |
-| `deprecated(): bool` | `false` | OpenAPI, endpoint listing, console |
+| `tags(): array` | `[]` | OpenAPI, console |
+| `deprecated(): bool` | `false` | OpenAPI, console, `ApiListingControl` |
 
 `handle()` gets the values of the params keyed by their names. It returns a response such as `JsonApiResponse`, see [Outputs and responses](/guide/outputs).
 
@@ -117,7 +117,7 @@ Only when you want a specific answer. Uncaught exceptions go to the error handle
 
 ### How do I mark an endpoint as deprecated?
 
-Return `true` from `deprecated()`. OpenAPI marks the operation as deprecated, and the endpoint listing and the web console show it as deprecated; the endpoint keeps working. See [OpenAPI](/guide/openapi).
+Return `true` from `deprecated()`. OpenAPI marks the operation as deprecated, and the web console and the `ApiListingControl` listing show it as deprecated; the endpoint keeps working. See [OpenAPI](/guide/openapi).
 
 ### Can one handler serve two endpoints?
 

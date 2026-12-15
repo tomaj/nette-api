@@ -9,7 +9,7 @@ Každý endpoint má objekt autorizácie, tretí argument `addApi()`. Implementu
 
 <Diagram name="authorization-1" alt="ApiPresenter zavolá authorized(); false vráti 401 s getErrorMessage(), true pokračuje k parametrom a handleru" />
 
-Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb.
+Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb. V 3.x sa klientovi pošle samotná správa výnimky.
 
 ## Vstavané triedy
 
@@ -41,6 +41,7 @@ Tokenové triedy zdieľajú `TokenAuthorization`: token musí byť platný v rep
 V reálnej aplikácii implementujte `TokenRepositoryInterface` nad vašou databázou.
 
 ::: warning Známe obmedzenia v 3.x
+- **Správa výnimky z `authorized()` sa dostane ku klientovi.** `DefaultErrorHandler` v 3.x odpovie `500` so správou výnimky, ktorá môže prezradiť hostiteľov databázy alebo interné cesty. 4.0 odpovie `Internal server error` a správu pridá ako `detail` len keď sú zapnuté detaily chýb.
 - **Detekciu IP sa dá podvrhnúť.** `IpDetector` z 3.x uprednostňuje hlavičky `Client-IP` a `X-Forwarded-For`, ktoré môže poslať ktorýkoľvek klient. Od 4.0 berie adresu z `Nette\Http\IRequest::getRemoteAddress()`, ktorá verí preposlaným hlavičkám len od proxy v `http: proxy:`, takže **za reverse proxy ju tam uveďte**, inak má každý klient adresu proxy. **Token obmedzený na adresu proxy (`127.0.0.1` za lokálnym nginx, rozsah vášho load balancera) potom prejde každému klientovi, ktorý token má.** Pozrite si [návod na upgrade](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
 - **Počíta sa len prvý rozsah.** V zozname kontrola skončí pri prvej položke s `/`, takže `10.0.0.0/8, 192.168.0.0/16` sa s druhým rozsahom nikdy nezhoduje. Dajte rozsah na koniec, alebo jeden rozsah na token.
 - **BasicAuthentication číta meno z URL požiadavky**, ktorú `nette/http` 3.2 a novší nechá prázdnu, takže v 3.x tam nikdy neprejde. Napíšte triedu, ktorá číta `$request->getBasicCredentials()`. 4.0 číta hlavičku `Authorization: Basic`.

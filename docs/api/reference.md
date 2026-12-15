@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: Every public class and interface of Nette API 3.x by namespace, with a one line description and a link to the guide page.
+description: Every public class and interface of Nette API by namespace, with a one line description and a link to the guide page.
 ---
 
 # Reference

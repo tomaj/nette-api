@@ -386,7 +386,7 @@ api:
 
 Oba endpointy skončia vo vašom `apiDecider`. Keď presuniete všetky, riadky v `services:` zmažte.
 
-::: warning Po pridaní rozšírenia sa zmení CORS
+::: warning Prehliadače z iných originov potrebujú api: cors
 Váš `apiPresenter` predvolene neposiela žiadne CORS hlavičky a s rozšírením bez `api: cors` to tak ostane. Ak API volajú prehliadače z iných originov, pridajte `cors: allowedOrigins: [...]` alebo `cors: mode: '*'`, ak chcete povoliť každý origin. `setCorsHeader()` v `setup:` vášho presentera ostane.
 :::
 

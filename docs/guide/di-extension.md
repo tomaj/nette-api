@@ -386,7 +386,7 @@ api:
 
 Both endpoints end up in your `apiDecider`. When all of them are moved, delete the `services:` lines.
 
-::: warning CORS changes when you add the extension
+::: warning Browsers on other origins need api: cors
 Your `apiPresenter` sends no CORS headers by default, and with the extension and no `api: cors` that stays so. If browsers on other origins call the API, add `cors: allowedOrigins: [...]`, or `cors: mode: '*'` to allow every origin. A `setCorsHeader()` in your presenter's `setup:` is kept.
 :::
 

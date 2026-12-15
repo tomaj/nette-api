@@ -52,7 +52,7 @@ Every param is read and validated. With an error, `$params` is empty and the err
 
 ## 5. Authorization
 
-`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy; the exception message is sent as `detail` only when error details are on. See [Authorization](/guide/authorization).
+`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy; the exception message is sent as `detail` only when error details are on (3.x sent the message). See [Authorization](/guide/authorization).
 
 ## 6. Param errors
 
