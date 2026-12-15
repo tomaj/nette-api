@@ -141,9 +141,10 @@ final class OpenApiExporterTest extends TestCase
         $exporter->render('xml');
     }
 
-    public function testBothFormatsAreAvailableWithSymfonyYaml(): void
+    public function testYamlIsAvailableOnlyWithSymfonyYaml(): void
     {
-        $this->assertSame(['json', 'yaml'], OpenApiExporter::availableFormats());
+        $this->assertSame(['json', 'yaml'], OpenApiExporter::availableFormats(true));
+        $this->assertSame(['json'], OpenApiExporter::availableFormats(false));
     }
 
     #[DataProvider('provideFiles')]
