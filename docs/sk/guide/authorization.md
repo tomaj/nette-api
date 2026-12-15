@@ -9,7 +9,7 @@ Každý endpoint má objekt autorizácie, tretí argument `addApi()`. Implementu
 
 <Diagram name="authorization-1" alt="ApiPresenter zavolá authorized(); false vráti 401 s getErrorMessage(), true pokračuje k parametrom a handleru" />
 
-Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Výnimka vyhodená z `authorized()` vráti `500` s textom výnimky.
+Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb.
 
 ## Vstavané triedy
 

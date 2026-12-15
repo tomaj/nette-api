@@ -1,13 +1,13 @@
 ---
 title: 'Príklad: autorizácia a obmedzenie požiadaviek'
-description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Key, HTTP Basic s hash_equals, obmedzenie IP bez podvrhnutia a limit 3 požiadavky za minútu.'
+description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Key, HTTP Basic, obmedzenie IP bez podvrhnutia a limit 3 požiadavky za minútu.'
 ---
 
 # Príklad: autorizácia a obmedzenie požiadaviek
 
 Štyri endpointy s rovnakým handlerom, každý chránený inak.
 
-<ProjectSource name="auth" :files="['config/common.neon', 'app/BasicCredentialsAuthorization.php', 'e2e.sh']" />
+<ProjectSource name="auth" :files="['config/common.neon', 'e2e.sh']" />
 
 <Diagram name="examples-auth-1" alt="Štyri endpointy: bearer, api-key a basic kontrolujú prihlasovacie údaje a pri chybe vrátia 401, limited vráti 429 po troch požiadavkách" />
 
@@ -15,7 +15,7 @@ description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Ke
 | --- | --- | --- |
 | `/api/v1/bearer` | `BearerTokenAuthorization` | `-H 'Authorization: Bearer secret-token'` |
 | `/api/v1/api-key` | `HeaderApiKeyAuthentication` | `-H 'X-API-Key: secret-token'` |
-| `/api/v1/basic` | `BasicCredentialsAuthorization` z príkladu | `-u admin:change-me` |
+| `/api/v1/basic` | `BasicAuthentication` | `-u admin:change-me` |
 | `/api/v1/limited` | `NoAuthorization` a `FixedWindowLimiter` s `NetteCacheStorage` | štyri volania za minútu |
 
 ## Služby
@@ -26,11 +26,11 @@ description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Ke
 
 ## IP klienta
 
+`IpDetector` berie adresu z `Nette\Http\IRequest::getRemoteAddress()`, takže hlavička `Client-IP` alebo `X-Forwarded-For`, ktorú pošle klient, nič nezmení. Obmedzenie IP pre `office-token` aj obmedzenie požiadaviek podľa IP používajú túto adresu. Za reverzným proxy alebo load balancerom ho uveďte v `http: proxy:`, inak majú všetci klienti adresu proxy.
+
 ## HTTP Basic
 
-<<< @/../examples/auth/app/BasicCredentialsAuthorization.php
-
-V 3.x vstavaná `BasicAuthentication` nefunguje s `nette/http` 3.2 a novším (4.0 to opravuje); táto trieda číta hlavičku `Authorization` a porovnáva cez `hash_equals()`.
+`BasicAuthentication` číta meno a heslo z hlavičky `Authorization: Basic` a porovnáva ich cez `hash_equals()`. Používateľov berie z parametra `apiUsers` a požiadavku z kontajnera.
 
 ## Test
 

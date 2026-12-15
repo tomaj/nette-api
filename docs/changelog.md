@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Every Nette API release from 1.x to 3.6.0 with its added, changed, fixed and breaking [BC] items, newest first, plus the changes waiting for the next release.
+description: Every Nette API release from 1.x to 3.7.0 with its added, changed, fixed and breaking [BC] items, newest first, plus the changes waiting for the next release.
 ---
 
 <!--@include: ../CHANGELOG.md-->
@@ -17,4 +17,4 @@ A backward incompatible change. They appear only in major releases; the [upgrade
 
 ### Which release does this documentation describe?
 
-The 3.x line, up to the latest release 3.6.0. See [Versions of this documentation](/guide/versioning).
+The 3.x line, up to the latest release 3.7.0. See [Versions of this documentation](/guide/versioning).

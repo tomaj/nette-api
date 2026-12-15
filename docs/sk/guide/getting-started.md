@@ -22,6 +22,12 @@ Táto stránka vás prevedie od nového Nette projektu k fungujúcemu endpointu 
 | latte/latte | ^3.0.20 |
 | tracy/tracy | ^2.10 |
 | justinrainbow/json-schema | ^6.0 |
+| league/fractal | ^0.21 |
+| nette/di | ^3.2 |
+| nette/schema | ^1.3 |
+| nette/caching | ^3.2 |
+| psr/clock | ^1.0 |
+| tomaj/nette-bootstrap-form | ^2.1 |
 
 ::: tip Nette API 3.x
 Toto sú požiadavky verzie 4.0. Nette API 3.x beží na PHP 8.3 s `nette/application` a `nette/http` ^3.0, `tracy/tracy` ^2.6 a `justinrainbow/json-schema` ^5.2. Pozrite si [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
@@ -163,7 +169,7 @@ curl "http://localhost:8000/api/v1/hello?name=Nette"
 
 Endpoint, ktorý nie je zaregistrovaný, vráti `404` s `{"status":"error","message":"Unknown api endpoint"}`.
 
-Každá odpoveď navyše obsahuje `Access-Control-Allow-Origin: *`, pretože to je predvolené nastavenie CORS. Pred nasadením nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
+Presenter predvolene neposiela hlavičku `Access-Control-Allow-Origin` (CORS je `'off'`), takže prehliadačová aplikácia na inom origine zatiaľ nemôže čítať odpovede. Pred nasadením takejto aplikácie nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
 
 ## Časté otázky
 

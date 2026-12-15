@@ -1,13 +1,13 @@
 ---
 title: 'Example: authorization and rate limit'
-description: 'Runnable Nette API example: bearer token, X-API-Key header, HTTP Basic with hash_equals, IP restrictions that cannot be spoofed and a 3 per minute rate limit.'
+description: 'Runnable Nette API example: bearer token, X-API-Key header, HTTP Basic, IP restrictions that cannot be spoofed and a 3 per minute rate limit.'
 ---
 
 # Example: authorization and rate limit
 
 Four endpoints with the same handler, each protected differently.
 
-<ProjectSource name="auth" :files="['config/common.neon', 'app/BasicCredentialsAuthorization.php', 'e2e.sh']" />
+<ProjectSource name="auth" :files="['config/common.neon', 'e2e.sh']" />
 
 <Diagram name="examples-auth-1" alt="Four endpoints: bearer, api-key and basic check credentials and answer 401 when wrong, limited answers 429 after three requests" />
 
@@ -15,7 +15,7 @@ Four endpoints with the same handler, each protected differently.
 | --- | --- | --- |
 | `/api/v1/bearer` | `BearerTokenAuthorization` | `-H 'Authorization: Bearer secret-token'` |
 | `/api/v1/api-key` | `HeaderApiKeyAuthentication` | `-H 'X-API-Key: secret-token'` |
-| `/api/v1/basic` | `BasicCredentialsAuthorization` from the example | `-u admin:change-me` |
+| `/api/v1/basic` | `BasicAuthentication` | `-u admin:change-me` |
 | `/api/v1/limited` | `NoAuthorization` and a `FixedWindowLimiter` with `NetteCacheStorage` | four calls in a minute |
 
 ## The services
@@ -26,11 +26,11 @@ Four endpoints with the same handler, each protected differently.
 
 ## The client IP
 
+`IpDetector` takes the address from `Nette\Http\IRequest::getRemoteAddress()`, so a `Client-IP` or `X-Forwarded-For` header sent by a client changes nothing. The IP restriction of `office-token` and the rate limit counted per IP both use this address. Behind a reverse proxy or a load balancer, list it in `http: proxy:`, otherwise every client has the address of the proxy.
+
 ## HTTP Basic
 
-<<< @/../examples/auth/app/BasicCredentialsAuthorization.php
-
-In 3.x the bundled `BasicAuthentication` does not work with `nette/http` 3.2 and newer (4.0 fixes it); this class reads the `Authorization` header and compares with `hash_equals()`.
+`BasicAuthentication` reads the user and password from the `Authorization: Basic` header and compares them with `hash_equals()`. It gets the users from the `apiUsers` parameter and the request from the container.
 
 ## The test
 

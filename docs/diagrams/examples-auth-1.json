@@ -510,7 +510,7 @@
    "t": "text",
    "x": 352.39750000000004,
    "y": 304.75,
-   "text": "BasicCredentialsAuthorization",
+   "text": "BasicAuthentication",
    "size": 18,
    "align": "left"
   },

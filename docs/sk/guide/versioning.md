@@ -5,7 +5,7 @@ description: Ktoré vydanie Nette API táto dokumentácia opisuje, ako sa označ
 
 # Verzie tejto dokumentácie
 
-Tento web opisuje **3.x**, aktuálnu radu vydaní; posledné vydanie je 3.6.0. Nainštalujete ho cez `composer require tomaj/nette-api`. Potrebuje PHP 8.3 alebo novšie. Vetva `master` (`dev-master`) je 4.0 vo vývoji a potrebuje PHP 8.4 alebo novšie; jej nespätne kompatibilné zmeny sú v [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
+Tento web opisuje **3.x**, aktuálnu radu vydaní; posledné vydanie je 3.7.0. Nainštalujete ho cez `composer require tomaj/nette-api`. Potrebuje PHP 8.3 alebo novšie. Vetva `master` (`dev-master`) je 4.0 vo vývoji a potrebuje PHP 8.4 alebo novšie; jej nespätne kompatibilné zmeny sú v [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
 
 <Diagram name="versioning-1" alt="Dnes je 3.x v koreni; keď vyjde 4.x, prevezme koreň a 3.x sa presunie do /3.x/" />
 
@@ -25,7 +25,7 @@ Tento web opisuje **3.x**, aktuálnu radu vydaní; posledné vydanie je 3.6.0. N
 
 ### Bude 3.x dostávať opravy aj po 4.0?
 
-Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s plánovanými nekompatibilnými zmenami, napríklad odstránením nebezpečného režimu CORS `'auto'` a vyššou minimálnou verziou PHP. Dátum vydania zatiaľ nie je. Či bude 3.x dostávať opravy aj potom, zatiaľ nie je rozhodnuté; dnes idú opravy a novinky do 3.x a [changelog](/sk/changelog) ukazuje každé vydanie.
+K tomu sa nezaväzujeme. Vývoj sa presúva do 4.0 vo vetve `master`; oprava pre 3.x sa urobí, len keď bude potrebná, bez sľúbeného obdobia alebo druhu opráv. Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s nekompatibilnými zmenami, ktoré sú ešte plánované. Dátum vydania zatiaľ nie je. Kým 4.0 nevyjde, idú opravy a novinky do 3.x a [changelog](/sk/changelog) ukazuje každé vydanie.
 
 ### Označujú stránky novinky novšieho vydania?
 

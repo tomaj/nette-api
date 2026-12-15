@@ -17,7 +17,7 @@ A user list with filters, `GET /api/v1/users`, and user creation with a JSON bod
 
 - `status` allows only `active` or `inactive`; `?status=deleted` answers `400`.
 - `id` is a multi value, `?id[]=2&id[]=3`.
-- `limit` is an integer. `?limit=abc` is **not** an error in 3.x: the value becomes `null` and the handler falls back to 10. See [Params](/guide/params#types).
+- `limit` is an integer. `?limit=abc` is **not** an error: the value becomes `null` and the handler falls back to 10. See [Params](/guide/params#types).
 
 ## JSON body
 

@@ -9,7 +9,7 @@ Every endpoint has an authorization object, the third argument of `addApi()`. It
 
 <Diagram name="authorization-1" alt="ApiPresenter calls authorized(); false answers 401 with getErrorMessage(), true continues to params and the handler" />
 
-When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. An exception thrown from `authorized()` answers `500` with the exception message.
+When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on.
 
 ## Built-in classes
 

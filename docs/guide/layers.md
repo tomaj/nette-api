@@ -96,7 +96,7 @@ public function handle(array $params): ResponseInterface
 }
 ```
 
-`summary()`, `description()`, `tags()` and `deprecated()` describe the endpoint for [OpenAPI](/guide/openapi). See [Handlers](/guide/handlers).
+`summary()`, `description()`, `tags()` and `deprecated()` describe the endpoint for [OpenAPI](/guide/openapi); `description()`, `tags()` and `deprecated()` also appear in the web console, and `deprecated()` in the endpoint listing. See [Handlers](/guide/handlers).
 
 ## Outputs: what goes out
 
@@ -112,7 +112,7 @@ public function handle(array $params): ResponseInterface
 | `handleInputParams()` | wrong params | `400 wrong input` |
 | `handleSchema()` | the output did not match | `500` |
 | `handleAuthorization()` | `authorized()` returned false | `401` with the message |
-| `handleAuthorizationException()` | `authorized()` threw | `500` with the exception message |
+| `handleAuthorizationException()` | `authorized()` threw | `500 Internal server error`, the message only as `detail` when error details are on |
 
 See [Error handling](/guide/errors).
 

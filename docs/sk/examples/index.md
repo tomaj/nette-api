@@ -16,14 +16,14 @@ composer install
 
 ## Verzia knižnice
 
-Príklady vyžadujú `tomaj/nette-api` `^3.6`, takže `composer install` nainštaluje posledné vydanie 3.x. Niektoré používajú funkcie pridané vo verzii 3.6.0. [Atribúty](/sk/examples/attributes), [DI rozšírenie](/sk/examples/di-extension), [Logovanie a chyby](/sk/examples/logging-errors) a [Problem Details](/sk/examples/problem-details) potrebujú 4.0.0, napríklad kvôli predvolenému maskovaniu logov.
+Desať príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Šesť príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes) a [Obmedzenie požiadaviek](/sk/examples/rate-limit). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
 
 Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa repozitára `examples/ci/example.sh hello-world`.
 
 <LinkCards :items="[
   { title: 'Hello world', text: 'Jeden GET endpoint, najmenšie funkčné nastavenie.', link: '/sk/examples/hello-world' },
   { title: 'Parametre a validácia', text: 'Query parametre, povolené hodnoty, viac hodnôt a JSON telo so schémou.', link: '/sk/examples/params-validation' },
-  { title: 'Autorizácia a obmedzenie požiadaviek', text: 'Bearer token, API kľúč, HTTP Basic a 3 požiadavky za minútu.', link: '/sk/examples/auth' },
+  { title: 'Autorizácia a obmedzenie požiadaviek', text: 'Bearer token, API kľúč, HTTP Basic a 3 požiadavky za minútu (potrebuje 4.0).', link: '/sk/examples/auth' },
   { title: 'CORS', text: 'Pevný origin a preflight pre frontend v prehliadači.', link: '/sk/examples/cors' },
   { title: 'OpenAPI a konzola', text: 'OpenAPI JSON a YAML, zoznam endpointov, webová konzola, {apiLink}.', link: '/sk/examples/openapi-console' },
   { title: 'Logovanie a chyby', text: 'Log požiadaviek s maskovanými hlavičkami a query parametrami (potrebuje 4.0.0), vlastný error handler, produkčný režim.', link: '/sk/examples/logging-errors' },
@@ -39,7 +39,7 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'Testovanie', text: 'PHPUnit testy handlera, parametrov, výstupov a autorizácie.', link: '/sk/examples/testing' },
 ]" />
 
-Všetky príklady potrebujú PHP 8.3 alebo novšie a Composer. Ich `composer.json` požaduje `tomaj/nette-api: ^3.6`.
+Všetky príklady potrebujú Composer. Ich `composer.json` požaduje `tomaj/nette-api` `^3.6` (PHP 8.3) alebo, pri šiestich uvedených vyššie, `^4.0` (PHP 8.4).
 
 ## Časté otázky
 

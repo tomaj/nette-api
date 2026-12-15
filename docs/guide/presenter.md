@@ -5,7 +5,7 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 
 # ApiPresenter pipeline
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request in one method. This page follows it step by step, from the source of 3.x.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request in one method. This page follows it step by step, from the source.
 
 <Diagram name="presenter-1" alt="run() sends CORS headers, finds the endpoint, checks the rate limit, reads params, checks authorization, reports param errors, calls the handler, validates the output and logs the request; exits with 404, 429, 401, 400 and 500" />
 
@@ -52,7 +52,7 @@ Every param is read and validated. With an error, `$params` is empty and the err
 
 ## 5. Authorization
 
-`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500` with the exception message, so do not put secrets in it. See [Authorization](/guide/authorization).
+`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy; the exception message is sent as `detail` only when error details are on. See [Authorization](/guide/authorization).
 
 ## 6. Param errors
 
@@ -74,7 +74,7 @@ When `ConfiguratorInterface::validateSchema()` is true, the response is compared
 
 ## 9. Logging
 
-If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and `400` are not logged in 3.x. See [Logging](/guide/logging).
+If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and `400` are not logged. See [Logging](/guide/logging).
 
 ## Configuring the presenter
 

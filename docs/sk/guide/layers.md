@@ -96,7 +96,7 @@ public function handle(array $params): ResponseInterface
 }
 ```
 
-`summary()`, `description()`, `tags()` a `deprecated()` popisujú endpoint pre [OpenAPI](/sk/guide/openapi). Pozrite si [Handlery](/sk/guide/handlers).
+`summary()`, `description()`, `tags()` a `deprecated()` popisujú endpoint pre [OpenAPI](/sk/guide/openapi); `description()`, `tags()` a `deprecated()` sa zobrazia aj vo webovej konzole a `deprecated()` v zozname endpointov. Pozrite si [Handlery](/sk/guide/handlers).
 
 ## Výstupy: čo odchádza
 
@@ -112,7 +112,7 @@ public function handle(array $params): ResponseInterface
 | `handleInputParams()` | zlé parametre | `400 wrong input` |
 | `handleSchema()` | výstup nezodpovedá | `500` |
 | `handleAuthorization()` | `authorized()` vrátil false | `401` so správou |
-| `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500` so správou výnimky |
+| `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500 Internal server error`, správa len ako `detail` pri zapnutých detailoch chýb |
 
 Pozrite si [Spracovanie chýb](/sk/guide/errors).
 
