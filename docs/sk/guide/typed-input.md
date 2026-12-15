@@ -217,7 +217,7 @@ JSON schéma sa tu generuje len ako výstupný formát OpenAPI. Runtime validác
 
 ## Skompilované metadáta a workery
 
-S DI rozšírením sa metadáta DTO skompilujú do kontajnera a zmena DTO, casteru, validačného obmedzenia alebo enumu ho prebuduje. Konštanta inej triedy použitá v argumente atribútu alebo v predvolenej hodnote sa nesleduje; po jej zmene vymažte cache. Bez rozšírenia sa metadáta zostavia raz za proces.
+S DI rozšírením sa metadáta DTO skompilujú do kontajnera a zmena DTO, casteru, validačného obmedzenia alebo enumu ho prebuduje. Kontajner prebuduje aj zmena konštanty inej triedy, ktorú používa argument atribútu alebo predvolená hodnota, pretože súbor tej triedy je závislosťou kontajnera. Bez rozšírenia sa metadáta zostavia raz za proces.
 
 Každé čítanie `params()` typovaného handlera spracuje aktuálnu požiadavku znova a hodnoty z cesty nastaví `ApiDecider` pre každú požiadavku, takže workery (RoadRunner, FrankenPHP, Swoole) sú v poriadku, pokiaľ každý spracúva jednu požiadavku naraz; súbežné korutiny v jednom procese podporované nie sú.
 

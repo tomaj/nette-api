@@ -27,9 +27,6 @@ class ApiDecider
     /** @var list<ApiHolder> */
     private array $apis = [];
 
-    /** @var array<int, true> holders whose URL template was checked against the path params of the handler */
-    private array $checked = [];
-
     private ?ApiHandlerInterface $globalPreflightHandler = null;
 
     public function __construct(
@@ -189,10 +186,10 @@ class ApiDecider
             $handler = $resolved;
         }
 
-        $id = spl_object_id($api);
-        if (!isset($this->checked[$id]) && $this->checkPath($api->getEndpoint(), $handler)) {
-            // the configuration does not change, so it is checked once and not on every request
-            $this->checked[$id] = true;
+        if ($handler instanceof TypedHandler) {
+            // from the compiled metadata, without building every param and its OpenAPI schema; the presenter checks
+            // a plain handler with the params it reads anyway, so params() runs once per request
+            EndpointTemplate::assert($api->getEndpoint()->getUrl(), DtoMetadataRegistry::forHandler($handler::class)->pathNames(), $handler::class);
         }
         return $handler;
     }
@@ -218,29 +215,19 @@ class ApiDecider
     }
 
     /**
-     * A URL template must match the path params of its handler, and a path param needs a {name} in the URL.
-     * False when the params of a plain handler cannot be read now; the presenter answers that error after the authorization.
+     * A URL template must match the path params of a plain handler, and a path param needs a {name} in the URL.
+     *
+     * @param array<InputParam> $params the params the presenter has read from the handler
      */
-    private function checkPath(EndpointInterface $endpoint, ApiHandlerInterface $handler): bool
+    public static function assertPathParams(EndpointInterface $endpoint, ApiHandlerInterface $handler, array $params): void
     {
-        if ($handler instanceof TypedHandler) {
-            // from the compiled metadata, without building every param and its OpenAPI schema
-            $names = DtoMetadataRegistry::forHandler($handler::class)->pathNames();
-        } else {
-            try {
-                $params = $handler->params();
-            } catch (\Throwable) {
-                return false;
-            }
-            $names = [];
-            foreach ($params as $param) {
-                if ($param->getType() === InputParam::TYPE_PATH) {
-                    $names[] = $param->getKey();
-                }
+        $names = [];
+        foreach ($params as $param) {
+            if ($param->getType() === InputParam::TYPE_PATH) {
+                $names[] = $param->getKey();
             }
         }
 
         EndpointTemplate::assert($endpoint->getUrl(), $names, $handler::class);
-        return true;
     }
 }

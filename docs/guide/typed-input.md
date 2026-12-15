@@ -217,7 +217,7 @@ JSON schema is generated here only as an OpenAPI output format. Runtime validati
 
 ## Compiled metadata and workers
 
-With the DI extension the DTO metadata is compiled into the container, and changing a DTO, a caster, a constraint or an enum rebuilds it. A constant of another class used in an attribute argument or a default is not tracked; clear the cache after changing it. Without the extension the metadata is built once per process.
+With the DI extension the DTO metadata is compiled into the container, and changing a DTO, a caster, a constraint or an enum rebuilds it. Changing a constant of another class that an attribute argument or a default uses rebuilds it too, because the file of that class is a dependency of the container. Without the extension the metadata is built once per process.
 
 Every read of a typed handler's `params()` parses the current request again, and the path values are set by `ApiDecider` for each request, so workers (RoadRunner, FrankenPHP, Swoole) are fine as long as each handles one request at a time; concurrent coroutines in one process are not supported.
 

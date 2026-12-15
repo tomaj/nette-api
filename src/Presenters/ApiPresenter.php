@@ -15,6 +15,7 @@ use Throwable;
 use Tracy\ILogger;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Handlers\TypedHandler;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
@@ -328,11 +329,18 @@ final class ApiPresenter implements IPresenter
         // so a client without access learns nothing about the endpoint
         // as does an exception while the params are read, for example from the constructor of a nested DTO or a caster
         $params = [];
+        $handlerParams = null;
         try {
-            $paramsProcessor = new ParamsProcessor($handler->params());
+            $handlerParams = $handler->params();
+            $paramsProcessor = new ParamsProcessor($handlerParams);
             $params = $paramsProcessor->isError() ? [] : $paramsProcessor->getValues();
         } catch (Throwable $throwable) {
             $paramsProcessor = $throwable;
+        }
+        if ($handlerParams !== null && !$handler instanceof TypedHandler && !$handler instanceof DefaultHandler) {
+            // a configuration error of the project, thrown and not answered; a typed handler is checked in ApiDecider,
+            // and the DefaultHandler of an unknown endpoint has the URL of the request, which may hold any braces
+            ApiDecider::assertPathParams($api->getEndpoint(), $handler, $handlerParams);
         }
 
         $authResponse = $this->checkAuth($authorization, $params);

@@ -94,12 +94,15 @@ final class ErrorBudgetTest extends TestCase
         $this->assertArrayNotHasKey('ids[100]', $errors);
     }
 
-    public function testManyInvalidItemsAreCheckedInLinearTime(): void
+    public function testAListWithManyInvalidItemsStopsAtTheBudgetAndLeavesTheRestUnchecked(): void
     {
         $this->json(['ids' => array_merge(array_fill(0, 100, 1), array_fill(0, 60000, 'x'))]);
-        $start = microtime(true);
-        $this->errors(new ManyIdsHandler());
-        $this->assertLessThan(2.0, microtime(true) - $start);
+        $errors = $this->errors(new ManyIdsHandler());
+
+        $this->assertCount(101, $errors);
+        $this->assertSame(['Value must be an integer'], $errors['ids[199]']);
+        $this->assertArrayNotHasKey('ids[200]', $errors);
+        $this->assertSame(['Only the first 100 errors are reported, the rest of the request was not checked'], $errors['body']);
     }
 
     public function testTheBudgetStopsInsideAnObjectToo(): void

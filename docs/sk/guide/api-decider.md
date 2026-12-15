@@ -55,7 +55,7 @@ services:
 4. nastaví handleru endpoint, takže fungujú `getEndpoint()` a `createLink()`;
 5. bez zhody vráti `DefaultHandler` a `NoAuthorization`, ktoré odpovedia `404 Unknown api endpoint` cez metódu `handleNotFound()` error handlera.
 
-`getApi()` si ponecháva svoje štyri argumenty, takže podtrieda, ktorá ho prekrýva, ďalej funguje, a nájde len endpointy so statickou URL.
+`getApi()` si ponecháva svoje štyri argumenty, takže podtrieda, ktorá ho prekrýva, ďalej funguje, a nájde len endpointy so statickou URL, okrem šablóny, ktorú nájde podľa jej doslovnej URL, ako je popísané nižšie.
 
 ### Endpointy so segmentmi {name}
 

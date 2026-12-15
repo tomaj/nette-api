@@ -55,7 +55,7 @@ The 4th argument is the rate limit, `null` means none. Left out, an autowired `R
 4. sets the endpoint on the handler, so `getEndpoint()` and `createLink()` work;
 5. with no match returns `DefaultHandler` and `NoAuthorization`, which answer `404 Unknown api endpoint` through the error handler's `handleNotFound()`.
 
-`getApi()` keeps its four arguments, so a subclass that overrides it keeps working, and it finds only endpoints with a static URL.
+`getApi()` keeps its four arguments, so a subclass that overrides it keeps working, and it finds only endpoints with a static URL, except that it finds a template by its literal URL, as described below.
 
 ### Endpoints with {name} segments
 
