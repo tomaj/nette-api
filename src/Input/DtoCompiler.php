@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Input;
 
+use Nette\Utils\Reflection;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\TypedHandler;
 use Tomaj\NetteApi\Response\ResponseInterface;
@@ -753,11 +754,11 @@ final class DtoCompiler
     private function documentedType(\ReflectionProperty $property, \ReflectionClass $dto): ?array
     {
         $propertyDoc = $property->getDocComment() ?: '';
-        $propertyScope = self::traitScope($property->getDeclaringClass(), static fn (\ReflectionClass $trait): bool => $trait->hasProperty($property->getName()) && $trait->getProperty($property->getName())->getDocComment() === $property->getDocComment());
+        $propertyScope = Reflection::getPropertyDeclaringClass($property);
         $constructor = $dto->getConstructor();
         $docs = [[$propertyDoc, $propertyScope]];
         if ($constructor instanceof \ReflectionMethod) {
-            $docs[] = [$constructor->getDocComment() ?: '', self::methodScope($constructor)];
+            $docs[] = [$constructor->getDocComment() ?: '', Reflection::getMethodDeclaringMethod($constructor)->getDeclaringClass()];
         }
         $name = $property->getName();
 
@@ -1010,7 +1011,7 @@ final class DtoCompiler
             $documented = $this->documentedList($method);
             $expected = $listItem;
             // relative to the class or trait that declares cast(), which is a parent when the method is inherited
-            if ($documented === null || TypeName::resolve($documented, self::methodScope($method)) !== $expected) {
+            if ($documented === null || TypeName::resolve($documented, Reflection::getMethodDeclaringMethod($method)->getDeclaringClass()) !== $expected) {
                 $this->fail(sprintf(
                     '%s::cast() must document `@return list<%s>` because %s::$%s is that list%s. The check reads the docblock of cast().',
                     $caster->getName(),
@@ -1046,37 +1047,6 @@ final class DtoCompiler
                 $returnName,
             ));
         }
-    }
-
-    /**
-     * The class or trait whose file holds the method. Reflection reports a method that comes from a trait as declared by the class using it.
-     *
-     * @return \ReflectionClass<*>
-     */
-    private static function methodScope(\ReflectionMethod $method): \ReflectionClass
-    {
-        return self::traitScope($method->getDeclaringClass(), static fn (\ReflectionClass $trait): bool => array_any(
-            $trait->getMethods(),
-            static fn (\ReflectionMethod $candidate): bool => $candidate->getFileName() === $method->getFileName() && $candidate->getStartLine() === $method->getStartLine(),
-        ));
-    }
-
-    /**
-     * The trait, possibly used by another trait, that declares a member of the class, or the class itself.
-     *
-     * @param \ReflectionClass<*> $class
-     * @param \Closure(\ReflectionClass<*>): bool $declares
-     * @return \ReflectionClass<*>
-     */
-    private static function traitScope(\ReflectionClass $class, \Closure $declares): \ReflectionClass
-    {
-        foreach ($class->getTraits() as $trait) {
-            if ($declares($trait)) {
-                return self::traitScope($trait, $declares);
-            }
-        }
-
-        return $class;
     }
 
     private function documentedList(\ReflectionMethod $method): ?string

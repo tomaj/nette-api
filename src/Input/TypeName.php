@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Input;
 
+use Nette\Utils\Reflection;
+
 /**
  * Resolves a class name written in a list&lt;T&gt; PHPDoc like PHP resolves it in the DTO's file:
  * a leading backslash is fully qualified, an imported alias (also as the first part of a qualified name)
@@ -60,14 +62,19 @@ final class TypeName
     }
 
     /**
-     * Class imports of the namespace block of the class, keyed by the lowercase alias.
+     * Class imports of the class, keyed by the lowercase alias, because PHP matches an alias case-insensitively.
      *
      * @param \ReflectionClass<*> $scope
      * @return array<string, string>
      */
     private static function imports(\ReflectionClass $scope): array
     {
-        return self::importsOf(self::code($scope), $scope->getNamespaceName());
+        // eval()'d and anonymous classes have no file to read, and Nette\Utils\Reflection fails on them
+        if ($scope->isAnonymous() || !is_file((string) $scope->getFileName())) {
+            return [];
+        }
+
+        return array_change_key_case(Reflection::getUseStatements(new \ReflectionClass($scope->getName())), CASE_LOWER);
     }
 
     /** @param \ReflectionClass<*> $scope */
@@ -85,85 +92,5 @@ final class TypeName
     private static function tokens(string $code): array
     {
         return array_values(array_filter(\PhpToken::tokenize($code), static fn (\PhpToken $token): bool => !$token->isIgnorable()));
-    }
-
-    /**
-     * Top-level class imports of one namespace block in PHP code, keyed by the lowercase alias.
-     *
-     * @internal
-     * @return array<string, string>
-     */
-    public static function importsOf(string $code, string $namespace): array
-    {
-        $tokens = self::tokens($code);
-        $imports = [];
-        $current = '';
-        // braces opened inside the current namespace; a `use` at 0 is an import
-        $level = 0;
-        $count = count($tokens);
-        for ($i = 0; $i < $count; $i++) {
-            $token = $tokens[$i];
-            if ($token->text === '}') {
-                $level--;
-            } elseif ($token->text === '{' || $token->is(T_DOLLAR_OPEN_CURLY_BRACES)) {
-                $level++;
-            } elseif ($token->is(T_NAMESPACE)) {
-                $current = '';
-                for ($i++; $tokens[$i]->text !== ';' && $tokens[$i]->text !== '{'; $i++) {
-                    $current = $tokens[$i]->text;
-                }
-                $level = 0;
-            } elseif ($token->is(T_USE) && $level === 0 && $tokens[$i + 1]->text !== '(') {
-                // `function () use ($x)` of a closure outside any class is not an import
-                $i = self::useStatement($tokens, $i, $current === $namespace, $imports);
-            }
-        }
-
-        return $imports;
-    }
-
-    /**
-     * Reads one `use` statement from its `use` token and returns the index of its `;`.
-     *
-     * @param list<\PhpToken> $tokens
-     * @param array<string, string> $imports
-     */
-    private static function useStatement(array $tokens, int $i, bool $keep, array &$imports): int
-    {
-        $prefix = '';
-        $name = '';
-        $alias = '';
-        $skip = false;
-        for (; $tokens[$i]->text !== ';'; $i++) {
-            $token = $tokens[$i];
-            if ($token->text === '{') {
-                $prefix = $name . '\\';
-                $name = '';
-            } elseif ($token->is([T_FUNCTION, T_CONST])) {
-                $skip = true;
-            } elseif ($token->text === ',' || $token->text === '}') {
-                self::remember($imports, $keep && !$skip, $prefix, $name, $alias);
-                [$name, $alias, $skip] = ['', '', $skip && $prefix === ''];
-            } elseif ($token->is(T_AS)) {
-                $alias = $tokens[++$i]->text;
-            } elseif (!$token->is(T_NS_SEPARATOR)) {
-                $name = ltrim($token->text, '\\');
-            }
-        }
-        self::remember($imports, $keep && !$skip, $prefix, $name, $alias);
-
-        return $i;
-    }
-
-    /**
-     * @param array<string, string> $imports
-     */
-    private static function remember(array &$imports, bool $keep, string $prefix, string $name, string $alias): void
-    {
-        if (!$keep || $name === '') {
-            return;
-        }
-        $segments = explode('\\', $name);
-        $imports[strtolower($alias !== '' ? $alias : end($segments))] = $prefix . $name;
     }
 }

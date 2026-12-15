@@ -63,80 +63,18 @@ final class TypeNameTest extends TestCase
         $this->assertSame('FooEval\\Widget', TypeName::resolve('Widget', new \ReflectionClass(Bar::class)));
     }
 
+    public function testAnAnonymousClassHasNoImportsAndNoNamespace(): void
+    {
+        $scope = new \ReflectionClass(new class {
+        });
+        $this->assertSame('Widget', TypeName::resolve('Widget', $scope));
+    }
+
     public function testImportsBelongToTheNamespaceBlockOfTheClass(): void
     {
         $scope = new \ReflectionClass(SecondScope::class);
         $this->assertSame('Second\\Imported\\Widget', TypeName::resolve('Widget', $scope));
         $this->assertSame('Tomaj\\NetteApi\\Test\\Input\\Fixtures\\EmailAlias', TypeName::resolve('EmailAlias', $scope));
-    }
-
-    public function testImportsOfCode(): void
-    {
-        $code = <<<'PHP_WRAP'
-        <?php
-        namespace App\Api;
-        use Foo\Bar, \Baz\Qux AS Q ;
-        use Group\Sub\{ One, Two as Deux, function helper, const LIMIT, Three, };
-        use function strlen, trim;
-        use const PHP_EOL;
-        /* use Commented\Out; */
-        // use Line\Out;
-        use Plain;
-        final class Input
-        {
-            use SomeTrait;
-        
-            public function run(string $value): string
-            {
-                $closure = function () use ($value): string {
-                    return "{$value}";
-                };
-        
-                return $closure() . namespace\Local::class;
-            }
-        }
-        use After\Klass;
-        PHP_WRAP;
-        $this->assertSame([
-            'bar' => 'Foo\Bar',
-            'q' => 'Baz\Qux',
-            'one' => 'Group\Sub\One',
-            'deux' => 'Group\Sub\Two',
-            'three' => 'Group\Sub\Three',
-            'plain' => 'Plain',
-            'klass' => 'After\Klass',
-        ], TypeName::importsOf($code, 'App\Api'));
-        $this->assertSame([], TypeName::importsOf($code, 'Other'));
-        $this->assertSame([], TypeName::importsOf('', ''));
-        $this->assertSame(['b' => 'A\B', 'c' => 'C'], TypeName::importsOf('<?php use A\B; use C;', ''));
-    }
-
-    public function testImportsOfBracketedNamespaces(): void
-    {
-        $code = <<<'PHP'
-            <?php
-            namespace First {
-                use A\Only;
-                function f(): void { if (true) { } }
-            }
-            namespace Second\Level {
-                use B\Here;
-                use C\{ D };
-                class K { use T; }
-            }
-            namespace {
-                use Global\Thing;
-            }
-            PHP;
-        $this->assertSame(['only' => 'A\Only'], TypeName::importsOf($code, 'First'));
-        $this->assertSame(['here' => 'B\Here', 'd' => 'C\D'], TypeName::importsOf($code, 'Second\Level'));
-        $this->assertSame(['thing' => 'Global\Thing'], TypeName::importsOf($code, ''));
-    }
-
-    public function testAClosureOutsideAClassIsNotAnImport(): void
-    {
-        $code = '<?php namespace N; use A\\First; $f = function () use ($x) { return 1; }; use B\\Second;';
-        $this->assertSame(['first' => 'A\\First', 'second' => 'B\\Second'], TypeName::importsOf($code, 'N'));
     }
 
     public function testConstantClassesListsTheClassesWhoseConstantsAreRead(): void
@@ -146,12 +84,6 @@ final class TypeNameTest extends TestCase
             DependencyDefaults::class,
         ], TypeName::constantClasses(new \ReflectionClass(DependencyParentInput::class)));
         $this->assertSame(['Tomaj\\NetteApi\\Test\\Input\\Fixtures\\Dependency\\self'], TypeName::constantClasses(new \ReflectionClass(DependencyTrait::class)), 'a static call is left out, self is dropped by the caller');
-    }
-
-    public function testDollarBraceInterpolationKeepsTheDepth(): void
-    {
-        $code = '<?php namespace N; class K { function f($v) { return "${v}"; } } use Late\Import;';
-        $this->assertSame(['import' => 'Late\Import'], TypeName::importsOf($code, 'N'));
     }
 
     public function testInheritedListDocblockResolvesInTheDeclaringClass(): void
