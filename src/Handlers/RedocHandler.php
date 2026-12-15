@@ -32,6 +32,12 @@ class RedocHandler extends OpenApiUiHandler
     }
 
     #[\Override]
+    protected function scriptIsModule(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
     protected function body(string $specUrl, string $script): string
     {
         return sprintf('<redoc spec-url="%s"></redoc>' . "\n%s", $specUrl, $script);

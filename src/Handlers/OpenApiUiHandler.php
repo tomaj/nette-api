@@ -96,11 +96,19 @@ abstract class OpenApiUiHandler extends BaseHandler
             HTML;
     }
 
+    /**
+     * A viewer bundle that uses import.meta fails as a classic script with "Cannot use 'import.meta' outside a module".
+     */
+    protected function scriptIsModule(): bool
+    {
+        return false;
+    }
+
     private function scriptTag(): string
     {
         $url = $this->scriptUrl ?? $this->defaultScriptUrl();
         $integrity = $this->scriptIntegrity ?? ($this->scriptUrl === null ? $this->defaultScriptIntegrity() : null);
-        $attributes = sprintf('src="%s"', self::escape($url));
+        $attributes = ($this->scriptIsModule() ? 'type="module" ' : '') . sprintf('src="%s"', self::escape($url));
         if ($integrity !== null) {
             $attributes .= sprintf(' integrity="%s" crossorigin="anonymous"', self::escape($integrity));
         }

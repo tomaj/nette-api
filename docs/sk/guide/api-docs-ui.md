@@ -79,7 +79,7 @@ api:
 			scriptUrl: /assets/redoc.standalone.js
 ```
 
-Vlastná `scriptUrl` nedostane atribút `integrity`, kým nenastavíte aj `scriptIntegrity`. Hodnotu vytvoríte cez `openssl dgst -sha384 -binary FILE | openssl base64 -A` a zapíšete ako `sha384-` plus výsledok.
+`RedocHandler` načíta skript ako modul (`type="module"`), lebo bundle Redoc 3 sa ako klasický skript nespustí. Vlastná `scriptUrl` nedostane atribút `integrity`, kým nenastavíte aj `scriptIntegrity`. Hodnotu vytvoríte cez `openssl dgst -sha384 -binary FILE | openssl base64 -A` a zapíšete ako `sha384-` plus výsledok.
 
 Ak váš web posiela `Content-Security-Policy`, povoľte hostiteľa skriptu v `script-src` a adresu špecifikácie v `connect-src`. Prehliadače dokumentácie zapisujú aj inline štýly, takže môžu potrebovať `style-src 'unsafe-inline'`.
 

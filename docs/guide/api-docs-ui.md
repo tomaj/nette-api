@@ -79,7 +79,7 @@ api:
 			scriptUrl: /assets/redoc.standalone.js
 ```
 
-A `scriptUrl` of your own gets no `integrity` attribute unless you set `scriptIntegrity` too. Create the value with `openssl dgst -sha384 -binary FILE | openssl base64 -A` and write it as `sha384-` plus the result.
+`RedocHandler` loads its script as a module (`type="module"`), because the Redoc 3 bundle does not run as a classic script. A `scriptUrl` of your own gets no `integrity` attribute unless you set `scriptIntegrity` too. Create the value with `openssl dgst -sha384 -binary FILE | openssl base64 -A` and write it as `sha384-` plus the result.
 
 If your site sends a `Content-Security-Policy`, allow the script host in `script-src` and the address of the spec in `connect-src`. The viewers also write inline styles, so they may need `style-src 'unsafe-inline'`.
 

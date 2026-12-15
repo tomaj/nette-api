@@ -53,7 +53,7 @@ final class OpenApiUiHandlerTest extends TestCase
                 </head>
                 <body>
                 <redoc spec-url="/api/v1/openapi"></redoc>
-                <script src="https://cdn.jsdelivr.net/npm/redoc@3.4.1/bundles/redoc.standalone.js" integrity="sha384-HPATjpIiwv385zekFrf5Iz+s6tkk0zOmUjtM5CAV7L7Nsc+Y2lIcz8Yk2beZ+VJV" crossorigin="anonymous"></script>
+                <script type="module" src="https://cdn.jsdelivr.net/npm/redoc@3.4.1/bundles/redoc.standalone.js" integrity="sha384-HPATjpIiwv385zekFrf5Iz+s6tkk0zOmUjtM5CAV7L7Nsc+Y2lIcz8Yk2beZ+VJV" crossorigin="anonymous"></script>
                 </body>
                 </html>
 
@@ -66,7 +66,7 @@ final class OpenApiUiHandlerTest extends TestCase
     {
         $page = new RedocHandler('/spec', 'T', '/assets/redoc.js')->page();
 
-        $this->assertStringContainsString("<script src=\"/assets/redoc.js\"></script>\n", $page);
+        $this->assertStringContainsString("<script type=\"module\" src=\"/assets/redoc.js\"></script>\n", $page);
         $this->assertStringNotContainsString('integrity', $page);
         $this->assertStringNotContainsString('cdn.jsdelivr.net', $page);
     }
