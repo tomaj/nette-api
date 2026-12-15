@@ -8,7 +8,7 @@ description: 'Spustiteľný príklad Nette API so vstavanými obmedzeniami: pred
 Každý endpoint povolí 100 požiadaviek za minútu z jednej IP. `GET /api/v1/quote` navyše povolí tri požiadavky za hodinu na API kľúč, `GET /api/v1/ping` dve za minútu podľa svojho atribútu a `GET /api/v1/status` nemá limit.
 
 ::: tip Od verzie 4.0.0
-Tento príklad potrebuje Nette API 4.0.0, ktorá zatiaľ nevyšla, takže `composer install` ho nájde len v checkoute vetvy `master`.
+Tento príklad potrebuje Nette API 4.0.0, ktorá zatiaľ nevyšla, takže `composer install` ho zatiaľ nenájde. Spustite ho proti checkoutu vetvy `master` cez `examples/ci/example.sh rate-limit` z koreňa repozitára.
 :::
 
 <ProjectSource name="rate-limit" :files="['config/common.neon', 'app/Api/QuoteHandler.php', 'app/Api/Discovered/PingHandler.php', 'e2e.sh']" />

@@ -8,7 +8,7 @@ description: 'Runnable Nette API example: bearer token, X-API-Key header, HTTP B
 Four endpoints with the same handler, each protected differently.
 
 ::: tip Since 4.0.0
-This example needs Nette API 4.0.0, which is not released yet: the rate limit classes and the working `BasicAuthentication` are new in 4.0.0, so `composer install` resolves only against a checkout of `master`.
+This example needs Nette API 4.0.0, which is not released yet: the rate limit classes and the working `BasicAuthentication` are new in 4.0.0, so `composer install` cannot resolve it yet. Run it against a checkout of `master` with `examples/ci/example.sh auth` from the repository root.
 :::
 
 <ProjectSource name="auth" :files="['config/common.neon', 'e2e.sh']" />

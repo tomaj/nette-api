@@ -8,7 +8,7 @@ description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Ke
 Štyri endpointy s rovnakým handlerom, každý chránený inak.
 
 ::: tip Od verzie 4.0.0
-Tento príklad potrebuje Nette API 4.0.0, ktorá zatiaľ nevyšla: triedy obmedzenia požiadaviek a funkčná `BasicAuthentication` sú novinky vo verzii 4.0.0, takže `composer install` ich nájde len v checkoute vetvy `master`.
+Tento príklad potrebuje Nette API 4.0.0, ktorá zatiaľ nevyšla: triedy obmedzenia požiadaviek a funkčná `BasicAuthentication` sú novinky vo verzii 4.0.0, takže `composer install` ich zatiaľ nenájde. Spustite ho proti checkoutu vetvy `master` cez `examples/ci/example.sh auth` z koreňa repozitára.
 :::
 
 <ProjectSource name="auth" :files="['config/common.neon', 'e2e.sh']" />
