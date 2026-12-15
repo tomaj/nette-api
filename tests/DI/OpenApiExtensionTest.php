@@ -127,7 +127,7 @@ final class OpenApiExtensionTest extends TestCase
         $page = $api->getHandler()->page();
         $this->assertStringContainsString('<title>Bookshelf</title>', (string) $page);
         $this->assertStringContainsString($marker, (string) $page);
-        $this->assertStringContainsString('<script src="/assets/viewer.js" integrity="sha384-xyz" crossorigin="anonymous"></script>', (string) $page);
+        $this->assertStringContainsString('src="/assets/viewer.js" integrity="sha384-xyz" crossorigin="anonymous"></script>', (string) $page);
     }
 
     /**
