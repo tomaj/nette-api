@@ -121,14 +121,14 @@ final class OpenApiExporterTest extends TestCase
         $exporter->spec('1');
     }
 
-    public function testVersionsAreSortedAsNumbers(): void
+    public function testVersionsAreSortedNaturally(): void
     {
         $decider = new ApiDecider(new Container());
-        foreach (['10', '9', '2'] as $version) {
+        foreach (['v10', 'v9', 'v2'] as $version) {
             $decider->addApi(new EndpointIdentifier('GET', $version, 'ping'), new PingHandler(), new NoAuthorization());
         }
 
-        $this->expectExceptionMessage('(2, 9, 10)');
+        $this->expectExceptionMessage('(v2, v9, v10)');
         new OpenApiExporter($decider, ApiFixtures::apiLink())->spec();
     }
 
