@@ -2,3 +2,6 @@ vendor/
 composer.lock
 temp/
 log/
+node_modules/
+dist/
+generated/

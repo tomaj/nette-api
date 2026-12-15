@@ -1,0 +1,33 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	apiTokens:
+		secret-token: '*'
+	# the document title and description, for the endpoint and for the export command
+	spec:
+		info:
+			title: Bookshelf API
+			description: Example API for generated clients
+
+services:
+	router: App\RouterFactory::create
+	# OpenApiHandler needs it to build the links of the document
+	apiLink: Tomaj\NetteApi\Link\ApiLink
+
+api:
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+
+	openapi:
+		# api:openapi:export writes this file, the clients are generated from it
+		export: %rootDir%/openapi.yaml
+		# the command has no request, so servers[].url comes from here
+		baseUrl: https://api.example.com
+		version: 1
+		initData: %spec%
+
+	endpoints:
+		- {method: GET, version: 1, package: books, handler: App\Api\BookListHandler, authorization: false}
+		- {method: POST, version: 1, package: books, handler: App\Api\BookCreateHandler, authorization: token}
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler(initData: %spec%), authorization: false}

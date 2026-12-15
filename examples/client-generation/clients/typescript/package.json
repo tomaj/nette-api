@@ -1,0 +1,18 @@
+{
+  "name": "bookshelf-typescript-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openapi-typescript ../../openapi.yaml -o generated/schema.d.ts",
+    "build": "tsc",
+    "smoke": "node dist/smoke.js"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

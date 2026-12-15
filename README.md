@@ -105,6 +105,7 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 | Bearer tokens, API keys, HTTP Basic, IP restrictions | [Authorization](https://tomaj.github.io/nette-api/guide/authorization) |
 | Rate limits, CORS, logging, errors | [Rate limiting](https://tomaj.github.io/nette-api/guide/rate-limit), [CORS](https://tomaj.github.io/nette-api/guide/cors), [Logging](https://tomaj.github.io/nette-api/guide/logging), [Error handling](https://tomaj.github.io/nette-api/guide/errors) |
 | OpenAPI, web console, `{apiLink}` | [OpenAPI](https://tomaj.github.io/nette-api/guide/openapi), [Web console](https://tomaj.github.io/nette-api/guide/console), [Links and versions](https://tomaj.github.io/nette-api/guide/links) |
+| Export the OpenAPI spec, fail CI when it changes, Scalar and Redoc pages, TypeScript and PHP clients (4.0) | [OpenAPI export and CI check](https://tomaj.github.io/nette-api/guide/openapi-export), [API docs UI](https://tomaj.github.io/nette-api/guide/api-docs-ui), [Generating clients](https://tomaj.github.io/nette-api/guide/client-generation) |
 | One `api:` neon section instead of services (4.0) | [DI extension](https://tomaj.github.io/nette-api/guide/di-extension) |
 | `#[Get(1, 'users')]` on the handler class (4.0) | [Attribute endpoints](https://tomaj.github.io/nette-api/guide/attributes) |
 | Every class | [Reference](https://tomaj.github.io/nette-api/api/reference) |
@@ -117,8 +118,8 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 
 ## Examples
 
-Sixteen runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
-[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [pagination](examples/pagination), [API versions](examples/versions), [rate limit](examples/rate-limit), [testing](examples/testing).
+Eighteen runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
+[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [OpenAPI snapshot](examples/openapi-snapshot), [client generation](examples/client-generation), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [pagination](examples/pagination), [API versions](examples/versions), [rate limit](examples/rate-limit), [testing](examples/testing).
 
 ## Upgrading
 

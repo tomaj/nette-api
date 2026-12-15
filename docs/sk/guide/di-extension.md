@@ -319,6 +319,23 @@ api:
 	defaults:
 		authorization: null    # názov | Trieda | Trieda(args) | @sluzba
 		rateLimit: null        # názov | zoznam názvov | {limit, interval, ...} | Trieda | Trieda(args) | @sluzba
+	openapi:
+		export: null           # súbor so snapshotom, zaregistruje príkaz api:openapi:export (potrebuje symfony/console)
+		format: null           # json | yaml
+		version: null          # exportovaná verzia, zároveň predvolená hodnota ui.version
+		baseUrl: null          # URL hostiteľa v servers exportovaného dokumentu, predvolene http://localhost
+		initData: []           # pridá sa do exportovaného dokumentu
+		allowedEndpoints: []   # allowedEndpoints z OpenApiHandler
+		specBuilder: null      # Trieda | Trieda(args) | @sluzba implementujúca SpecBuilderInterface
+		ui:
+			type: null         # scalar | redoc, zaregistruje stránku s dokumentáciou
+			spec: null         # adresa špecifikácie, povinná s type
+			title: API documentation
+			version: null      # predvolene openapi.version
+			package: docs      # stránka je GET /api/v{version}/{package}[/{action}]
+			action: null
+			scriptUrl: null    # skript prehliadača, predvolene pripnutý build z CDN
+			scriptIntegrity: null
 	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit}
 ```
 
@@ -400,12 +417,12 @@ api.errors is set, but service 'errorHandler' of type Tomaj\NetteApi\Error\Error
 
 Zámerné obmedzenia rozšírenia. Každé má issue v backlogu s výhodami, nevýhodami a tým, kedy by sa doplnilo.
 
-### Žiadna voľba `openapi:`
+### `openapi:` neregistruje endpoint so špecifikáciou
 
-OpenAPI endpoint sa registruje ako každý iný, v `api: endpoints:` s argumentmi handlera.
+[`api: openapi:`](/sk/guide/openapi-export#konfiguracia) nastavuje príkaz na export a [stránku s dokumentáciou](/sk/guide/api-docs-ui). Endpoint, ktorý špecifikáciu vracia, sa registruje ako každý iný, v `api: endpoints:` s argumentmi `OpenApiHandler`.
 
-- **Prečo:** handler má viac nastavení (`initData` s info, servermi a zabezpečením, `allowedEndpoints`, `specBuilder`). Ich kópia v rozšírení by bola druhým spôsobom na to isté.
-- **Prečo nie:** viac schémy a dokumentácie na udržiavanie a menej jasné, odkiaľ endpoint pochádza.
+- **Prečo:** handler má viac nastavení (`initData` s info, servermi a zabezpečením, `allowedEndpoints`, `specBuilder`) a druhý spôsob registrácie toho istého endpointu pridáva schému a dokumentáciu, ktoré treba držať v súlade. Príkaz endpoint nemá, preto sú jeho nastavenia len v sekcii.
+- **Cena:** `initData` a `allowedEndpoints` zapíšete dvakrát, keď chcete rovnaké hodnoty v príkaze aj vo vrátenom dokumente. Dajte ich do jedného parametra neonu, ako to robí [príklad](/sk/examples/openapi-snapshot).
 - **Kedy by to dávalo zmysel:** väčšina projektov kopíruje ten istý blok, alebo rozšírenie vie doplniť užitočné predvolené hodnoty, napríklad schémy zabezpečenia z `api: authorizations:`. Pozri [#230](https://github.com/tomaj/nette-api/issues/230).
 
 Rozhodnutia o [endpointoch z atribútov](/sk/guide/attributes#rozhodnutia-v-navrhu) sú na ich stránke.

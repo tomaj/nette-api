@@ -19,6 +19,8 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `DI\NetteApiExtension` | zaregistruje služby a endpointy zo sekcie `api:` v neone (4.0.0) | [DI rozšírenie](/sk/guide/di-extension) |
 | `Attribute\Get`, `Post`, `Put`, `Patch`, `Delete`, `Endpoint` | atribúty endpointov na triede handlera (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
 | `Attribute\Authorization`, `Attribute\RateLimit` | autorizácia a obmedzenie požiadaviek pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#autorizacia-a-obmedzenie-poziadaviek) |
+| `Console\OpenApiExportCommand` | príkaz `api:openapi:export`, potrebuje `symfony/console` (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
+| `OpenApi\OpenApiExporter` | zostaví OpenAPI dokument mimo požiadavky (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `DI\EndpointDefinition` | jeden endpoint pre `NetteApiExtension::addEndpoint()` z iného rozšírenia (4.0.0) | [DI rozšírenie](/sk/guide/di-extension#moze-endpointy-pridavat-ine-rozsirenie) |
 
 ## Handlery
@@ -27,6 +29,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | --- | --- | --- |
 | `Handlers\ApiHandlerInterface`, `BaseHandler` | vaše endpointy | [Handlery](/sk/guide/handlers) |
 | `Handlers\OpenApiHandler` | OpenAPI 3.0 dokument | [OpenAPI](/sk/guide/openapi) |
+| `Handlers\ScalarHandler`, `RedocHandler` | HTML stránka, ktorá zobrazí OpenAPI dokument v Scalar alebo Redoc (4.0.0) | [UI dokumentácie API](/sk/guide/api-docs-ui) |
 | `Handlers\ApiListingHandler` | JSON zoznam endpointov vo vlastnej verzii | [Handlery](/sk/guide/handlers#handlery-ktore-su-sucastou-kniznice) |
 | `Handlers\AlwaysOkHandler`, `EchoHandler` | health check a testovacie endpointy | [Handlery](/sk/guide/handlers#handlery-ktore-su-sucastou-kniznice) |
 | `Handlers\DefaultHandler` | `404 Unknown api endpoint` | [Architektúra](/sk/guide/architecture) |

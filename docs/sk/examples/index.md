@@ -1,6 +1,6 @@
 ---
 title: Príklady
-description: 'Šestnásť spustiteľných projektov Nette API testovaných v CI: parametre, JSON telo, súbory, stránkovanie, autorizácia, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie a endpointy z atribútov.'
+description: 'Osemnásť spustiteľných projektov Nette API testovaných v CI: parametre, JSON telo, súbory, stránkovanie, autorizácia, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie a endpointy z atribútov, snapshot OpenAPI a generovanie klientov.'
 ---
 
 # Príklady
@@ -16,7 +16,7 @@ composer install
 
 ## Verzia knižnice
 
-Príklady vyžadujú `tomaj/nette-api` `^3.6`, takže `composer install` nainštaluje posledné vydanie 3.x. Niektoré používajú funkcie pridané vo verzii 3.6.0. [Atribúty](/sk/examples/attributes), [DI rozšírenie](/sk/examples/di-extension), [Logovanie a chyby](/sk/examples/logging-errors) a [Problem Details](/sk/examples/problem-details) potrebujú 4.0.0, napríklad kvôli predvolenému maskovaniu logov.
+Príklady vyžadujú `tomaj/nette-api` `^3.6`, takže `composer install` nainštaluje posledné vydanie 3.x. Niektoré používajú funkcie pridané vo verzii 3.6.0. [Atribúty](/sk/examples/attributes), [DI rozšírenie](/sk/examples/di-extension), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Logovanie a chyby](/sk/examples/logging-errors) a [Problem Details](/sk/examples/problem-details) potrebujú 4.0.0, napríklad kvôli predvolenému maskovaniu logov.
 
 Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa repozitára `examples/ci/example.sh hello-world`.
 
@@ -30,6 +30,8 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'Problem Details', text: 'Chyby podľa RFC 9457 pre 400, 401, 404, 409, 429 a 500, výber podľa Accept, schéma v OpenAPI (potrebuje 4.0.0).', link: '/sk/examples/problem-details' },
   { title: 'DI rozšírenie', text: 'Celé API v jednej neon sekcii api:, predvolený token, obmedzenie požiadaviek, CORS (potrebuje 4.0.0).', link: '/sk/examples/di-extension' },
   { title: 'Endpointy z atribútov', text: '#[Get], #[Post], #[Authorization] a #[RateLimit] priamo na triedach handlerov, nájde ich DI rozšírenie (potrebuje 4.0.0).', link: '/sk/examples/attributes' },
+  { title: 'Snapshot OpenAPI', text: 'api:openapi:export --check zlyhá, keď sa API zmení bez commitnutej špecifikácie, stránky Scalar a Redoc (potrebuje 4.0.0).', link: '/sk/examples/openapi-snapshot' },
+  { title: 'Generovanie klientov', text: 'Klienti v TypeScripte a PHP vygenerovaní z exportovanej špecifikácie, každý volá API (potrebuje 4.0.0).', link: '/sk/examples/client-generation' },
   { title: 'Vlastná autorizácia', text: 'Vlastný ApiAuthorizationInterface s rolami, používateľ v handleri, token alebo API kľúč.', link: '/sk/examples/custom-authorization' },
   { title: 'JSON a surové telo', text: 'JSON telo overené schémou a CSV telo.', link: '/sk/examples/json-body' },
   { title: 'Nahrávanie súborov', text: 'Jeden aj viac súborov, overená veľkosť a skutočný typ.', link: '/sk/examples/file-upload' },

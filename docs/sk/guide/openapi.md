@@ -5,6 +5,10 @@ description: Publikovanie OpenAPI 3.0 dokumentu vášho Nette API cez OpenApiHan
 
 # OpenAPI
 
+::: tip Od verzie 4.0.0
+Dokument zapíšete do súboru a CI zlyhá, keď sa zmení, cez [`api:openapi:export`](/sk/guide/openapi-export). Zobrazíte ho v modernej stránke cez [`ScalarHandler` a `RedocHandler`](/sk/guide/api-docs-ui) a môžete z neho [generovať klientov](/sk/guide/client-generation).
+:::
+
 `OpenApiHandler` je bežný handler, ktorý vracia OpenAPI 3.0 dokument všetkých endpointov s rovnakou verziou, ako má on sám. Registruje sa ako ktorýkoľvek endpoint.
 
 <Diagram name="openapi-1" alt="OpenApiHandler číta z ApiDecider parametre, výstupy, metadáta a autorizáciu každého endpointu a vráti JSON alebo YAML" />
