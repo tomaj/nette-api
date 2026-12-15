@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tomaj\NetteApi\Test\OpenApi;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tomaj\NetteApi\OpenApi\LineDiff;
+
+/**
+ * The diff api:openapi:export --check prints (issue #206)
+ */
+final class LineDiffTest extends TestCase
+{
+    public function testEqualTextsHaveNoDiff(): void
+    {
+        $this->assertSame('', LineDiff::unified("a\nb\n", "a\nb\n", 'old', 'new'));
+    }
+
+    /**
+     * @return \Iterator<string, array{string, string, string}>
+     */
+    public static function provideDiffs(): \Iterator
+    {
+        yield 'a changed line with three lines of context' => [
+            "a\nb\nc\nd\ne\nf\ng\nh\n",
+            "a\nb\nc\nX\ne\nf\ng\nh\n",
+            "--- old\n+++ new\n@@ -1,7 +1,7 @@\n a\n b\n c\n-d\n+X\n e\n f\n g\n",
+        ];
+        yield 'an added line' => [
+            "a\n",
+            "a\nb\n",
+            "--- old\n+++ new\n@@ -1,1 +1,2 @@\n a\n+b\n",
+        ];
+        yield 'a removed first line' => [
+            "a\nb\n",
+            "b\n",
+            "--- old\n+++ new\n@@ -1,2 +1,1 @@\n-a\n b\n",
+        ];
+        yield 'changes that interleave with kept lines' => [
+            "a\nb\nc\nd\n",
+            "a\nx\nc\ny\nd\n",
+            "--- old\n+++ new\n@@ -1,4 +1,5 @@\n a\n-b\n+x\n c\n+y\n d\n",
+        ];
+        yield 'a missing final newline is not a change' => [
+            "a\nb",
+            "a\nc\n",
+            "--- old\n+++ new\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n",
+        ];
+    }
+
+    #[DataProvider('provideDiffs')]
+    public function testDiff(string $from, string $to, string $expected): void
+    {
+        $this->assertSame($expected, LineDiff::unified($from, $to, 'old', 'new'));
+    }
+
+    public function testFarApartChangesAreTwoHunks(): void
+    {
+        $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 20))) . "\n";
+        $to = str_replace(["l2\n", "l19\n"], ["X\n", "Y\n"], $from);
+
+        $this->assertSame(
+            "--- old\n+++ new\n"
+            . "@@ -1,5 +1,5 @@\n l1\n-l2\n+X\n l3\n l4\n l5\n"
+            . "@@ -16,5 +16,5 @@\n l16\n l17\n l18\n-l19\n+Y\n l20\n",
+            LineDiff::unified($from, $to, 'old', 'new'),
+        );
+    }
+
+    public function testChangesCloserThanTheDoubleContextShareOneHunk(): void
+    {
+        $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 12))) . "\n";
+        // l3 and l10 have 6 kept lines between them, exactly twice the context
+        $to = str_replace(["l3\n", "l10\n"], ["X\n", "Y\n"], $from);
+
+        $this->assertSame(
+            "--- old\n+++ new\n@@ -1,12 +1,12 @@\n l1\n l2\n-l3\n+X\n l4\n l5\n l6\n l7\n l8\n l9\n-l10\n+Y\n l11\n l12\n",
+            LineDiff::unified($from, $to, 'old', 'new'),
+        );
+    }
+
+    public function testContextIsConfigurable(): void
+    {
+        $this->assertSame(
+            "--- old\n+++ new\n@@ -2,3 +2,3 @@\n b\n-c\n+X\n d\n",
+            LineDiff::unified("a\nb\nc\nd\ne\n", "a\nb\nX\nd\ne\n", 'old', 'new', 1),
+        );
+    }
+
+    public function testTheLargestTableOfLinesIsStillCompared(): void
+    {
+        // 999 x 999 lines: the table has exactly the 1 000 000 cells that are allowed
+        [$from, $to] = self::interleaved(998);
+
+        $diff = LineDiff::unified($from, $to, 'old', 'new');
+
+        // the shared line p is kept, so the added lines come before it and the removed ones after it
+        $this->assertStringContainsString("\n+t0\n+t1\n", $diff);
+        $this->assertStringContainsString("\n+t997\n p\n-f0\n", $diff);
+    }
+
+    public function testTooLargeATableShowsTheChangedLinesWholeAsRemovedAndAdded(): void
+    {
+        [$from, $to] = self::interleaved(999);
+
+        $diff = LineDiff::unified($from, $to, 'old', 'new');
+
+        $lines = explode("\n", $diff);
+        $this->assertSame('@@ -1,1000 +1,1000 @@', $lines[2]);
+        $this->assertSame('-p', $lines[3]);
+        $this->assertSame('-f998', $lines[1002]);
+        $this->assertSame('+t0', $lines[1003]);
+        $this->assertSame('+p', $lines[2002]);
+    }
+
+    /**
+     * @return array{string, string} the first text is p and $count lines f, the second $count lines t and p
+     */
+    private static function interleaved(int $count): array
+    {
+        $from = ['p'];
+        $to = [];
+        for ($i = 0; $i < $count; $i++) {
+            $from[] = 'f' . $i;
+            $to[] = 't' . $i;
+        }
+        $to[] = 'p';
+
+        return [implode("\n", $from) . "\n", implode("\n", $to) . "\n"];
+    }
+}
