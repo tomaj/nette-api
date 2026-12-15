@@ -42,7 +42,7 @@ final class LineDiff
                     break;
                 }
             }
-            $end = min($count - 1, $end + $context);
+            $end += $context;
             $out = [...$out, ...self::hunk($operations, $begin, $end)];
             $start = $end + 1;
         }

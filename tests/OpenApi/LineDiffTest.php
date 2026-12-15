@@ -84,6 +84,20 @@ final class LineDiffTest extends TestCase
         );
     }
 
+    public function testChangesJustFartherThanTheDoubleContextAreTwoHunks(): void
+    {
+        $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 14))) . "\n";
+        // l3 and l11 have 7 kept lines between them, one more than twice the context
+        $to = str_replace(["l3\n", "l11\n"], ["X\n", "Y\n"], $from);
+
+        $this->assertSame(
+            "--- old\n+++ new\n"
+            . "@@ -1,6 +1,6 @@\n l1\n l2\n-l3\n+X\n l4\n l5\n l6\n"
+            . "@@ -8,7 +8,7 @@\n l8\n l9\n l10\n-l11\n+Y\n l12\n l13\n l14\n",
+            LineDiff::unified($from, $to, 'old', 'new'),
+        );
+    }
+
     public function testChangesCloserThanTheDoubleContextShareOneHunk(): void
     {
         $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 12))) . "\n";

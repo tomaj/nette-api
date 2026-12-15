@@ -66,7 +66,7 @@ final class OpenApiExportCommand extends Command
         try {
             $spec = $this->exporter->render($format, $this->stringOption($input, 'api-version'));
         } catch (OpenApiExportException $exception) {
-            $output->writeln('<error>' . $exception->getMessage() . '</error>');
+            $output->writeln(sprintf('<error>%s</error>', $exception->getMessage()));
             return Command::INVALID;
         }
 
