@@ -384,9 +384,10 @@ final class NetteApiExtension extends CompilerExtension
             ]));
             if ($unused !== []) {
                 throw new InvalidConfigurationException(sprintf(
-                    "api.openapi.%s %s set, but api.openapi.export is not, and they are used only by the api:openapi:export command. Add the snapshot file, for example export: %%rootDir%%/openapi.yaml, or remove %s.",
+                    "api.openapi.%s %s set, but api.openapi.export is not, and %s used only by the api:openapi:export command. Add the snapshot file, for example export: %%rootDir%%/openapi.yaml, or remove %s.",
                     implode(', api.openapi.', $unused),
                     count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it is' : 'they are',
                     count($unused) === 1 ? 'it' : 'them',
                 ));
             }

@@ -131,24 +131,24 @@ final class LineDiffTest extends TestCase
 
     public function testMoreThanAThousandChangedLinesAreShownWholeAsRemovedAndAdded(): void
     {
-        [$from, $to] = self::interleaved(1001);
+        [$from, $to] = self::interleaved(501);
 
         $lines = explode("\n", LineDiff::unified($from, $to, 'old', 'new'));
 
-        $this->assertSame('@@ -1,1002 +1,1002 @@', $lines[2]);
+        $this->assertSame('@@ -1,502 +1,502 @@', $lines[2]);
         $this->assertSame('-p', $lines[3]);
-        $this->assertSame('-f1000', $lines[1004]);
-        $this->assertSame('+t0', $lines[1005]);
-        $this->assertSame('+p', $lines[2006]);
+        $this->assertSame('-f500', $lines[504]);
+        $this->assertSame('+t0', $lines[505]);
+        $this->assertSame('+p', $lines[1006]);
     }
 
     public function testAThousandChangedLinesAreStillCompared(): void
     {
-        [$from, $to] = self::interleaved(499);
+        [$from, $to] = self::interleaved(500);
 
         $diff = LineDiff::unified($from, $to, 'old', 'new');
 
-        // the shared line p is kept: 499 removed lines and 499 added lines are 998 changes
+        // the shared line p is kept: 500 removed lines and 500 added lines are exactly 1000 changes
         $this->assertStringContainsString("\n p\n", $diff);
     }
 

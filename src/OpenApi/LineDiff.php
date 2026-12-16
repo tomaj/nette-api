@@ -162,23 +162,16 @@ final class LineDiff
         $operations = [];
         $x = count($from);
         $y = count($to);
-        for ($d = $edits; $d >= 0; $d--) {
+        for ($d = $edits; $d > 0; $d--) {
             $k = $x - $y;
-            if ($d === 0) {
-                $previousX = 0;
-                $previousY = 0;
-            } else {
-                $previousK = $k === -$d || ($k !== $d && $trace[$d][$k - 1] < $trace[$d][$k + 1]) ? $k + 1 : $k - 1;
-                $previousX = $trace[$d][$previousK];
-                $previousY = $previousX - $previousK;
-            }
+            $previousK = $k === -$d || ($k !== $d && $trace[$d][$k - 1] < $trace[$d][$k + 1]) ? $k + 1 : $k - 1;
+            $previousX = $trace[$d][$previousK];
+            $previousY = $previousX - $previousK;
             while ($x > $previousX && $y > $previousY) {
                 $operations[] = [' ', $from[--$x]];
                 $y--;
             }
-            if ($d > 0) {
-                $operations[] = $x === $previousX ? ['+', $to[--$y]] : ['-', $from[--$x]];
-            }
+            $operations[] = $x === $previousX ? ['+', $to[--$y]] : ['-', $from[--$x]];
         }
 
         return array_reverse($operations);

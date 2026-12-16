@@ -203,13 +203,13 @@ final class OpenApiExtensionTest extends TestCase
      */
     public static function provideSettingsOfTheCommandWithoutExport(): \Iterator
     {
-        $tail = ' set, but api.openapi.export is not, and they are used only by the api:openapi:export command. Add the snapshot file, for example export: %rootDir%/openapi.yaml, or remove ';
-        yield 'format' => ['{format: yaml}', 'api.openapi.format is' . $tail . 'it.'];
-        yield 'baseUrl' => ['{baseUrl: "https://example.com"}', 'api.openapi.baseUrl is' . $tail . 'it.'];
-        yield 'initData' => ['{initData: {info: {title: A}}}', 'api.openapi.initData is' . $tail . 'it.'];
-        yield 'allowedEndpoints' => ['{allowedEndpoints: [echo]}', 'api.openapi.allowedEndpoints is' . $tail . 'it.'];
-        yield 'specBuilder' => ['{specBuilder: Tomaj\\NetteApi\\OpenApi\\SpecBuilder}', 'api.openapi.specBuilder is' . $tail . 'it.'];
-        yield 'two of them' => ['{format: yaml, baseUrl: "https://example.com"}', 'api.openapi.format, api.openapi.baseUrl are' . $tail . 'them.'];
+        $head = ' used only by the api:openapi:export command. Add the snapshot file, for example export: %rootDir%/openapi.yaml, or remove ';
+        yield 'format' => ['{format: yaml}', 'api.openapi.format is set, but api.openapi.export is not, and it is' . $head . 'it.'];
+        yield 'baseUrl' => ['{baseUrl: "https://example.com"}', 'api.openapi.baseUrl is set, but api.openapi.export is not, and it is' . $head . 'it.'];
+        yield 'initData' => ['{initData: {info: {title: A}}}', 'api.openapi.initData is set, but api.openapi.export is not, and it is' . $head . 'it.'];
+        yield 'allowedEndpoints' => ['{allowedEndpoints: [echo]}', 'api.openapi.allowedEndpoints is set, but api.openapi.export is not, and it is' . $head . 'it.'];
+        yield 'specBuilder' => ['{specBuilder: Tomaj\\NetteApi\\OpenApi\\SpecBuilder}', 'api.openapi.specBuilder is set, but api.openapi.export is not, and it is' . $head . 'it.'];
+        yield 'two of them' => ['{format: yaml, baseUrl: "https://example.com"}', 'api.openapi.format, api.openapi.baseUrl are set, but api.openapi.export is not, and they are' . $head . 'them.'];
     }
 
     public function testVersionAloneNeedsNoExport(): void
