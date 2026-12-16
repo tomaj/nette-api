@@ -8,9 +8,9 @@ const FONT = 5 // Excalifont
 const LINE_HEIGHT = 1.25
 const UNITS_PER_EM = 1000 // of Excalifont
 
-// Chrome rounds text widths differently on Linux and macOS (by up to 0.0025 px at these sizes),
-// so the same drawing gave other bytes on each. At 1000 px one font unit is one pixel and the
-// width is a whole number everywhere; the size is applied to that.
+// Chrome rounds text widths differently on Linux and macOS, by up to 0.0025 px at the sizes used
+// here, which is enough to fail the byte comparison of diagrams:check. At 1000 px one font unit is
+// one pixel and every width is a whole number, so measure there and scale to the size.
 let ctx
 function measure(text, size) {
   if (!ctx) ctx = document.createElement('canvas').getContext('2d')
