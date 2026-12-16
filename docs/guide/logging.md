@@ -418,7 +418,8 @@ Without the extension, `setLogMasking(App\Api\LengthMasker())` in `setup:`.
 | handler result, any code | yes |
 | `500` from an exception or a failed output check | yes |
 | `404 Unknown api endpoint` | yes |
-| `400` wrong input, `401`, `429`, `500` from an exception in `authorized()` | no, the presenter returns before the logger |
+| `400` wrong input (new in 4.0, not logged in 3.x) | yes |
+| `401`, `429`, `500` from an exception in `authorized()` | no, the pipeline returns before the logger |
 | `400` from an `InvalidPaginationException` of the handler | yes |
 
 ## FAQ

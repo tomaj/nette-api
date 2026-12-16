@@ -18,10 +18,11 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
+        'middlewares' => ['global', 'versions'],
         'logging.maskHeaders' => ['names', 'add', 'remove', 'patterns'],
         'logging.maskHeaders.patterns' => ['add', 'remove'],
         'logging.maskQueryParams' => ['names', 'add', 'remove'],
@@ -35,7 +36,7 @@ final readonly class ConfigSchema implements Schema
         'openapi' => ['export', 'format', 'version', 'baseUrl', 'initData', 'allowedEndpoints', 'specBuilder', 'ui'],
         'openapi.ui' => ['type', 'spec', 'title', 'version', 'package', 'action', 'scriptUrl', 'scriptIntegrity'],
         'discovery' => ['paths', 'namespace'],
-        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'rateLimit'],
+        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'rateLimit', 'middlewares'],
     ];
 
     private const array SERVICES = [
@@ -45,6 +46,10 @@ final readonly class ConfigSchema implements Schema
         'logging.masking' => "'full', 'partial', 'hash', 'omit', a class implementing Tomaj\\NetteApi\\Logger\\LogValueMaskerInterface",
         'errors.handler' => 'a class implementing Tomaj\NetteApi\Error\ErrorHandlerInterface',
         'cors.originValidator' => 'a class implementing Tomaj\NetteApi\Misc\CorsOriginValidatorInterface',
+        'middlewares.*' => 'a class implementing Psr\\Http\\Server\\MiddlewareInterface',
+        'middlewares.global.*' => 'a class implementing Psr\\Http\\Server\\MiddlewareInterface',
+        'middlewares.versions.*.*' => 'a class implementing Psr\\Http\\Server\\MiddlewareInterface',
+        'endpoints.*.middlewares.*' => 'a class implementing Psr\\Http\\Server\\MiddlewareInterface',
         'authorizations.*' => 'a class implementing Tomaj\NetteApi\Authorization\ApiAuthorizationInterface',
         'rateLimits.*' => '{algorithm: slidingWindow, limit: 60, interval: 1 minute, key: ip}, a class implementing Tomaj\NetteApi\RateLimit\RateLimiterInterface',
         'rateLimiting.storage' => "'cache' (the default), 'memory', 'redis', a class implementing Tomaj\\NetteApi\\RateLimit\\Storage\\RateLimitStorageInterface",
@@ -83,6 +88,10 @@ final readonly class ConfigSchema implements Schema
         'logging.maskQueryParams.add' => 'Use a list of parameter names, for example add: [session_id].',
         'logging.maskQueryParams.remove' => 'Use a list of parameter names, for example remove: [code].',
         'logging.hashKey' => 'Use a string, for example hashKey: %env.API_LOG_HASH_KEY%.',
+        'middlewares' => 'Use a list of PSR-15 middleware classes for every endpoint, for example middlewares: [App\\Api\\RequestIdMiddleware], or a map with global and versions, for example middlewares: {global: [App\\Api\\RequestIdMiddleware], versions: {1: [App\\Api\\LegacyHeadersMiddleware]}}.',
+        'middlewares.global' => 'Use a list of middleware classes, for example global: [App\\Api\\RequestIdMiddleware].',
+        'middlewares.versions' => 'Use a map of version: list of middleware classes, for example versions: {1: [App\\Api\\LegacyHeadersMiddleware]}.',
+        'endpoints.*.middlewares' => 'Use a list of middleware classes, for example middlewares: [App\\Api\\AuditMiddleware].',
         'authorizations' => 'Use a map of name: class, for example authorizations: {bearer: App\Api\MyAuthorization}.',
         'rateLimits' => 'Use a map of name: limit, for example rateLimits: {perIp: {algorithm: slidingWindow, limit: 60, interval: 1 minute, key: ip}}.',
         'rateLimits.*.algorithm' => "Use one of 'fixedWindow', 'slidingWindow' (the default), 'tokenBucket', or a class implementing Tomaj\\NetteApi\\RateLimit\\Algorithm\\RateLimitAlgorithmInterface.",
@@ -178,7 +187,7 @@ final readonly class ConfigSchema implements Schema
         $key = [];
         foreach (array_slice($path, 1) as $index => $segment) {
             $parent = $key[$index - 1] ?? null;
-            $key[] = in_array($parent, ['endpoints', 'authorizations', 'rateLimits', 'preflight'], true) ? '*' : $segment;
+            $key[] = in_array($parent, ['endpoints', 'authorizations', 'rateLimits', 'preflight'], true) || (is_int($segment) && $parent !== null) ? '*' : $segment;
         }
         return implode('.', $key);
     }

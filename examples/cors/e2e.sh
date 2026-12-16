@@ -9,7 +9,7 @@ serve 8084
 request -H 'Origin: http://localhost:5173' "$BASE/api/v1/notes"
 expect_status 200 "GET"
 expect_header 'Access-Control-Allow-Origin: http://localhost:5173' "GET"
-expect_header 'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS' "GET"
+expect_header 'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS' "GET"
 ok "GET carries Access-Control-Allow-Origin for the frontend"
 
 request -X OPTIONS -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST' \

@@ -5,7 +5,7 @@ description: Ako Nette API posiela Access-Control-Allow-Origin cez setCorsHeader
 
 # CORS
 
-Aplikácia v prehliadači na inom origine potrebuje CORS hlavičky. `ApiPresenter` ich pridá ku každej odpovedi a `ApiDecider` vie odpovedať na preflight `OPTIONS` požiadavky.
+Aplikácia v prehliadači na inom origine potrebuje CORS hlavičky. `ApiPresenter` ich pridá ku každej odpovedi a `ApiDecider` vie odpovedať na preflight `OPTIONS` požiadavky. Vo 4.0 hlavičky pridáva prvý [middleware](/sk/guide/middlewares) pipeline, `CorsMiddleware`; nastavenia nižšie ho konfigurujú.
 
 <Diagram name="cors-1" alt="Prehliadač pošle OPTIONS, dostane Access-Control hlavičky, potom pošle POST a dostane 201 s Access-Control-Allow-Origin" />
 
@@ -15,7 +15,7 @@ Aplikácia v prehliadači na inom origine potrebuje CORS hlavičky. `ApiPresente
 
 ## Access-Control-Allow-Origin
 
-Každá odpoveď dostane `Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS` a k tomu jedno z nasledujúceho podľa `ApiPresenter::setCorsHeader()`:
+Každá odpoveď dostane `Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS` a k tomu jedno z nasledujúceho podľa `ApiPresenter::setCorsHeader()`:
 
 | Hodnota | Posielané hlavičky |
 | --- | --- |

@@ -20,7 +20,7 @@ The presenter masks `Authorization`, `Cookie`, `X-Api-Key`, headers like `X-Refr
 | `/api/v1/ping` | `200`, logged | `200`, logged |
 | `/api/v1/fail?kind=crash` | `500` with `detail`, in Tracy log | `500` without `detail` |
 | `/api/v1/fail?kind=maintenance` | `503` from `AppErrorHandler` | `503` |
-| `/api/v1/fail` | `400` with `detail`, not logged | `400` without `detail` |
+| `/api/v1/fail` | `400` with `detail`, logged | `400` without `detail` |
 | `/api/v1/broken` | `500`, output does not match | `200`, not checked |
 
 ## The services

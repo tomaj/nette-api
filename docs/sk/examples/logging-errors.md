@@ -20,7 +20,7 @@ Presenter predvolene maskuje `Authorization`, `Cookie`, `X-Api-Key`, hlavičky a
 | `/api/v1/ping` | `200`, zalogované | `200`, zalogované |
 | `/api/v1/fail?kind=crash` | `500` s `detail`, v Tracy logu | `500` bez `detail` |
 | `/api/v1/fail?kind=maintenance` | `503` z `AppErrorHandler` | `503` |
-| `/api/v1/fail` | `400` s `detail`, nezalogované | `400` bez `detail` |
+| `/api/v1/fail` | `400` s `detail`, zalogované | `400` bez `detail` |
 | `/api/v1/broken` | `500`, výstup nezodpovedá | `200`, nekontroluje sa |
 
 ## Služby

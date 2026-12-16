@@ -277,6 +277,18 @@ Secret headers and query parameters are masked by default, also without the `log
 
 A map applies `names`, then `add`, then `remove`. The names used by your `HeaderApiKeyAuthentication`, `QueryApiKeyAuthentication` and `CookieApiKeyAuthentication` are masked too. Do not change the same thing in the `setup:` of your `ApiPresenter` service as well; the extension would replace it, so compiling fails. See [Logging](/guide/logging#neon-reference) for every form, the defaults, the modes and the logged output.
 
+## Middlewares
+
+```yaml
+api:
+	middlewares:
+		- Middlewares\ResponseTime       # a list is global
+	endpoints:
+		- {method: GET, version: 1, package: users, handler: App\Api\UserListHandler, middlewares: [App\Api\CacheControlMiddleware('public, max-age=60')]}
+```
+
+`middlewares` is a list of PSR-15 middlewares for every endpoint, or `{global: [...], versions: {1: [...]}}` to add some only for one API version. An endpoint can list its own. Each entry is a `Class`, `Class(args)` or `@service` that implements `Psr\Http\Server\MiddlewareInterface`; another class fails the compilation. See [Middlewares (PSR-15)](/guide/middlewares).
+
 ## IP detector
 
 ```yaml
@@ -326,6 +338,7 @@ api:
 	defaults:
 		authorization: null    # a name | Class | Class(args) | @service
 		rateLimit: null        # a name | a list of names | {limit, interval, ...} | Class | Class(args) | @service
+	middlewares: []            # a list (global) | {global: [...], versions: {1: [...]}}, each Class | Class(args) | @service
 	openapi:
 		export: null           # the snapshot file, registers the api:openapi:export command (needs symfony/console)
 		format: null           # json | yaml
@@ -343,7 +356,7 @@ api:
 			action: null
 			scriptUrl: null    # the viewer script, default a pinned CDN build
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit}
+	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares}
 ```
 
 An unknown key is an error, so a typo such as `cors: {origins: ...}` does not silently do nothing.

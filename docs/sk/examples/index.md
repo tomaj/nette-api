@@ -1,6 +1,6 @@
 ---
 title: Príklady
-description: 'Devätnásť spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, autorizácia, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov.'
+description: 'Dvadsať spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, autorizácia, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov a PSR-15 middlewary.'
 ---
 
 # Príklady
@@ -16,7 +16,7 @@ composer install
 
 ## Verzia knižnice
 
-Desať príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Deväť príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes) a [Obmedzenie požiadaviek](/sk/examples/rate-limit). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
+Desať príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Desať príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes) [Obmedzenie požiadaviek](/sk/examples/rate-limit) a [PSR-15 middlewary](/sk/examples/psr15-middlewares). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
 
 Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa repozitára `examples/ci/example.sh hello-world`.
 
@@ -39,6 +39,7 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'Stránkovanie', text: 'Stránky podľa offsetu a kurzora, podpísané kurzory, data, meta a links, hlavička Link.', link: '/sk/examples/pagination' },
   { title: 'Verzie API', text: 'v1 a v2 jedného endpointu, hlavičky zastarania, OpenAPI pre každú verziu.', link: '/sk/examples/versions' },
   { title: 'Obmedzenie požiadaviek', text: 'Predvolený limit na IP, kvóta na API kľúč, #[RateLimit] a endpoint bez limitu (potrebuje 4.0).', link: '/sk/examples/rate-limit' },
+  { title: 'PSR-15 middlewary', text: 'Middleware tretej strany a vlastný, globálne, pre verziu API a pre endpoint (vyžaduje 4.0).', link: '/sk/examples/psr15-middlewares' },
   { title: 'Testovanie', text: 'PHPUnit testy handlera, parametrov, výstupov a autorizácie.', link: '/sk/examples/testing' },
 ]" />
 

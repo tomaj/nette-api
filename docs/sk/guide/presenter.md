@@ -5,21 +5,21 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 
 # Spracovanie v ApiPresenteri
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka v jednej metóde. Táto stránka ju prechádza krok za krokom podľa zdrojového kódu.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka. V 4.0 beží ako [PSR-15 pipeline](/sk/guide/middlewares) z middlewarov a handlerov uvedených nižšie a môžete do nej pridať vlastné middlewary. Táto stránka prechádza kroky v ich poradí podľa zdrojového kódu.
 
 <Diagram name="presenter-1" alt="run() pošle CORS hlavičky, nájde endpoint, overí obmedzenie požiadaviek, načíta parametre, overí autorizáciu, nahlási chyby parametrov, zavolá handler, overí výstup a zaloguje požiadavku; výstupy 404, 429, 401, 400 a 500" />
 
 | Krok | Kód | Výstup |
 | --- | --- | --- |
-| 1. CORS hlavičky | `sendCorsHeaders()` | |
+| 1. CORS hlavičky | `CorsMiddleware` | |
 | 2. Endpoint | `$this->apiDecider->getApi(...)`, potom `matchPath(...)` pre URL s `{name}` (ako prvé, keď má URL za akciou ďalšie segmenty) | `404` cez `DefaultHandler` a `handleNotFound()` |
-| 3. Obmedzenie požiadaviek | `checkRateLimit($rateLimit)` | `429`, neloguje sa |
-| 4. Načítanie parametrov | `new ParamsProcessor($handler->params())` | |
-| 5. Autorizácia | `checkAuth($authorization, $params)` | `401` alebo `500`, neloguje sa |
-| 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera, loguje sa; `400`, neloguje sa |
-| 7. Handler | `$handler->handle($params)` | výnimka: `500`; `InvalidPaginationException`: `400`, zalogované |
+| 3. Obmedzenie požiadaviek | `RateLimitMiddleware` | `429`, neloguje sa |
+| 4. Načítanie parametrov | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
+| 5. Autorizácia | `AuthorizationMiddleware` | `401` alebo `500`, neloguje sa |
+| 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera a `400`, obe sa logujú |
+| 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | výnimka: `500` |
 | 8. Kontrola výstupu | `$output->validate($response)` | bez zhody: `500` |
-| 9. Logger | `logRequest()` | |
+| 9. Logger | `LoggingMiddleware` | |
 
 ## 1. CORS
 
@@ -74,7 +74,7 @@ Keď `ConfiguratorInterface::validateSchema()` vráti true, odpoveď sa porovná
 
 ## 9. Logovanie
 
-Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` zo zlého vstupu sa nelogujú; `400` z chyby stránkovania prichádza z kroku 7 a loguje sa. Pozrite si [Logovanie](/sk/guide/logging).
+Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3 a 5 už skončili, takže `429` a `401` sa nelogujú; logger obaľuje kroky 6 až 8, takže `400`, `415` a `500` sa logujú. V 3.x sa `400` nelogovalo. Pozrite si [Logovanie](/sk/guide/logging).
 
 ## Nastavenie presentera
 
@@ -111,4 +111,4 @@ Iba pri logovaných požiadavkách: čas od začiatku `run()` po kontrolu výstu
 
 ### Môžem pridať krok, napríklad ID požiadavky?
 
-Nie do `run()`. Urobte to v autorizácii, v handleri alebo v udalosti Nette `onRequest` / `onResponse`.
+Áno, cez [PSR-15 middleware](/sk/guide/middlewares): globálne, pre jednu verziu API alebo pre jeden endpoint. Beží po nájdení endpointu, pred obmedzením požiadaviek.

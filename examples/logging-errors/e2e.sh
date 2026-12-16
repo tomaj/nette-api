@@ -42,8 +42,8 @@ ok "AppErrorHandler turns MaintenanceException into 503"
 request "$DEV/api/v1/fail"
 expect_status 400 "wrong input"
 expect_body '"message":"wrong input","detail":{"kind":["Field is required"]}' "wrong input"
-if grep -qF '"code":400' log/api.log; then echo "fail: requests rejected before the handler should not be logged" >&2; exit 1; fi
-ok "a missing parameter gives 400 with the detail and is not logged"
+grep -qF '"code":400' log/api.log || { echo "fail: the 400 of a missing parameter is not in log/api.log" >&2; cat log/api.log >&2; exit 1; }
+ok "a missing parameter gives 400 with the detail and is logged"
 
 request "$DEV/api/v1/broken"
 expect_status 500 "output schema"
