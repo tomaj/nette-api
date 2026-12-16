@@ -1,6 +1,6 @@
 ---
 title: Logovanie
-description: Logovanie požiadaviek Nette API cez ApiLoggerInterface - čo dostane log(), ktoré odpovede sa v 3.x logujú a ako sa maskujú tajné hlavičky a query parametre.
+description: Logovanie požiadaviek Nette API cez ApiLoggerInterface - čo dostane log(), ktoré odpovede sa logujú a ako sa maskujú tajné hlavičky a query parametre.
 ---
 
 # Logovanie
@@ -413,7 +413,7 @@ Bez rozšírenia `setLogMasking(App\Api\LengthMasker())` v `setup:`.
 
 ## Čo sa loguje
 
-| Odpoveď | Loguje sa v 3.x |
+| Odpoveď | Loguje sa |
 | --- | --- |
 | výsledok handlera, ľubovoľný kód | áno |
 | `500` z výnimky alebo zlyhanej kontroly výstupu | áno |
@@ -424,7 +424,7 @@ Bez rozšírenia `setLogMasking(App\Api\LengthMasker())` v `setup:`.
 
 ### Prečo v logu chýbajú moje odpovede 401?
 
-V 3.x končia predčasne, pozrite tabuľku. Ak ich potrebujete, logujte ich vo vlastnom [`error handleri`](/sk/guide/errors).
+Končia predčasne, pozrite tabuľku. Ak ich potrebujete, logujte ich vo vlastnom [`error handleri`](/sk/guide/errors).
 
 ### Potrebujem na logovanie detektor IP?
 

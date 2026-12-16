@@ -53,7 +53,7 @@ Všetky parametre majú spoločné fluent API:
 | `ARRAY` | musí byť pole |
 
 ::: warning Hodnota, ktorá nie je číslo, sa zmení na null
-V 3.x `?limit=abc` s typom `INTEGER` nie je chyba: hodnota sa pred validáciou prevedie na `null`, takže voliteľný parameter prejde a povinný vráti `Field is required`. V `handle()` vždy počítajte s `null`. Testuje to [príklad parametrov](/sk/examples/params-validation).
+`?limit=abc` s typom `INTEGER` nie je chyba: hodnota sa pred validáciou prevedie na `null`, takže voliteľný parameter prejde a povinný vráti `Field is required`. V `handle()` vždy počítajte s `null`. Testuje to [príklad parametrov](/sk/examples/params-validation).
 :::
 
 ## JSON telo
@@ -82,7 +82,7 @@ Použite `RawInputParam` a dekódujte ho sami, alebo do `JsonInputParam` odovzda
 
 ### Prečo je môj celočíselný parameter null namiesto 400?
 
-Nečíselné hodnoty sa v 3.x menia na `null`, pozrite upozornenie vyššie. Označte parameter ako povinný alebo kontrolujte `null`.
+Nečíselné hodnoty sa menia na `null`, pozrite upozornenie vyššie. Označte parameter ako povinný alebo kontrolujte `null`.
 
 ### Môže parameter prijať viac hodnôt?
 

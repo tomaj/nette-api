@@ -1,6 +1,6 @@
 ---
 title: Návod na upgrade
-description: Nekompatibilné zmeny medzi hlavnými verziami Nette API od 1.x po 3.x, ako upraviť kód a čo má zmeniť plánovaná verzia 4.0. Návod sa vedie po anglicky.
+description: Nekompatibilné zmeny medzi hlavnými verziami Nette API od 1.x po 3.x a ako upraviť kód. Návod z 3.x na 4.0, ktorá sa vyvíja vo vetve master, je samostatná stránka. Návod sa vedie po anglicky.
 ---
 
 ::: info
@@ -17,7 +17,7 @@ Samostatný nie. Nekompatibilné zmeny 3.0.0 sú položky [BC] v [changelogu](/s
 
 ### Existuje 4.0, na ktorú sa dá prejsť?
 
-Zatiaľ nie. 3.x je aktuálna rada. Verzia 4.0 sa vyvíja vo vetve `master`: potrebuje PHP 8.4 alebo novšie a jej doterajšie nekompatibilné zmeny sú v [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md). Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s plánovanými nekompatibilnými zmenami, napríklad odstránením nebezpečného režimu CORS `'auto'` a vyššou minimálnou verziou PHP. Dátum vydania zatiaľ nie je; viac vo [Verziách tejto dokumentácie](/sk/guide/versioning).
+Zatiaľ nevyšla; 3.x je aktuálna rada. Verzia 4.0 sa vyvíja vo vetve `master` a potrebuje PHP 8.4 alebo novšie. Jej doterajšie nekompatibilné zmeny, napríklad `'auto'` v CORS premenované na `'reflect-unsafe'` a predvolene vypnuté, sú v návode [Upgrade z 3.x na 4.0](/sk/upgrade-4.0). Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) pre ďalšie; dátum vydania zatiaľ nie je, viac vo [Verziách tejto dokumentácie](/sk/guide/versioning).
 
 ### Akú verziu PHP potrebuje 3.x?
 

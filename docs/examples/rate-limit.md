@@ -7,6 +7,10 @@ description: 'Runnable Nette API example with the built-in rate limits: an app-w
 
 Every endpoint allows 100 requests per minute per IP. `GET /api/v1/quote` also allows three requests per hour per API key, `GET /api/v1/ping` two per minute from its attribute, and `GET /api/v1/status` has no limit.
 
+::: tip Since 4.0.0
+This example needs Nette API 4.0.0, which is not released yet, so `composer install` cannot resolve it yet. Run it against a checkout of `master` with `examples/ci/example.sh rate-limit` from the repository root.
+:::
+
 <ProjectSource name="rate-limit" :files="['config/common.neon', 'app/Api/QuoteHandler.php', 'app/Api/Discovered/PingHandler.php', 'e2e.sh']" />
 
 | Request | Response |

@@ -27,7 +27,7 @@ Nastavte povolený origin a zapnite preflight. Pozrite si [CORS](/sk/guide/cors)
 
 ## Prečo v logu nie sú odpovede 401 a 429?
 
-V 3.x presenter skončí pred loggerom. Pozrite si [Logovanie](/sk/guide/logging#co-sa-loguje).
+Presenter skončí pred loggerom. Pozrite si [Logovanie](/sk/guide/logging#co-sa-loguje).
 
 ## Mám používať Problem Details?
 
@@ -55,4 +55,4 @@ Postupujte podľa [návodu na upgrade](/sk/upgrade) a [changelogu](/sk/changelog
 
 ## Je k dispozícii kompletný projekt, ktorý si môžem spustiť?
 
-Áno, 13, testovaných v CI: pozrite si [Príklady](/sk/examples/).
+Áno, 16, testovaných v CI: pozrite si [Príklady](/sk/examples/).

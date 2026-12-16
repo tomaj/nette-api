@@ -1,11 +1,12 @@
 # Upgrade from 3.x to 4.0
 
-4.0 is developed on `master`. The 3.x line keeps receiving fixes on the `3.x` branch (`composer require tomaj/nette-api:^3.6`).
+4.0 is developed on `master`. There is no commitment to fix 3.x after 4.0: development continues in 4.0 on `master`, and 3.x (the `3.x` branch, `composer require tomaj/nette-api:^3.7`) gets a fix only when one is needed, with no promised period or kind of fixes.
 
 ## Requirements
 
 * PHP 8.4 or newer.
-* `nette/application` ^3.2, `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0, `nette/di` ^3.2, `nette/schema` ^1.3.
+* `nette/application` ^3.2, `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0, `nette/di` ^3.2, `nette/schema` ^1.3, `nette/caching` ^3.2, `psr/clock` ^1.0, `tomaj/nette-bootstrap-form` ^2.1.
+* The extensions `curl`, `json`, `session` and `filter`.
 
 ## IpDetector does not trust headers from any client
 
@@ -29,7 +30,7 @@ A detector of your own that reads the headers keeps working; if it only read `RE
 
 `'auto'` sent the origin of the `Referer` header with `Access-Control-Allow-Credentials: true`, so any website could call the API with the user's cookies and read the response (#186). In 4.0:
 
-* `'auto'` is renamed to `'reflect-unsafe'` (`CorsMode::Auto` to `CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer` (so shared caches do not reuse the reflected origin for another site), so the risk is visible in the config. `setCorsHeader('auto')` throws `InvalidArgumentException`, and `api: cors: mode: auto` fails the container compilation; the message shows the allowlist to use instead and the new name.
+* `'auto'` is renamed to `'reflect-unsafe'` (the `CorsMode` enum is new in 4.0, as `CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer` (so shared caches do not reuse the reflected origin for another site), so the risk is visible in the config. `setCorsHeader('auto')` throws `InvalidArgumentException`, and `api: cors: mode: auto` fails the container compilation; the message shows the allowlist to use instead and the new name.
 * `ApiPresenter` sends no `Access-Control-Allow-Origin` until you configure it (default `'off'`, before `'*'`), the same as with the DI extension.
 * `setCorsHeader()` accepts only `'off'`, `'*'`, `'reflect-unsafe'` (or a `CorsMode` case) or one origin like `'https://app.example.com'`. Other values (`'OFF'`, a trailing slash, a list) were sent as a header browsers reject; now they throw `InvalidArgumentException` with the valid values, the same check as `api: cors: mode`.
 * `setCorsAllowedOrigins()` errors name the method and the fix; do not match the old wording (`CORS allowlist must contain at least one origin`, `Invalid CORS origin ...`).
@@ -51,7 +52,7 @@ If the origins are not known in advance (for example customer domains in a datab
 
 ## BasicAuthentication reads the Authorization header
 
-`BasicAuthentication` takes the user and password from the `Authorization: Basic` header, which `nette/http` fills from `PHP_AUTH_USER` and `PHP_AUTH_PW`. In 3.x it read the request URL, which `nette/http` 3.2 and newer leaves empty, so it rejected every request there. If you wrote your own class for that (like `BasicCredentialsAuthorization` in the auth example), you can use `BasicAuthentication` again. Credentials written into the URL (`https://user:pass@host/`) are no longer used.
+`BasicAuthentication` takes the user and password from the `Authorization: Basic` header, which `nette/http` fills from `PHP_AUTH_USER` and `PHP_AUTH_PW`. In 3.x it read the request URL, which `nette/http` 3.2 and newer leaves empty, so it rejected every request there. If you wrote your own class for that (like the `BasicCredentialsAuthorization` the auth example had until 4.0), you can use `BasicAuthentication` again. Credentials written into the URL (`https://user:pass@host/`) are no longer used.
 
 ## JSON schemas are checked when defined
 
@@ -78,7 +79,7 @@ new BearerTokenAuthorization(new StaticTokenRepository(['token' => '*']), $ipDet
 
 * Every file declares `strict_types=1`.
 * Properties are natively typed; many are constructor-promoted and `readonly`. If you extend library classes, do not reassign these properties and match the native parameter and return types in overridden methods.
-* `ApiPresenter::DEFAULT_MASKED_LOG_HEADERS` and `ApiPresenter::MASKED_LOG_HEADER_VALUE` are typed constants. A subclass that overrides them must keep the type.
+* `ApiPresenter::DEFAULT_MASKED_LOG_HEADERS` and `ApiPresenter::MASKED_LOG_HEADER_VALUE` are typed constants.
 
 ## OpenAPI builders
 
@@ -106,7 +107,7 @@ $param->addExample('default', 'abc');
 
 ## Final classes
 
-These classes are now `final`: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, `Output\Configurator\DebuggerConfigurator`, `EnvConfigurator` and `QueryConfigurator`. Implement the interface (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimitInterface`, `ConfiguratorInterface`, ...) instead of extending them. Extension points stay open: handlers (except `Handlers\DefaultHandler`, see [Error handlers](#error-handlers)), params, outputs, responses, authorizations, OpenAPI builders, `ApiDecider`, `ApiLink`, console components and `DefaultApiConsoleFormFactory`.
+These classes are now `final`: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, `Output\Configurator\DebuggerConfigurator`, `EnvConfigurator` and `QueryConfigurator`. Implement the interface (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimiterInterface`, `ConfiguratorInterface`, ...) instead of extending them. Extension points stay open: handlers (except `Handlers\DefaultHandler`, see [Error handlers](#error-handlers)), params, outputs, responses, authorizations, OpenAPI builders, `ApiDecider`, `ApiLink`, console components and `DefaultApiConsoleFormFactory`.
 
 Overriding methods are marked with `#[\Override]`.
 

@@ -28,7 +28,7 @@ features:
     link: /sk/guide/params
   - icon: '<svg class="na-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false"><path class="na-soft" d="M21 3l17 6v12c0 10.8-7 18.8-17 23C11 40 4 31.8 4 21V9z"/><circle class="na-ink-f" cx="21" cy="18.5" r="4.5"/><rect class="na-ink-f" x="19" y="20" width="4" height="10" rx="2"/><circle class="na-accf na-badge" cx="36" cy="36" r="10"/><path class="na-mark" d="M30.5 39a5.5 5.5 0 0 1 11 0M36 39l3-3.6"/><circle class="na-mark-f" cx="36" cy="39" r="1.7"/></svg>'
     title: Autorizácia a limity
-    details: Bearer tokeny, API kľúče v hlavičke, query alebo cookie, obmedzenie IP a vlastné obmedzenie požiadaviek pre každý endpoint.
+    details: Bearer tokeny, API kľúče v hlavičke, query alebo cookie, obmedzenie IP a vstavané obmedzenia požiadaviek pre každý endpoint (pevné okno, kĺzavé okno, token bucket; 4.0).
     link: /sk/guide/authorization
   - icon: '<svg class="na-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false"><rect class="na-soft" x="3" y="3" width="27" height="35" rx="6"/><path class="na-ink" d="M12.5 11c-2.8 0-2.8 1.8-2.8 4s-1 3.2-2.2 3.2c1.2 0 2.2 1 2.2 3.2s0 4 2.8 4M20.5 11c2.8 0 2.8 1.8 2.8 4s1 3.2 2.2 3.2c-1.2 0-2.2 1-2.2 3.2s0 4-2.8 4"/><rect class="na-accf na-badge" x="17" y="22" width="28" height="23" rx="6"/><path class="na-mark" d="M23 29.5l4.5 4-4.5 4M30.5 38.5h7.5"/></svg>'
     title: OpenAPI a konzola
@@ -55,8 +55,8 @@ a niekoľko riadkov konfigurácie ho zaregistruje ako `GET /api/v1/hello`:
 <LinkCards :items="[
   { title: 'Začíname', text: 'Inštalácia knižnice, routa a prvý endpoint.', link: '/sk/guide/getting-started' },
   { title: 'Architektúra', text: 'Čo sa deje s požiadavkou, krok za krokom.', link: '/sk/guide/architecture' },
-  { title: 'Príklady', text: 'Trinásť spustiteľných projektov, testovaných pri každom pushi.', link: '/sk/examples/' },
-  { title: 'Referencia', text: 'Všetky triedy a rozhrania verzie 3.x.', link: '/sk/api/reference' },
+  { title: 'Príklady', text: 'Šestnásť spustiteľných projektov, testovaných pri každom pushi.', link: '/sk/examples/' },
+  { title: 'Referencia', text: 'Všetky triedy a rozhrania.', link: '/sk/api/reference' },
 ]" />
 
 ## Časté otázky
@@ -69,9 +69,9 @@ Knižnica, ktorá do Nette aplikácie pridá REST API vrstvu: endpointy, validov
 
 Cez jednu routu na jej `ApiPresenter` a služby zaregistrované v neon konfigurácii, takže handlery dostanú závislosti z Nette DI ako každá iná služba. Pozrite si [Začíname](/sk/guide/getting-started).
 
-### Aké verzie PHP a Nette potrebuje Nette API 3.x?
+### Aké verzie PHP a Nette potrebuje Nette API?
 
-PHP 8.4 alebo novšie, `nette/application` ^3.2, `nette/http` ^3.3 a Latte 3 (Nette API 3.x: PHP 8.3). Celý zoznam je v časti [Začíname](/sk/guide/getting-started#poziadavky).
+Nette API 4.0 (vetva `master`) potrebuje PHP 8.4 alebo novšie, `nette/application` ^3.2, `nette/http` ^3.3 a Latte 3. Vydaná rada 3.x potrebuje PHP 8.3. Celý zoznam je v časti [Začíname](/sk/guide/getting-started#poziadavky).
 
 ### Musím pre endpointy písať presentery?
 
@@ -99,4 +99,4 @@ Handlery zaregistrované názvom triedy sa vytvoria z DI kontajnera až pri vola
 
 ### Ako prejdem na 4.0?
 
-Verzia 4.0 zatiaľ neexistuje; 3.x je aktuálna rada. Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) s plánovanými nekompatibilnými zmenami, napríklad odstránením nebezpečného režimu CORS `'auto'` a vyššou minimálnou verziou PHP. Dátum vydania zatiaľ nie je. [Návod na upgrade](/sk/upgrade) pokrýva staršie hlavné verzie.
+Verzia 4.0 zatiaľ nevyšla; 3.x je aktuálna rada. Nekompatibilné zmeny, ktoré sú už vo vetve `master` (premenovaný nebezpečný režim CORS `'auto'`, PHP 8.4, žiadne podvrhnuté IP klientov), sú v [návode na upgrade](/sk/upgrade-4.0). Na GitHube je otvorený [milník 4.0.0](https://github.com/tomaj/nette-api/milestone/9) pre ďalšie; dátum vydania zatiaľ nie je.

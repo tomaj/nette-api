@@ -32,7 +32,7 @@ services:
 			- setCorsHeader('https://app.example.com')
 ```
 
-V PHP môžete namiesto preddefinovaných reťazcov odovzdať enum `Presenters\CorsMode`: `CorsMode::Any` (`'*'`), `CorsMode::Auto` (`'auto'`; vo 4.0 `CorsMode::ReflectUnsafe`, `'reflect-unsafe'`) a `CorsMode::Off` (`'off'`).
+V PHP môžete namiesto preddefinovaných reťazcov odovzdať enum `Presenters\CorsMode`: `CorsMode::Any` (`'*'`), `CorsMode::ReflectUnsafe` (`'reflect-unsafe'`, `'auto'` z 3.x) a `CorsMode::Off` (`'off'`).
 
 Vo 4.0 `setCorsHeader()` prijme iba tieto režimy alebo jeden origin v tvare `scheme://host[:port]`. Čokoľvek iné (`'OFF'`, `'null'`, `'https://app.example.com/'`, zoznam) vyhodí `InvalidArgumentException` namiesto toho, aby sa poslalo ako hlavička, ktorú žiadny prehliadač neprijme.
 

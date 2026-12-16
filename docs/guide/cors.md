@@ -32,7 +32,7 @@ services:
 			- setCorsHeader('https://app.example.com')
 ```
 
-In PHP you can pass the `Presenters\CorsMode` enum instead of the predefined strings: `CorsMode::Any` (`'*'`), `CorsMode::Auto` (`'auto'`; in 4.0 `CorsMode::ReflectUnsafe`, `'reflect-unsafe'`) and `CorsMode::Off` (`'off'`).
+In PHP you can pass the `Presenters\CorsMode` enum instead of the predefined strings: `CorsMode::Any` (`'*'`), `CorsMode::ReflectUnsafe` (`'reflect-unsafe'`, the `'auto'` of 3.x) and `CorsMode::Off` (`'off'`).
 
 In 4.0 `setCorsHeader()` accepts only these modes or one origin in the form `scheme://host[:port]`. Anything else (`'OFF'`, `'null'`, `'https://app.example.com/'`, a list) throws `InvalidArgumentException` instead of being sent as a header no browser accepts.
 

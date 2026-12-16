@@ -55,7 +55,7 @@ In the presenter, by default; `common.neon` only adds `X-Session` and `session_i
 
 ### Why is the 400 not in api.log?
 
-Wrong input returns before the logger in 3.x. See [Logging](/guide/logging#what-is-logged).
+Wrong input returns before the logger. See [Logging](/guide/logging#what-is-logged).
 
 ### Where are the exceptions?
 

@@ -47,7 +47,7 @@ services:
 			- addFilter(apiLink, [@apiLink, link])
 ```
 
-Staršie `ApiLinkMacro` z 2.x v 3.x neexistuje.
+Staršie `ApiLinkMacro` z 2.x v 3.x ani novších neexistuje.
 
 ## Verzie
 
@@ -58,7 +58,7 @@ Verzia je súčasťou každého `EndpointIdentifier` aj URL, `/api/v1/users`, `/
 - addApi(Tomaj\NetteApi\EndpointIdentifier('GET', 2, 'users'), App\Api\V2\UserListHandler, ...)
 ```
 
-Verzia môže byť číslo alebo reťazec ako `'1.1'`, bez `/`. Starý handler označte cez `deprecated()`, aby to ukázalo OpenAPI.
+Verzia môže byť číslo alebo reťazec ako `'1.1'`, bez `/`. Starý handler označte cez `deprecated()`, aby to ukázali OpenAPI, konzola a `ApiListingControl`.
 
 ## Časté otázky
 

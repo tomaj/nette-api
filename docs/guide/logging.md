@@ -1,6 +1,6 @@
 ---
 title: Logging
-description: Log Nette API requests with ApiLoggerInterface - what log() receives, which responses are logged in 3.x, and how secret headers and query parameters are masked.
+description: Log Nette API requests with ApiLoggerInterface - what log() receives, which responses are logged, and how secret headers and query parameters are masked.
 ---
 
 # Logging
@@ -413,7 +413,7 @@ Without the extension, `setLogMasking(App\Api\LengthMasker())` in `setup:`.
 
 ## What is logged
 
-| Response | Logged in 3.x |
+| Response | Logged |
 | --- | --- |
 | handler result, any code | yes |
 | `500` from an exception or a failed output check | yes |
@@ -424,7 +424,7 @@ Without the extension, `setLogMasking(App\Api\LengthMasker())` in `setup:`.
 
 ### Why are my 401 responses missing from the log?
 
-They return early in 3.x, see the table. Log them in your own [error handler](/guide/errors) if you need them.
+They return early, see the table. Log them in your own [error handler](/guide/errors) if you need them.
 
 ### Do I need an IP detector for logging?
 

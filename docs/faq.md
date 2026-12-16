@@ -27,7 +27,7 @@ Set the allowed origin and enable preflight. See [CORS](/guide/cors).
 
 ## Why are 401 and 429 responses not in my log?
 
-The presenter returns before the logger in 3.x. See [Logging](/guide/logging#what-is-logged).
+The presenter returns before the logger. See [Logging](/guide/logging#what-is-logged).
 
 ## Should I use Problem Details?
 
@@ -55,4 +55,4 @@ Follow the [upgrade guide](/upgrade) and the [changelog](/changelog).
 
 ## Is there a complete project I can run?
 
-Yes, 13 of them, tested in CI: see [Examples](/examples/).
+Yes, 16 of them, tested in CI: see [Examples](/examples/).

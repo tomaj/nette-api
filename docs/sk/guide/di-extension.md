@@ -35,7 +35,7 @@ Každú chybu nájde Nette pri kompilácii kontajnera, nie až keď klient zavol
 | `api.ipDetector` | `IpDetector` | `api.ipDetector` |
 | `api.logger` | iba keď ho nastavíte | `api.logger` |
 
-S prázdnou sekciou `api:` dostanete žiadne endpointy, žiadne CORS hlavičky, formát chýb z 3.x a detaily chýb okrem `APP_ENV=production`. To je nastavenie `services:` zo Začíname, len Začíname používa `DebuggerConfigurator` (dostanete ho cez `outputConfigurator: debugger`) a presenter tam posiela `Access-Control-Allow-Origin: *` (dostanete ho cez `cors: {mode: '*'}`).
+S prázdnou sekciou `api:` dostanete žiadne endpointy, žiadne CORS hlavičky, formát chýb z 3.x a detaily chýb okrem `APP_ENV=production`. To je nastavenie `services:` zo Začíname, len Začíname používa `DebuggerConfigurator` (dostanete ho cez `outputConfigurator: debugger`) a presenter tam tiež neposiela žiadne CORS hlavičky; `cors: {mode: '*'}` posiela `Access-Control-Allow-Origin: *`.
 
 ::: info Vaše služby majú prednosť
 Ak už sekcia `services:` má `ApiDecider`, `ApiPresenter`, error handler, output configurator alebo IP detector, rozšírenie použije ten váš a pridá doň svoje nastavenie. Na rozšírenie tak môžete prejsť po jednom endpointe, pozrite [Prechod zo services](#prechod-zo-services).
@@ -247,7 +247,7 @@ api:
 			Access-Control-Max-Age: '600'
 ```
 
-Bez `mode` rozšírenie neposiela žiadne CORS hlavičky, na rozdiel od samotného `ApiPresenter`, ktorý posiela `*`. Prehliadačová aplikácia na inom origine potrebuje `allowedOrigins` alebo `mode`. Ak si v `services:` zaregistrujete vlastný `ApiPresenter` so `setCorsHeader()`, rozšírenie túto hodnotu nechá. Čo ktorý režim posiela, vysvetľuje stránka [CORS](/sk/guide/cors).
+Bez `mode` rozšírenie neposiela žiadne CORS hlavičky, rovnako ako samotný `ApiPresenter`. Prehliadačová aplikácia na inom origine potrebuje `allowedOrigins` alebo `mode`. Ak si v `services:` zaregistrujete vlastný `ApiPresenter` so `setCorsHeader()`, rozšírenie túto hodnotu nechá. Čo ktorý režim posiela, vysvetľuje stránka [CORS](/sk/guide/cors).
 
 ## Logovanie
 
@@ -386,8 +386,8 @@ api:
 
 Oba endpointy skončia vo vašom `apiDecider`. Keď presuniete všetky, riadky v `services:` zmažte.
 
-::: warning Po pridaní rozšírenia sa zmení CORS
-Váš `apiPresenter` posielal `Access-Control-Allow-Origin: *`, lebo to je jeho predvolené nastavenie. S rozšírením a bez `api: cors` neposiela žiadne CORS hlavičky. Ak API volajú prehliadače z iných originov, pridajte `cors: allowedOrigins: [...]` alebo `cors: mode: '*'`, ak chcete ponechať pôvodné správanie. `setCorsHeader()` v `setup:` vášho presentera ostane.
+::: warning Prehliadače z iných originov potrebujú api: cors
+Váš `apiPresenter` predvolene neposiela žiadne CORS hlavičky a s rozšírením bez `api: cors` to tak ostane. Ak API volajú prehliadače z iných originov, pridajte `cors: allowedOrigins: [...]` alebo `cors: mode: '*'`, ak chcete povoliť každý origin. `setCorsHeader()` v `setup:` vášho presentera ostane.
 :::
 
 Nastaviť voľbu a mať rovnakú službu aj v `services:` je konflikt, lebo rozšírenie by nevedelo, ktorú myslíte:
