@@ -6,13 +6,18 @@ const INK = '#1f2937'
 const MUTED = '#6b7280'
 const FONT = 5 // Excalifont
 const LINE_HEIGHT = 1.25
+const UNITS_PER_EM = 1000 // of Excalifont
 
+// Chrome rounds text widths differently on Linux and macOS (by up to 0.0025 px at these sizes),
+// so the same drawing gave other bytes on each. At 1000 px one font unit is one pixel and the
+// width is a whole number everywhere; the size is applied to that.
 let ctx
 function measure(text, size) {
   if (!ctx) ctx = document.createElement('canvas').getContext('2d')
-  ctx.font = `${size}px Excalifont`
+  ctx.font = `${UNITS_PER_EM}px Excalifont`
   const lines = text.split('\n')
-  return { width: Math.max(...lines.map((l) => ctx.measureText(l).width)), height: lines.length * size * LINE_HEIGHT }
+  const units = Math.max(...lines.map((l) => Math.round(ctx.measureText(l).width)))
+  return { width: (units * size) / UNITS_PER_EM, height: lines.length * size * LINE_HEIGHT }
 }
 
 export async function render(name, source) {
