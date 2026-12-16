@@ -11,19 +11,23 @@ namespace Tomaj\NetteApi\OpenApi;
  */
 final class LineDiff
 {
-    /** above this many cells of the table of common lines the changed middle is shown as removed and added whole, to cap memory */
-    private const int MAX_CELLS = 1_000_000;
+    private const int CONTEXT = 3;
+
+    /** with more changed lines than this the changed middle is shown as removed and added whole, to cap time and memory */
+    private const int MAX_EDITS = 1000;
 
     /**
-     * @return string empty when the texts are equal
+     * @return string empty when the texts have the same lines, a missing final newline is not a change
      */
-    public static function unified(string $from, string $to, string $fromName, string $toName, int $context = 3): string
+    public static function unified(string $from, string $to, string $fromName, string $toName): string
     {
-        if ($from === $to) {
+        $fromLines = self::lines($from);
+        $toLines = self::lines($to);
+        if ($fromLines === $toLines) {
             return '';
         }
 
-        $operations = self::operations(self::lines($from), self::lines($to));
+        $operations = self::operations($fromLines, $toLines);
 
         $out = ['--- ' . $fromName, '+++ ' . $toName];
         $count = count($operations);
@@ -33,16 +37,16 @@ final class LineDiff
                 $start++;
                 continue;
             }
-            $begin = max(0, $start - $context);
+            $begin = max(0, $start - self::CONTEXT);
             $end = $start;
             for ($i = $start; $i < $count; $i++) {
                 if ($operations[$i][0] !== ' ') {
                     $end = $i;
-                } elseif ($i - $end > 2 * $context) {
+                } elseif ($i - $end > 2 * self::CONTEXT) {
                     break;
                 }
             }
-            $end += $context;
+            $end += self::CONTEXT;
             $out = [...$out, ...self::hunk($operations, $begin, $end)];
             $start = $end + 1;
         }
@@ -111,6 +115,8 @@ final class LineDiff
     }
 
     /**
+     * Myers' O(ND) shortest edit script, N the lines and D the changed lines.
+     *
      * @param list<string> $from
      * @param list<string> $to
      * @return list<array{string, string}>
@@ -119,45 +125,62 @@ final class LineDiff
     {
         $rows = count($from);
         $columns = count($to);
-        if (($rows + 1) * ($columns + 1) > self::MAX_CELLS) {
-            return [
-                ...array_map(static fn (string $line): array => ['-', $line], $from),
-                ...array_map(static fn (string $line): array => ['+', $line], $to),
-            ];
-        }
-
-        // $table[$i][$j] is the length of the longest common run of $from[$i..] and $to[$j..]
-        $table = array_fill(0, $rows + 1, array_fill(0, $columns + 1, 0));
-        for ($i = $rows - 1; $i >= 0; $i--) {
-            for ($j = $columns - 1; $j >= 0; $j--) {
-                $run = $table[$i + 1][$j + 1];
-                $table[$i][$j] = $from[$i] === $to[$j]
-                    ? ++$run
-                    : max($table[$i + 1][$j], $table[$i][$j + 1]);
+        $furthest = [1 => 0];
+        $trace = [];
+        for ($edits = 0; $edits <= min($rows + $columns, self::MAX_EDITS); $edits++) {
+            $trace[] = $furthest;
+            for ($k = -$edits; $k <= $edits; $k += 2) {
+                $x = $k === -$edits || ($k !== $edits && $furthest[$k - 1] < $furthest[$k + 1])
+                    ? $furthest[$k + 1]
+                    : $furthest[$k - 1] + 1;
+                $y = $x - $k;
+                while ($x < $rows && $y < $columns && $from[$x] === $to[$y]) {
+                    $x++;
+                    $y++;
+                }
+                $furthest[$k] = $x;
+                if ($x >= $rows && $y >= $columns) {
+                    return self::script($trace, $from, $to, $edits);
+                }
             }
         }
 
+        return [
+            ...array_map(static fn (string $line): array => ['-', $line], $from),
+            ...array_map(static fn (string $line): array => ['+', $line], $to),
+        ];
+    }
+
+    /**
+     * @param list<array<int, int>> $trace the furthest x of every diagonal before each number of edits
+     * @param list<string> $from
+     * @param list<string> $to
+     * @return list<array{string, string}>
+     */
+    private static function script(array $trace, array $from, array $to, int $edits): array
+    {
         $operations = [];
-        $i = 0;
-        $j = 0;
-        while ($i < $rows && $j < $columns) {
-            if ($from[$i] === $to[$j]) {
-                $operations[] = [' ', $from[$i]];
-                $i++;
-                $j++;
-            } elseif ($table[$i + 1][$j] >= $table[$i][$j + 1]) {
-                $operations[] = ['-', $from[$i++]];
+        $x = count($from);
+        $y = count($to);
+        for ($d = $edits; $d >= 0; $d--) {
+            $k = $x - $y;
+            if ($d === 0) {
+                $previousX = 0;
+                $previousY = 0;
             } else {
-                $operations[] = ['+', $to[$j++]];
+                $previousK = $k === -$d || ($k !== $d && $trace[$d][$k - 1] < $trace[$d][$k + 1]) ? $k + 1 : $k - 1;
+                $previousX = $trace[$d][$previousK];
+                $previousY = $previousX - $previousK;
+            }
+            while ($x > $previousX && $y > $previousY) {
+                $operations[] = [' ', $from[--$x]];
+                $y--;
+            }
+            if ($d > 0) {
+                $operations[] = $x === $previousX ? ['+', $to[--$y]] : ['-', $from[--$x]];
             }
         }
-        for (; $i < $rows; $i++) {
-            $operations[] = ['-', $from[$i]];
-        }
-        for (; $j < $columns; $j++) {
-            $operations[] = ['+', $to[$j]];
-        }
 
-        return $operations;
+        return array_reverse($operations);
     }
 }

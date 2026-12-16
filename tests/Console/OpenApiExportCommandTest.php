@@ -128,6 +128,14 @@ final class OpenApiExportCommandTest extends TestCase
         $this->assertSame((string) file_get_contents(__DIR__ . '/../OpenApi/snapshots/v1-yaml.yaml'), file_get_contents($file));
     }
 
+    public function testCheckAcceptsASnapshotWithoutTheFinalNewline(): void
+    {
+        $file = $this->dir . '/openapi.json';
+        FileSystem::write($file, rtrim((string) file_get_contents(__DIR__ . '/../OpenApi/snapshots/v1-json.json'), "\n"));
+
+        $this->assertSame(Command::SUCCESS, new CommandTester(self::command())->execute(['--api-version' => '1', '--check' => $file]));
+    }
+
     public function testCheckAcceptsWindowsLineEndsInTheSnapshot(): void
     {
         $file = $this->dir . '/openapi.json';

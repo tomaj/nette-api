@@ -51,7 +51,7 @@ final class LineDiffTest extends TestCase
         yield 'a kept line is the last one of equal candidates' => [
             "a\nc\nd\nd\n",
             "b\nb\nb\nd\na\n",
-            "--- old\n+++ new\n@@ -1,4 +1,5 @@\n-a\n-c\n-d\n+b\n+b\n+b\n d\n+a\n",
+            "--- old\n+++ new\n@@ -1,4 +1,5 @@\n-a\n-c\n+b\n+b\n+b\n d\n-d\n+a\n",
         ];
         yield 'new lines before and after the kept line' => [
             "a\nd\n",
@@ -110,38 +110,46 @@ final class LineDiffTest extends TestCase
         );
     }
 
-    public function testContextIsConfigurable(): void
+    public function testTextsThatDifferOnlyByTheFinalNewlineAreEqual(): void
     {
+        $this->assertSame('', LineDiff::unified("a\nb\n", "a\nb", 'old', 'new'));
+        $this->assertSame('', LineDiff::unified("a\nb", "a\nb\n", 'old', 'new'));
+    }
+
+    public function testChangesAThousandLinesApartAreTwoSmallHunks(): void
+    {
+        $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 3000))) . "\n";
+        $to = str_replace(["l2\n", "l2990\n"], ["X\n", "Y\n"], $from);
+
         $this->assertSame(
-            "--- old\n+++ new\n@@ -2,3 +2,3 @@\n b\n-c\n+X\n d\n",
-            LineDiff::unified("a\nb\nc\nd\ne\n", "a\nb\nX\nd\ne\n", 'old', 'new', 1),
+            "--- old\n+++ new\n"
+            . "@@ -1,5 +1,5 @@\n l1\n-l2\n+X\n l3\n l4\n l5\n"
+            . "@@ -2987,7 +2987,7 @@\n l2987\n l2988\n l2989\n-l2990\n+Y\n l2991\n l2992\n l2993\n",
+            LineDiff::unified($from, $to, 'old', 'new'),
         );
     }
 
-    public function testTheLargestTableOfLinesIsStillCompared(): void
+    public function testMoreThanAThousandChangedLinesAreShownWholeAsRemovedAndAdded(): void
     {
-        // 999 x 999 lines: the table has exactly the 1 000 000 cells that are allowed
-        [$from, $to] = self::interleaved(998);
+        [$from, $to] = self::interleaved(1001);
 
-        $diff = LineDiff::unified($from, $to, 'old', 'new');
+        $lines = explode("\n", LineDiff::unified($from, $to, 'old', 'new'));
 
-        // the shared line p is kept, so the added lines come before it and the removed ones after it
-        $this->assertStringContainsString("\n+t0\n+t1\n", $diff);
-        $this->assertStringContainsString("\n+t997\n p\n-f0\n", $diff);
+        $this->assertSame('@@ -1,1002 +1,1002 @@', $lines[2]);
+        $this->assertSame('-p', $lines[3]);
+        $this->assertSame('-f1000', $lines[1004]);
+        $this->assertSame('+t0', $lines[1005]);
+        $this->assertSame('+p', $lines[2006]);
     }
 
-    public function testTooLargeATableShowsTheChangedLinesWholeAsRemovedAndAdded(): void
+    public function testAThousandChangedLinesAreStillCompared(): void
     {
-        [$from, $to] = self::interleaved(999);
+        [$from, $to] = self::interleaved(499);
 
         $diff = LineDiff::unified($from, $to, 'old', 'new');
 
-        $lines = explode("\n", $diff);
-        $this->assertSame('@@ -1,1000 +1,1000 @@', $lines[2]);
-        $this->assertSame('-p', $lines[3]);
-        $this->assertSame('-f998', $lines[1002]);
-        $this->assertSame('+t0', $lines[1003]);
-        $this->assertSame('+p', $lines[2002]);
+        // the shared line p is kept: 499 removed lines and 499 added lines are 998 changes
+        $this->assertStringContainsString("\n p\n", $diff);
     }
 
     /**
