@@ -7,6 +7,9 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
 Planned for 4.0, developed on `master`. 3.x gets changes only when they are needed, on the `3.x` branch.
 
 ### Added
+* Custom error message for token authorization
+* OpenApiHandler now sets the `Content-Type` header to `application/yaml` for YAML responses.
+* TextApiResponse now accepts a third parameter for the content type.
 * Log masking API (#187): `add`/`remove`/`get` methods for masked headers, header patterns and query parameters on `ApiPresenter`; `setLogMasking()` with `LogMaskMode::Full`, `Partial`, `Hash` (optional HMAC key) or `Omit`, or your own `LogValueMaskerInterface`; DI extension `logging: maskHeaders` / `maskQueryParams` as `true`, `false`, a list or `{names, add, remove, patterns}`, plus `masking` and `hashKey`. Wrong entries fail with what is wrong and how to fix it (a did-you-mean for typos), and a `logging:` key together with an `ApiPresenter` `setup:` call that changes the same list fails when the container is compiled, because the extension would replace the setup.
 * `ApiPresenter::setCorsOriginValidator()` and `Misc\CorsOriginValidatorInterface` for origins not known in advance (for example customer domains in a database): a callable or the interface decides per request, the allowed origin is reflected with `Vary: Origin` and optional credentials. Only a valid `scheme://host[:port]` origin reaches the validator. Also `api: cors: originValidator` in the DI extension. Misconfigurations (not callable, wrong signature, a non-bool result, combined with `setCorsAllowedOrigins()` / `mode` / `allowedOrigins`) throw a message with the fix (#186).
 * Rector config with a CI dry-run job, PHP_CodeSniffer config (PSR-12), Infection mutation testing in CI, lowest-dependency test job.
