@@ -1,4 +1,6 @@
 """Check that every in-site link with a #fragment points at an existing id."""
+from __future__ import annotations
+
 import re
 import sys
 from html import unescape
