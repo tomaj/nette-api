@@ -117,4 +117,16 @@ final class OpenApiUiHandlerTest extends TestCase
         $this->assertSame(['openapi'], $redoc->tags());
         $this->assertSame([], $scalar->params());
     }
+
+    public function testTheFractalManagerOfBaseHandlerIsInitialized(): void
+    {
+        $handler = new class('/api/v1/openapi') extends ScalarHandler {
+            public function manager(): \League\Fractal\Manager
+            {
+                return $this->getFractal();
+            }
+        };
+
+        $this->assertInstanceOf(\League\Fractal\Manager::class, $handler->manager());
+    }
 }

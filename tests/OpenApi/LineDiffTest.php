@@ -119,14 +119,29 @@ final class LineDiffTest extends TestCase
     public function testChangesAThousandLinesApartAreTwoSmallHunks(): void
     {
         $from = implode("\n", array_map(static fn (int $i): string => 'l' . $i, range(1, 3000))) . "\n";
-        $to = str_replace(["l2\n", "l2990\n"], ["X\n", "Y\n"], $from);
+        $to = str_replace(["l1\n", "l2990\n"], ["X\n", "Y\n"], $from);
 
         $this->assertSame(
             "--- old\n+++ new\n"
-            . "@@ -1,5 +1,5 @@\n l1\n-l2\n+X\n l3\n l4\n l5\n"
+            . "@@ -1,4 +1,4 @@\n-l1\n+X\n l2\n l3\n l4\n"
             . "@@ -2987,7 +2987,7 @@\n l2987\n l2988\n l2989\n-l2990\n+Y\n l2991\n l2992\n l2993\n",
             LineDiff::unified($from, $to, 'old', 'new'),
         );
+    }
+
+    public function testALineRemovedAtTheEndOfTextsThatEndAlikeIsFound(): void
+    {
+        $this->assertSame("--- old\n+++ new\n@@ -1,3 +1,2 @@\n a\n b\n-b\n", LineDiff::unified("a\nb\nb\n", "a\nb\n", 'old', 'new'));
+    }
+
+    public function testSharedLastLinesStayContextEvenWhenTooManyLinesChanged(): void
+    {
+        [$from, $to] = self::interleaved(501);
+
+        $diff = LineDiff::unified($from . "s1\ns2\ns3\ns4\n", $to . "s1\ns2\ns3\ns4\n", 'old', 'new');
+
+        $this->assertStringEndsWith("+p\n s1\n s2\n s3\n", $diff);
+        $this->assertStringNotContainsString('-s1', $diff);
     }
 
     public function testMoreThanAThousandChangedLinesAreShownWholeAsRemovedAndAdded(): void

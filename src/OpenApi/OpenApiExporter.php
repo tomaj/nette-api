@@ -87,10 +87,10 @@ final readonly class OpenApiExporter
 
     private function resolveVersion(?string $version): string
     {
-        $versions = array_values(array_unique(array_map(
+        $versions = array_unique(array_map(
             static fn (Api $api): string => $api->getEndpoint()->getVersion(),
             $this->apiDecider->getApis(),
-        )));
+        ));
         sort($versions, SORT_NATURAL);
 
         if ($version !== null) {

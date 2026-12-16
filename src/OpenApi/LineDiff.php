@@ -48,7 +48,7 @@ final class LineDiff
             }
             $end += self::CONTEXT;
             $out = [...$out, ...self::hunk($operations, $begin, $end)];
-            $start = $end + 1;
+            $start = $end;
         }
 
         return implode("\n", $out) . "\n";

@@ -33,6 +33,21 @@ final class OpenApiExporterTest extends TestCase
         $this->assertSame((string) file_get_contents(self::SNAPSHOTS . 'v1-json.json'), $exporter->render('json'));
     }
 
+    public function testJsonKeepsUnicodeAndSlashesReadable(): void
+    {
+        $builder = new class extends SpecBuilder {
+            #[\Override]
+            public function build(array $apis, ?string $version, string $baseUrl, ApiLink $apiLink, array $initData = [], array $allowedEndpoints = []): array
+            {
+                return ['title' => 'Knižnica /v1'];
+            }
+        };
+
+        $json = new OpenApiExporter(self::decider(), ApiFixtures::apiLink(), $builder, version: '1')->render('json');
+
+        $this->assertSame("{\n    \"title\": \"Knižnica /v1\"\n}\n", $json);
+    }
+
     public function testYamlIsTheSpecOfTheHandler(): void
     {
         $exporter = new OpenApiExporter(self::decider(), ApiFixtures::apiLink(), baseUrl: ApiFixtures::HOST_URL, version: '1');
