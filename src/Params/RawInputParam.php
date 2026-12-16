@@ -10,7 +10,7 @@ use Nette\Forms\Controls\BaseControl;
 
 class RawInputParam extends InputParam
 {
-    protected $type = self::TYPE_POST_RAW;
+    protected string $type = self::TYPE_POST_RAW;
 
     #[\Override]
     public function setMulti(): InputParam

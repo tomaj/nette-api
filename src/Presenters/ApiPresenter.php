@@ -110,10 +110,8 @@ final class ApiPresenter implements IPresenter
      *             (the 'auto' mode of 3.x), use setCorsAllowedOrigins() instead
      *   '*'     - Access-Control-Allow-Origin: *, for public APIs called without cookies
      *   other   - one origin sent as Access-Control-Allow-Origin, for example 'https://app.example.com'
-     *
-     * @var string
      */
-    protected $corsHeader = 'off';
+    protected string $corsHeader = 'off';
 
     /** setCorsAllowedOrigins() or setCorsOriginValidator() */
     private ?CorsOriginPolicy $corsAllowlist = null;

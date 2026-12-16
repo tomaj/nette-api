@@ -27,7 +27,7 @@ abstract class AbstractOutput implements OutputInterface
      * @param string $name Example name
      * @param mixed $example Example
      */
-    public function addExample(string $name, $example): self
+    public function addExample(string $name, mixed $example): self
     {
         $this->examples[$name] = $example;
         return $this;
@@ -35,9 +35,8 @@ abstract class AbstractOutput implements OutputInterface
 
     /**
      * Returns first example
-     * @return mixed
      */
-    public function getExample()
+    public function getExample(): mixed
     {
         if (empty($this->examples)) {
             return null;

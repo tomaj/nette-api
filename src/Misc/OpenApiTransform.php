@@ -8,9 +8,8 @@ final class OpenApiTransform
 {
     /**
      * @param array<mixed> $schema
-     * @param string|int|null $parent
      */
-    public static function transformTypes(array &$schema, $parent = null): void
+    public static function transformTypes(array &$schema, string|int|null $parent = null): void
     {
         foreach ($schema as $key => &$value) {
             if ($key === 'type' && is_array($value) && $parent !== 'properties') {

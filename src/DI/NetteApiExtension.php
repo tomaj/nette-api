@@ -1310,7 +1310,9 @@ final class NetteApiExtension extends CompilerExtension
                 RedisScriptAlgorithmInterface::class,
             ));
         }
-        $this->rateLimitChecks[] = fn () => $this->checkRedisAlgorithm($algorithm, $where);
+        $this->rateLimitChecks[] = function () use ($algorithm, $where): void {
+            $this->checkRedisAlgorithm($algorithm, $where);
+        };
         return new Statement($algorithm);
     }
 

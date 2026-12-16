@@ -227,7 +227,7 @@ final class LogMasking
         if (isset($masked[$name])) {
             return true;
         }
-        return array_any($this->headerPatterns, fn(string $_, $pattern): bool => self::matches($name, $pattern));
+        return array_any($this->headerPatterns, fn(string $_, string|int $pattern): bool => self::matches($name, $pattern));
     }
 
     /**

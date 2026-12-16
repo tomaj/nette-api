@@ -83,13 +83,60 @@ new BearerTokenAuthorization(new StaticTokenRepository(['token' => '*']), $ipDet
 * `InputParam` has new public methods `setOpenApiSchema()`, `getOpenApiSchema()`, `setContentTypes()` and `getContentTypes()`. A subclass with a method of the same name must match their signatures.
 * An own `InputParam` subclass whose `$type` is `'PATH'`, `'HEADER'` or `'BODY'` is now treated as the new `PathInputParam`, `HeaderInputParam` or `BodyInputParam`: OpenAPI lists it `in: path`, `in: header` or in the request body, and the console sends it there. A `'PATH'` param also needs a `{name}` segment of the same name in the endpoint URL; without it the first request to the endpoint throws a `LogicException` that names the handler. Rename such a type, for example to `'CUSTOM_HEADER'`, to keep the 3.x behaviour.
 
-`ApiDecider::getApi()` and `ApiLink::link()` keep their signatures; endpoints with `{name}` segments are found by the new `ApiDecider::matchPath($method, $version, $package, $apiAction, $params)` from the values of the route, where `$params` are the segments after the action. `ApiPresenter` calls it when `getApi()` returns no static endpoint, and first when the URL has segments after the action. An own presenter that should serve URL templates calls `matchPath()` the same way; `getApi()` returns a template only for its literal URL, such as `{id}/detail`, which the presenter must not treat as a match of a request.
+`ApiDecider::getApi()` keeps its signature (`ApiLink::link()` takes `array $params`, see [Stricter types](#stricter-types)); endpoints with `{name}` segments are found by the new `ApiDecider::matchPath($method, $version, $package, $apiAction, $params)` from the values of the route, where `$params` are the segments after the action. `ApiPresenter` calls it when `getApi()` returns no static endpoint, and first when the URL has segments after the action. An own presenter that should serve URL templates calls `matchPath()` the same way; `getApi()` returns a template only for its literal URL, such as `{id}/detail`, which the presenter must not treat as a match of a request.
 
 ## Stricter types
 
 * Every file declares `strict_types=1`.
 * Properties are natively typed; many are constructor-promoted and `readonly`. If you extend library classes, do not reassign these properties and match the native parameter and return types in overridden methods.
 * `ApiPresenter::DEFAULT_MASKED_LOG_HEADERS` and `ApiPresenter::MASKED_LOG_HEADER_VALUE` are typed constants.
+
+### Every property, parameter and return in `src/` has a native type
+
+The last untyped declarations got a native type. What breaks, in the order you will meet it:
+
+* **A subclass that redeclares a typed property without the type** stops with a fatal error (`Type of ...::$type must be string (as in class ...)`). Add the type, for example `protected string $type = 'CUSTOM';`.
+* **An override of `AbstractOutput::getExample()` without `: mixed`** is a fatal error. Add the return type.
+* An override of the other methods below, or a subclass constructor, with untyped parameters keeps loading (a parameter type may widen), but should use the new types so static analysis stays quiet.
+* A value of another type now throws `TypeError`: assigning to the typed properties, `ApiLink::link()` with anything but an array, a `JsonApiResponse` with a payload that is not an array or `JsonSerializable`, an `XmlApiResponse` expiration that is not a `DateTimeInterface`, `false` or `null`.
+
+Properties of classes you can extend, with the 3.7.0 declaration and the 4.0 one:
+
+| Class | 3.7.0 | 4.0 |
+|-------|-------|-----|
+| `InputParam` | `protected $type;` | `protected string $type = '';` |
+| `InputParam` | `protected $key;` | `protected string $key;` (set by the constructor) |
+| `InputParam` | `protected $required = self::OPTIONAL;` | `protected bool $required = self::OPTIONAL;` |
+| `InputParam` | `protected $availableValues = null;` | `protected ?array $availableValues = null;` |
+| `InputParam` | `protected $multi = false;` | `protected bool $multi = false;` |
+| `InputParam` | `protected $description = '';` | `protected string $description = '';` |
+| `InputParam` | `protected $default;` | `protected mixed $default = null;` |
+| `InputParam` | `protected $examples = [];` | `protected array $examples = [];` |
+| `InputParam` | `protected $valueType;` | `protected ?string $valueType = null;` |
+| `PostInputParam`, `GetInputParam`, `PutInputParam`, `FileInputParam`, `CookieInputParam`, `RawInputParam`, `JsonInputParam` | `protected $type = self::TYPE_...;` | `protected string $type = self::TYPE_...;` |
+| `TokenAuthorization` | `protected $tokenRepository;` | `protected TokenRepositoryInterface $tokenRepository;` |
+| `TokenAuthorization` | `protected $errorMessage = null;` | `protected ?string $errorMessage = null;` |
+| `TokenAuthorization` | `protected $ipDetector;` | `protected IpDetectorInterface $ipDetector;` |
+| `BaseHandler` | `protected $linkGenerator;` | `protected ?LinkGenerator $linkGenerator = null;` |
+
+`InputParam::$type` has the default `''`. In 3.x a custom subclass that never set `$type` threw a `TypeError` at `getType()`; now `getType()` returns `''`, so the param is accepted silently, is left out of the OpenAPI output and the console sends it as a query value. Set `$type` to a `TYPE_*` constant or an own string, as the built-in params do.
+
+Methods and constructors of classes you can extend or call:
+
+| Declaration | 3.7.0 | 4.0 |
+|-------------|-------|-----|
+| `ApiLink::link()` | `link(EndpointInterface $endpoint, $params = [])` | `link(EndpointInterface $endpoint, array $params = [])` |
+| `InputParam::setDefault()` | `setDefault($default)` | `setDefault(mixed $default)` |
+| `InputParam::addExample()` | `addExample(string $name, $example)` | `addExample(string $name, mixed $example)` |
+| `AbstractOutput::addExample()` | `addExample(string $name, $example)` | `addExample(string $name, mixed $example)` |
+| `AbstractOutput::getExample()` | `getExample()` | `getExample(): mixed` |
+| `JsonApiResponse::__construct()` | `$payload`, `$expiration = null` untyped | `array\|JsonSerializable $payload`, `DateTimeInterface\|false\|null $expiration = null` |
+| `TextApiResponse::__construct()` | `$data` untyped | `mixed $data` |
+| `XmlApiResponse::__construct()` | `$expiration = null` untyped | `DateTimeInterface\|false\|null $expiration = null` |
+
+`InputValidator::validate()` and `transformType()` (`mixed $value`, `InputType|string|null $expectedType`), `OpenApiTransform::transformTypes()` (`string|int|null $parent`), the `ApiPresenter::$corsHeader` property (`string`) and the `ApiLinkNode` properties (`ArrayNode`) are typed too; those classes are `final` in 4.0, so only their callers are affected.
+
+There is no enum for HTTP methods (the DI extension already checks them). The file handles in the private lock code of `NetteCacheStorage` stay documented as `resource`, which PHP cannot declare natively.
 
 ## OpenAPI builders
 

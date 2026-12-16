@@ -9,7 +9,7 @@ use Nette\Forms\Controls\BaseControl;
 
 class FileInputParam extends InputParam
 {
-    protected $type = self::TYPE_FILE;
+    protected string $type = self::TYPE_FILE;
 
     #[\Override]
     protected function addFormInput(Form $form, string $key): BaseControl

@@ -14,7 +14,7 @@ use Tomaj\NetteApi\Validation\JsonSchemaValidator;
 
 class JsonInputParam extends InputParam
 {
-    protected $type = self::TYPE_POST_JSON;
+    protected string $type = self::TYPE_POST_JSON;
 
     private mixed $rawInput = null;
 

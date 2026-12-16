@@ -19,9 +19,8 @@ class JsonApiResponse implements ResponseInterface
 
     /**
      * @param array<mixed>|JsonSerializable $payload
-     * @param DateTimeInterface|null|false $expiration
      */
-    public function __construct(private int $code, private $payload, string $contentType = 'application/json', private string $charset = 'utf-8', private $expiration = null)
+    public function __construct(private int $code, private array|JsonSerializable $payload, string $contentType = 'application/json', private string $charset = 'utf-8', private DateTimeInterface|false|null $expiration = null)
     {
         $this->contentType = $contentType ?: 'application/json';
     }

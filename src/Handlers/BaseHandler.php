@@ -22,10 +22,7 @@ abstract class BaseHandler implements ApiHandlerInterface
      */
     private ?EndpointInterface $endpoint = null;
 
-    /**
-     * @var LinkGenerator|null
-     */
-    protected $linkGenerator;
+    protected ?LinkGenerator $linkGenerator = null;
 
     public function __construct(?ScopeFactoryInterface $scopeFactory = null)
     {

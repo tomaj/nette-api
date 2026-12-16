@@ -31,7 +31,7 @@ class ApiLink
      * @param array<mixed>       $params
      * @throws InvalidLinkException
      */
-    public function link(EndpointInterface $endpoint, $params = []): string
+    public function link(EndpointInterface $endpoint, array $params = []): string
     {
         $package = $endpoint->getPackage();
         $action = $endpoint->getApiAction();

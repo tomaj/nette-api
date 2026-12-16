@@ -17,7 +17,7 @@ use Tomaj\NetteApi\ValidationResult\ValidationResultInterface;
  */
 class BodyInputParam extends InputParam
 {
-    protected $type = self::TYPE_BODY;
+    protected string $type = self::TYPE_BODY;
 
     #[\Override]
     public function getValue(): mixed

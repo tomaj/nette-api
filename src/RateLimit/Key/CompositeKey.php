@@ -42,6 +42,6 @@ final readonly class CompositeKey implements RateLimitKeyInterface
     #[\Override]
     public function needsIdentity(): bool
     {
-        return array_any($this->keys, fn($key): bool => $key->needsIdentity());
+        return array_any($this->keys, fn(RateLimitKeyInterface $key): bool => $key->needsIdentity());
     }
 }

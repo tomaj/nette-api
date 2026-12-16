@@ -12,11 +12,9 @@ use Latte\Compiler\Tag;
 
 final class ApiLinkNode extends StatementNode
 {
-    /** @var ArrayNode $endpointArgs */
-    public $endpointArgs;
+    public ArrayNode $endpointArgs;
 
-    /** @var ArrayNode $endpointParams */
-    public $endpointParams;
+    public ArrayNode $endpointParams;
 
     public static function create(Tag $tag): ApiLinkNode
     {

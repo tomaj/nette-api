@@ -8,7 +8,7 @@ use Tomaj\NetteApi\Validation\InputValidator;
 
 class GetInputParam extends InputParam
 {
-    protected $type = self::TYPE_GET;
+    protected string $type = self::TYPE_GET;
 
     #[\Override]
     public function getValue(): mixed

@@ -17,10 +17,7 @@ class XmlApiResponse implements ResponseInterface
 {
     use SmartObject;
 
-    /**
-     * @param DateTimeInterface|null|false $expiration
-     */
-    public function __construct(private int $code, private string $data, private $expiration = null)
+    public function __construct(private int $code, private string $data, private DateTimeInterface|false|null $expiration = null)
     {
     }
 

@@ -167,14 +167,14 @@ final class ConsoleRequestTest extends TestCase
     public function testAnOverriddenLinkStillDecidesTheUrlWhenThereAreValuesForThePath(): void
     {
         $link = new class (self::localLinkGenerator()) extends ApiLink {
-            public function link(EndpointInterface $endpoint, $params = []): string
+            public function link(EndpointInterface $endpoint, array $params = []): string
             {
                 return 'custom:' . parent::link($endpoint, $params);
             }
         };
         $detail = new EndpointIdentifier('GET', 1, 'users', '{id}/detail');
 
-        // link() keeps its 3.x signature and leaves a {name} segment literal
+        // link() leaves a {name} segment literal
         $this->assertSame('custom:http://127.0.0.1:23523/api/v1/users/{id}/detail', $link->link($detail));
         $this->assertSame('http://127.0.0.1:23523/api/v1/users/{id}/detail?x=1', self::localLink()->link($detail, ['x' => 1]));
 

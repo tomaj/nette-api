@@ -15,10 +15,7 @@ class TextApiResponse implements ResponseInterface
 {
     use SmartObject;
 
-    /**
-     * @param mixed $data
-     */
-    public function __construct(private int $code, private $data)
+    public function __construct(private int $code, private mixed $data)
     {
     }
 

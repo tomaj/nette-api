@@ -30,32 +30,25 @@ abstract class InputParam implements ParamInterface
     public const REQUIRED = true;
     public const DEFAULT_MULTI_INPUT_COUNT = 5;
 
-    /** @var string */
-    protected $type;
+    protected string $type = '';
 
-    /** @var string */
-    protected $key;
+    protected string $key;
 
-    /** @var bool */
-    protected $required = self::OPTIONAL;
+    protected bool $required = self::OPTIONAL;
 
     /** @var array<array-key, mixed>|null */
-    protected $availableValues = null;
+    protected ?array $availableValues = null;
 
-    /** @var bool */
-    protected $multi = false;
+    protected bool $multi = false;
 
-    /** @var string */
-    protected $description = '';
+    protected string $description = '';
 
-    /** @var mixed */
-    protected $default;
+    protected mixed $default = null;
 
     /** @var array<string, mixed> */
-    protected $examples = [];
+    protected array $examples = [];
 
-    /** @var string|null */
-    protected $valueType;
+    protected ?string $valueType = null;
 
     /** @var array<string, mixed>|null */
     private ?array $openApiSchema = null;
@@ -156,10 +149,7 @@ abstract class InputParam implements ParamInterface
         return $this->description;
     }
 
-    /**
-     * @param mixed $default
-     */
-    public function setDefault($default): self
+    public function setDefault(mixed $default): self
     {
         $this->default = $default;
         return $this;
@@ -176,7 +166,7 @@ abstract class InputParam implements ParamInterface
      * @param string $name Example name
      * @param mixed $example Example
      */
-    public function addExample(string $name, $example): self
+    public function addExample(string $name, mixed $example): self
     {
         $this->examples[$name] = $example;
         return $this;
