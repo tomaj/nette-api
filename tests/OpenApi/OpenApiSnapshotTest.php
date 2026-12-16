@@ -86,8 +86,8 @@ class OpenApiSnapshotTest extends TestCase
         $response = $handler->handle(['format' => 'yaml']);
         $httpResponse = $this->createMock(IResponse::class);
         $httpResponse->expects($this->once())
-            ->method('setHeader')
-            ->with('Content-Type', 'application/yaml');
+            ->method('setContentType')
+            ->with('application/yaml');
 
         ob_start();
         $response->send(ApiFixtures::request(), $httpResponse);
