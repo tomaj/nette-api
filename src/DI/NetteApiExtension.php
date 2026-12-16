@@ -532,7 +532,7 @@ final class NetteApiExtension extends CompilerExtension
             $keys = new PaginationKeys($pagination->keys->data, $pagination->keys->meta, $pagination->keys->links);
             new PaginationConfig($pagination->defaultLimit, $pagination->maxLimit, $pagination->cursorSecret, $keys);
         } catch (\InvalidArgumentException $exception) {
-            throw new InvalidConfigurationException('api.pagination: ' . $exception->getMessage() . ' Example: pagination: {defaultLimit: 20, maxLimit: 100, cursorSecret: %env.API_CURSOR_SECRET%}.', 0, $exception);
+            throw new InvalidConfigurationException('api.pagination: ' . $exception->getMessage() . ' Example: pagination: {defaultLimit: 20, maxLimit: 100, cursorSecret: %env.API_CURSOR_SECRET%}.', previous: $exception);
         }
 
         $this->getContainerBuilder()->addDefinition($this->prefix('pagination'))
