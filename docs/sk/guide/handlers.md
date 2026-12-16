@@ -100,6 +100,7 @@ Handler môže byť objekt alebo názov triedy. Názov triedy sa hľadá v DI ko
 | `CorsPreflightHandler` | Odpovedá na `OPTIONS` požiadavky, pozrite si [CORS](/sk/guide/cors). |
 | `OpenApiHandler` | OpenAPI dokument, pozrite si [OpenAPI](/sk/guide/openapi). |
 | `ApiListingHandler` | JSON zoznam endpointov vo vlastnej verzii. |
+| `ScalarHandler`, `RedocHandler` | HTML stránka, ktorá zobrazí OpenAPI dokument v Scalar alebo Redoc (4.0.0), pozrite si [UI dokumentácie API](/sk/guide/api-docs-ui). |
 
 ## Časté otázky
 

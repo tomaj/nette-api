@@ -114,6 +114,7 @@ Vývojár, ktorý zmení API, spustí `php bin/console api:openapi:export` a nov
 Diff ukáže každú zmenu, nie ktoré lámu klientov. Snapshot z pull requestu porovnajte so snapshotom z hlavnej vetvy nástrojom [oasdiff](https://github.com/oasdiff/oasdiff):
 
 ```bash
+git fetch --depth=1 origin master   # checkout v CI má iba commit pull requestu
 git show origin/master:openapi.yaml > /tmp/base.yaml
 oasdiff breaking /tmp/base.yaml openapi.yaml --fail-on ERR
 ```

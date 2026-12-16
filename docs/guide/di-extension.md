@@ -374,6 +374,9 @@ Every mistake in the `api:` section stops the container compilation with a `Nett
 | `logging:` key and `ApiPresenter` setup change the same thing | `maskHeaders: false` and `- addMaskedLogHeader(X-A)` in `services:` | that the extension would replace the setup, and how to move the call into the key |
 | Discovery path is missing or is a file | `paths: [%appDir%/Api/UsersHandler.php]` | to use a directory |
 | `discovery.namespace` without `paths`, or matching no class | `discovery: {namespace: App}` | to add the paths, or the namespaces that were found |
+| `api.openapi` settings of the command without `export`, or of the page without `ui.type` | `openapi: {baseUrl: https://example.com}`, `ui: {title: Books}` | which keys have nothing to configure, and to add `export` or `type`, or to remove them |
+| `export` without `symfony/console` | `openapi: {export: openapi.yaml}` | to run `composer require symfony/console`, or to remove `export` |
+| `ui.type` without `ui.spec` or a version | `ui: {type: scalar}` | the address of the spec and the version to add, with an example |
 | Option and your own service of the same type | `logger: ...` and a logger in `services:` | to remove one of them |
 
 ## Moving from services

@@ -374,6 +374,9 @@ Každá chyba v sekcii `api:` zastaví kompiláciu kontajnera výnimkou `Nette\D
 | Kľúč `logging:` a setup `ApiPresenter` menia to isté | `maskHeaders: false` a `- addMaskedLogHeader(X-A)` v `services:` | že rozšírenie by setup nahradilo a ako volanie presunúť do kľúča |
 | Cesta discovery neexistuje alebo je súbor | `paths: [%appDir%/Api/UsersHandler.php]` | že treba adresár |
 | `discovery.namespace` bez `paths` alebo bez nájdenej triedy | `discovery: {namespace: App}` | že treba pridať cesty, alebo nájdené namespacy |
+| Nastavenia `api.openapi` pre príkaz bez `export` alebo pre stránku bez `ui.type` | `openapi: {baseUrl: https://example.com}`, `ui: {title: Books}` | ktoré kľúče nemajú čo nastavovať, a že treba pridať `export` alebo `type`, alebo ich odstrániť |
+| `export` bez `symfony/console` | `openapi: {export: openapi.yaml}` | že treba spustiť `composer require symfony/console`, alebo odstrániť `export` |
+| `ui.type` bez `ui.spec` alebo verzie | `ui: {type: scalar}` | že treba pridať adresu špecifikácie a verziu, s príkladom |
 | Voľba a vlastná služba rovnakého typu | `logger: ...` a logger v `services:` | že treba jedno z nich odstrániť |
 
 ## Prechod zo services

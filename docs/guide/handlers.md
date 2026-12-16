@@ -100,6 +100,7 @@ The handler can be an object or a class name. A class name is looked up in the D
 | `CorsPreflightHandler` | Answers `OPTIONS` requests, see [CORS](/guide/cors). |
 | `OpenApiHandler` | The OpenAPI document, see [OpenAPI](/guide/openapi). |
 | `ApiListingHandler` | A JSON list of the endpoints in its own version. |
+| `ScalarHandler`, `RedocHandler` | An HTML page that shows the OpenAPI document in Scalar or Redoc (4.0.0), see [API docs UI](/guide/api-docs-ui). |
 
 ## FAQ
 

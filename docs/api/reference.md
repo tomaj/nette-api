@@ -49,7 +49,7 @@ All classes live under `Tomaj\NetteApi`.
 | Class | What it does | Guide |
 | --- | --- | --- |
 | `Response\ResponseInterface` | what every response implements | [Outputs](/guide/outputs#responses) |
-| `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `RedirectResponse` | what `handle()` returns | [Outputs](/guide/outputs#responses) |
+| `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | what `handle()` returns | [Outputs](/guide/outputs#responses) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | declared outputs | [Outputs](/guide/outputs#outputs) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | when to check outputs and show details | [Outputs](/guide/outputs#when-outputs-are-validated) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | error responses | [Error handling](/guide/errors) |

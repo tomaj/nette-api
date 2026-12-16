@@ -15,6 +15,7 @@ description: Return JSON, text, XML or redirects from Nette API handlers, declar
 | `TextApiResponse` | `(int $code, $data)` | the string as it is, or renders a Latte template; no content type is set |
 | `XmlApiResponse` | `(int $code, string $data, $expiration = null)` | an XML string as `text/xml` with `Content-Length` |
 | `RedirectResponse` | `(string $url, int $httpCode = 302)` | a redirect |
+| `HtmlApiResponse` | `(int $code, string $html)` | an HTML string as `text/html; charset=utf-8` with `Content-Length` (4.0.0) |
 
 The status code you pass is the status code the client gets.
 

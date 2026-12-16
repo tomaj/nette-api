@@ -49,7 +49,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
 | `Response\ResponseInterface` | čo implementuje každá odpoveď | [Výstupy](/sk/guide/outputs#odpovede) |
-| `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `RedirectResponse` | čo vracia `handle()` | [Výstupy](/sk/guide/outputs#odpovede) |
+| `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | čo vracia `handle()` | [Výstupy](/sk/guide/outputs#odpovede) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | deklarované výstupy | [Výstupy](/sk/guide/outputs#vystupy) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | kedy kontrolovať výstupy a zobrazovať detaily | [Výstupy](/sk/guide/outputs#kedy-sa-vystupy-validuju) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | chybové odpovede | [Spracovanie chýb](/sk/guide/errors) |

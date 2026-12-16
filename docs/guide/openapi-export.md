@@ -114,6 +114,7 @@ A developer who changes the API runs `php bin/console api:openapi:export` and co
 A diff shows every change, not which ones break clients. Compare the snapshot of the pull request with the one on the main branch with [oasdiff](https://github.com/oasdiff/oasdiff):
 
 ```bash
+git fetch --depth=1 origin master   # a CI checkout has only the commit of the pull request
 git show origin/master:openapi.yaml > /tmp/base.yaml
 oasdiff breaking /tmp/base.yaml openapi.yaml --fail-on ERR
 ```
