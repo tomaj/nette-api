@@ -15,9 +15,6 @@ use Tomaj\NetteApi\Response\JsonApiResponse;
  */
 final class PaginatedResponse extends JsonApiResponse
 {
-    /** The order of the rels in the header and in the body */
-    private const array RELS = ['first', 'prev', 'next', 'last'];
-
     /**
      * @param array<string, string> $links the URL of every page that exists, by its rel
      * @param array<mixed> $payload
@@ -121,12 +118,8 @@ final class PaginatedResponse extends JsonApiResponse
      */
     private static function create(PaginationKeys $keys, array $items, array $meta, array $urls): self
     {
-        $links = [];
-        foreach (self::RELS as $rel) {
-            if (($urls[$rel] ?? null) !== null) {
-                $links[$rel] = $urls[$rel];
-            }
-        }
+        // the callers list the rels in the order of the header: first, prev, next, last
+        $links = array_filter($urls, static fn (?string $url): bool => $url !== null);
 
         $payload = [$keys->data => $items, $keys->meta => $meta];
         if ($links !== []) {
