@@ -190,6 +190,58 @@ final class OpenApiExtensionTest extends TestCase
         ContainerFactory::compile("api:\n    openapi:\n        version: 1\n        ui: {type: scalar}\n");
     }
 
+    #[DataProvider('provideSettingsOfTheCommandWithoutExport')]
+    public function testSettingsOfTheCommandWithoutExportFail(string $openapi, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+        ContainerFactory::compile("api:\n    openapi: $openapi\n");
+    }
+
+    /**
+     * @return \Iterator<string, array{string, string}>
+     */
+    public static function provideSettingsOfTheCommandWithoutExport(): \Iterator
+    {
+        $tail = ' set, but api.openapi.export is not, and they are used only by the api:openapi:export command. Add the snapshot file, for example export: %rootDir%/openapi.yaml, or remove ';
+        yield 'format' => ['{format: yaml}', 'api.openapi.format is' . $tail . 'it.'];
+        yield 'baseUrl' => ['{baseUrl: "https://example.com"}', 'api.openapi.baseUrl is' . $tail . 'it.'];
+        yield 'initData' => ['{initData: {info: {title: A}}}', 'api.openapi.initData is' . $tail . 'it.'];
+        yield 'allowedEndpoints' => ['{allowedEndpoints: [echo]}', 'api.openapi.allowedEndpoints is' . $tail . 'it.'];
+        yield 'specBuilder' => ['{specBuilder: Tomaj\\NetteApi\\OpenApi\\SpecBuilder}', 'api.openapi.specBuilder is' . $tail . 'it.'];
+        yield 'two of them' => ['{format: yaml, baseUrl: "https://example.com"}', 'api.openapi.format, api.openapi.baseUrl are' . $tail . 'them.'];
+    }
+
+    public function testVersionAloneNeedsNoExport(): void
+    {
+        $container = ContainerFactory::create("api:\n    openapi: {version: 1}\n");
+
+        $this->assertFalse($container->hasService('api.openapi.command'));
+    }
+
+    #[DataProvider('provideSettingsOfThePageWithoutType')]
+    public function testSettingsOfThePageWithoutATypeFail(string $ui, string $message): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage($message);
+        ContainerFactory::compile("api:\n    openapi:\n        ui: $ui\n");
+    }
+
+    /**
+     * @return \Iterator<string, array{string, string}>
+     */
+    public static function provideSettingsOfThePageWithoutType(): \Iterator
+    {
+        $tail = ' set, but api.openapi.ui.type is not, so no page is registered. Add the viewer, for example ui: {type: scalar, spec: /api/v1/openapi}, or remove ';
+        yield 'title' => ['{title: Books}', 'api.openapi.ui.title is' . $tail . 'it.'];
+        yield 'version' => ['{version: 1}', 'api.openapi.ui.version is' . $tail . 'it.'];
+        yield 'package' => ['{package: docs2}', 'api.openapi.ui.package is' . $tail . 'it.'];
+        yield 'action' => ['{action: x}', 'api.openapi.ui.action is' . $tail . 'it.'];
+        yield 'scriptUrl' => ['{scriptUrl: /a.js}', 'api.openapi.ui.scriptUrl is' . $tail . 'it.'];
+        yield 'scriptIntegrity' => ['{scriptIntegrity: sha384-x}', 'api.openapi.ui.scriptIntegrity is' . $tail . 'it.'];
+        yield 'two of them' => ['{title: Books, action: x}', 'api.openapi.ui.title, api.openapi.ui.action are' . $tail . 'them.'];
+    }
+
     public function testSpecWithoutAUiTypeFails(): void
     {
         $this->expectException(InvalidConfigurationException::class);

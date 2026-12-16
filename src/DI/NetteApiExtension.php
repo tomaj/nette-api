@@ -332,14 +332,7 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         foreach ($config->endpoints as $index => $endpoint) {
-            if (is_float($endpoint->version)) {
-                throw new InvalidConfigurationException(sprintf(
-                    "api.endpoints[%d].version: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.",
-                    $index,
-                    $endpoint->version,
-                    $endpoint->version,
-                ));
-            }
+            $this->assertVersionIsNotDecimal($endpoint->version, sprintf('api.endpoints[%d].version', $index));
             $this->addEndpoint(new EndpointDefinition(
                 $endpoint->method,
                 $endpoint->version,
@@ -377,12 +370,24 @@ final class NetteApiExtension extends CompilerExtension
     {
         $builder = $this->getContainerBuilder();
 
-        if (is_float($openapi->version)) {
-            throw new InvalidConfigurationException(sprintf(
-                "api.openapi.version: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.",
-                $openapi->version,
-                $openapi->version,
-            ));
+        $this->assertVersionIsNotDecimal($openapi->version, 'api.openapi.version');
+
+        if ($openapi->export === null) {
+            $unused = array_keys(array_filter([
+                'format' => $openapi->format !== null,
+                'baseUrl' => $openapi->baseUrl !== null,
+                'initData' => $openapi->initData !== [],
+                'allowedEndpoints' => $openapi->allowedEndpoints !== [],
+                'specBuilder' => $openapi->specBuilder !== null,
+            ]));
+            if ($unused !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    "api.openapi.%s %s set, but api.openapi.export is not, and they are used only by the api:openapi:export command. Add the snapshot file, for example export: %%rootDir%%/openapi.yaml, or remove %s.",
+                    implode(', api.openapi.', $unused),
+                    count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it' : 'them',
+                ));
+            }
         }
 
         $ui = $openapi->ui;
@@ -393,6 +398,24 @@ final class NetteApiExtension extends CompilerExtension
                 $ui->spec,
             ));
         }
+        if ($ui->type === null) {
+            $unused = array_keys(array_filter([
+                'title' => $ui->title !== 'API documentation',
+                'version' => $ui->version !== null,
+                'package' => $ui->package !== 'docs',
+                'action' => $ui->action !== null,
+                'scriptUrl' => $ui->scriptUrl !== null,
+                'scriptIntegrity' => $ui->scriptIntegrity !== null,
+            ]));
+            if ($unused !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    'api.openapi.ui.%s %s set, but api.openapi.ui.type is not, so no page is registered. Add the viewer, for example ui: {type: scalar, spec: /api/v1/openapi}, or remove %s.',
+                    implode(', api.openapi.ui.', $unused),
+                    count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it' : 'them',
+                ));
+            }
+        }
         if ($ui->type !== null) {
             if ($ui->spec === null) {
                 throw new InvalidConfigurationException(sprintf(
@@ -402,11 +425,10 @@ final class NetteApiExtension extends CompilerExtension
                 ));
             }
             $version = $ui->version ?? $openapi->version;
-            if ($version === null || is_float($version)) {
-                throw new InvalidConfigurationException($version === null
-                    ? sprintf('The documentation page needs a version for its URL. Set api.openapi.ui.version or api.openapi.version, for example ui: {type: %s, spec: %s, version: 1}.', $ui->type, $ui->spec)
-                    : sprintf("api.openapi.ui.version: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.", $version, $version));
+            if ($version === null) {
+                throw new InvalidConfigurationException(sprintf('The documentation page needs a version for its URL. Set api.openapi.ui.version or api.openapi.version, for example ui: {type: %s, spec: %s, version: 1}.', $ui->type, $ui->spec));
             }
+            $this->assertVersionIsNotDecimal($ui->version, 'api.openapi.ui.version');
             // the page is public like the spec it shows: a default authorization or rate limit would also block a browser opening it
             $this->addEndpoint(new EndpointDefinition(
                 'GET',
@@ -451,6 +473,21 @@ final class NetteApiExtension extends CompilerExtension
         $builder->addDefinition($this->prefix('openapi.command'))
             ->setFactory(OpenApiExportCommand::class, [new Reference($this->prefix('openapi.exporter')), $openapi->export, $openapi->format])
             ->addTag('console.command', 'api:openapi:export');
+    }
+
+    /**
+     * neon reads 1.10 as the number 1.1, and a version written like that is a typo
+     */
+    private function assertVersionIsNotDecimal(string|int|float|null $version, string $key): void
+    {
+        if (is_float($version)) {
+            throw new InvalidConfigurationException(sprintf(
+                "%s: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.",
+                $key,
+                $version,
+                $version,
+            ));
+        }
     }
 
     /**
