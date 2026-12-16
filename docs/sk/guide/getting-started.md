@@ -22,6 +22,12 @@ Táto stránka vás prevedie od nového Nette projektu k fungujúcemu endpointu 
 | latte/latte | ^3.0.20 |
 | tracy/tracy | ^2.10 |
 | justinrainbow/json-schema | ^6.0 |
+| league/fractal | ^0.21 |
+| nette/di | ^3.2 |
+| nette/schema | ^1.3 |
+| nette/caching | ^3.2 |
+| psr/clock | ^1.0 |
+| tomaj/nette-bootstrap-form | ^2.1 |
 
 ::: tip Nette API 3.x
 Toto sú požiadavky verzie 4.0. Nette API 3.x beží na PHP 8.3 s `nette/application` a `nette/http` ^3.0, `tracy/tracy` ^2.6 a `justinrainbow/json-schema` ^5.2. Pozrite si [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
@@ -109,9 +115,11 @@ Potom súbor načítajte v `app/Bootstrap.php`:
 
 ## 4. Napíšte handler
 
-Vytvorte `app/Api/HelloHandler.php`:
+Vytvorte `app/Api/HelloHandler.php`. Handler deklaruje svoj vstup jedným z dvoch rovnocenných spôsobov: zoznamom parametrov v `params()` alebo typovaným DTO, ktoré dostane `handleDto()`. Oba prechádzajú rovnakou validáciou a dávajú rovnaké OpenAPI aj webovú konzolu a jedno API ich môže kombinovať. Typované DTO konvertuje hodnoty prísnejšie než `params()`.
 
-```php [app/Api/HelloHandler.php]
+::: code-group
+
+```php [params()]
 <?php
 
 declare(strict_types=1);
@@ -144,7 +152,45 @@ final class HelloHandler extends BaseHandler
 }
 ```
 
-`handle()` dostane zvalidované parametre ako pole a vráti odpoveď. Ostatné metódy vysvetľujú [Handlery](/sk/guide/handlers).
+```php [Typované DTO]
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Tomaj\NetteApi\Handlers\TypedHandler;
+use Tomaj\NetteApi\Input\Query;
+use Tomaj\NetteApi\Response\JsonApiResponse;
+use Tomaj\NetteApi\Response\ResponseInterface;
+
+// obe triedy v jednom súbore pre stručnosť; pri PSR-4 autoloadingu presuňte HelloInput do app/Api/HelloInput.php
+final readonly class HelloInput
+{
+    public function __construct(
+        #[Query(description: 'Who to greet')]
+        public string $name = 'world',
+    ) {
+    }
+}
+
+final class HelloHandler extends TypedHandler
+{
+    public function summary(): string
+    {
+        return 'Say hello';
+    }
+
+    public function handleDto(HelloInput $input): ResponseInterface
+    {
+        return new JsonApiResponse(200, ['message' => 'Hello ' . $input->name . '!']);
+    }
+}
+```
+
+:::
+
+S `params()` dostane `handle()` zvalidované parametre ako pole. S typovaným DTO dostane `handleDto()` zvalidovaný objekt `HelloInput`. Oba vrátia odpoveď. Ostatné metódy vysvetľujú [Handlery](/sk/guide/handlers) a atribúty DTO [Typovaný vstup (DTO)](/sk/guide/typed-input).
 
 ## 5. Zavolajte ho
 
@@ -163,7 +209,7 @@ curl "http://localhost:8000/api/v1/hello?name=Nette"
 
 Endpoint, ktorý nie je zaregistrovaný, vráti `404` s `{"status":"error","message":"Unknown api endpoint"}`.
 
-Každá odpoveď navyše obsahuje `Access-Control-Allow-Origin: *`, pretože to je predvolené nastavenie CORS. Pred nasadením nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
+Presenter predvolene neposiela hlavičku `Access-Control-Allow-Origin` (CORS je `'off'`), takže prehliadačová aplikácia na inom origine zatiaľ nemôže čítať odpovede (vydaná 3.x namiesto toho posiela `Access-Control-Allow-Origin: *`). Pred nasadením takejto aplikácie nastavte originy, ktorým dôverujete; viac v [CORS](/sk/guide/cors).
 
 ## Časté otázky
 

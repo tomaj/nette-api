@@ -23,7 +23,7 @@ services:
 
 	bearer: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(@tokens)
 	apiKey: Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication('X-API-Key', @tokens)
-	basic: App\BasicCredentialsAuthorization(%apiUsers%)
+	basic: Tomaj\NetteApi\Authorization\BasicAuthentication(%apiUsers%)
 	# 3 requests per minute per IP, counted in the Nette cache (%tempDir%/cache)
 	rateLimit:
 		factory: Tomaj\NetteApi\RateLimit\FixedWindowLimiter(perIp, 3, 60, Tomaj\NetteApi\RateLimit\Key\IpKey(), Tomaj\NetteApi\RateLimit\Storage\NetteCacheStorage())

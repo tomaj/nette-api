@@ -5,18 +5,18 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 
 # Spracovanie v ApiPresenteri
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka v jednej metóde. Táto stránka ju prechádza krok za krokom podľa zdrojového kódu 3.x.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka v jednej metóde. Táto stránka ju prechádza krok za krokom podľa zdrojového kódu.
 
 <Diagram name="presenter-1" alt="run() pošle CORS hlavičky, nájde endpoint, overí obmedzenie požiadaviek, načíta parametre, overí autorizáciu, nahlási chyby parametrov, zavolá handler, overí výstup a zaloguje požiadavku; výstupy 404, 429, 401, 400 a 500" />
 
 | Krok | Kód | Výstup |
 | --- | --- | --- |
 | 1. CORS hlavičky | `sendCorsHeaders()` | |
-| 2. Endpoint | `$this->apiDecider->getApi(...)` | `404` cez `DefaultHandler` a `handleNotFound()` |
+| 2. Endpoint | `$this->apiDecider->getApi(...)`, potom `matchPath(...)` pre URL s `{name}` (ako prvé, keď má URL za akciou ďalšie segmenty) | `404` cez `DefaultHandler` a `handleNotFound()` |
 | 3. Obmedzenie požiadaviek | `checkRateLimit($rateLimit)` | `429`, neloguje sa |
 | 4. Načítanie parametrov | `new ParamsProcessor($handler->params())` | |
 | 5. Autorizácia | `checkAuth($authorization, $params)` | `401` alebo `500`, neloguje sa |
-| 6. Chyby parametrov | `errorHandler->handleInputParams()` | `400`, neloguje sa |
+| 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera, loguje sa; `400`, neloguje sa |
 | 7. Handler | `$handler->handle($params)` | výnimka: `500` |
 | 8. Kontrola výstupu | `$output->validate($response)` | bez zhody: `500` |
 | 9. Logger | `logRequest()` | |
@@ -48,11 +48,11 @@ $paramsProcessor = new ParamsProcessor($handler->params());
 $params = $paramsProcessor->isError() ? [] : $paramsProcessor->getValues();
 ```
 
-Každý parameter sa načíta a overí. Pri chybe je `$params` prázdne a chyba počká na krok 6.
+Každý parameter sa načíta a overí. Pri chybe je `$params` prázdne a chyba počká na krok 6. Počká aj výnimka vyhodená pri načítaní, napríklad z konštruktora vnoreného DTO alebo z castera: po autorizácii na ňu error handler odpovie `500`.
 
 ## 5. Autorizácia
 
-`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Výnimka ide do `handleAuthorizationException()`: `500` so správou výnimky, takže do nej nedávajte tajomstvá. Pozrite si [Autorizácia](/sk/guide/authorization).
+`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
 
 ## 6. Chyby parametrov
 
@@ -74,7 +74,7 @@ Keď `ConfiguratorInterface::validateSchema()` vráti true, odpoveď sa porovná
 
 ## 9. Logovanie
 
-Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` sa v 3.x nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
+Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` sa nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
 
 ## Nastavenie presentera
 

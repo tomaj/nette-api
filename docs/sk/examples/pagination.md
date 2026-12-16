@@ -35,7 +35,7 @@ description: 'Spustiteľný príklad Nette API s typovanými parametrami page a 
 
 ### Prečo sa page=abc dostane až do handlera?
 
-Hodnota, ktorá nie je číslo, sa pre parameter `INTEGER` v 3.x zmení na `null` a predvolená hodnota sa vtedy nepoužije. Handler to overí. Pozrite si [Vstupné parametre](/sk/guide/params).
+Hodnota, ktorá nie je číslo, sa pre parameter `INTEGER` zmení na `null` a predvolená hodnota sa vtedy nepoužije. Handler to overí. Pozrite si [Vstupné parametre](/sk/guide/params).
 
 ### Prečo má každý stavový kód výstup?
 
