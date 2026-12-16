@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\Test\Response;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Nette\Application\UI\ITemplate;
+use Nette\Http\IResponse;
 use Nette\Http\Request;
 use Nette\Http\Response;
 use Nette\Http\UrlScript;
@@ -35,6 +36,30 @@ final class TextApiResponseTest extends TestCase
 
         $this->expectOutputString('');
         $apiResponse->send(new Request(new UrlScript()), new Response());
+    }
+
+    public function testSetsContentTypeWhenProvided(): void
+    {
+        $httpResponse = $this->createMock(IResponse::class);
+        $httpResponse->expects($this->once())
+            ->method('setContentType')
+            ->with('text/csv');
+
+        $apiResponse = new TextApiResponse(200, 'id,name', 'text/csv');
+
+        $this->expectOutputString('id,name');
+        $apiResponse->send(new Request(new UrlScript()), $httpResponse);
+    }
+
+    public function testDoesNotSetContentTypeWhenNotProvided(): void
+    {
+        $httpResponse = $this->createMock(IResponse::class);
+        $httpResponse->expects($this->never())->method('setContentType');
+
+        $apiResponse = new TextApiResponse(200, 'hello');
+
+        $this->expectOutputString('hello');
+        $apiResponse->send(new Request(new UrlScript()), $httpResponse);
     }
 
     public function testScalarAndStringableData(): void
