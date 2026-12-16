@@ -58,7 +58,7 @@ All params share a fluent API:
 | `ARRAY` | must be an array |
 
 ::: warning A value that is not a number becomes null
-In 3.x `?limit=abc` with `INTEGER` is not an error: the value is converted to `null` before validation, so an optional param passes and a required one answers `Field is required`. Always handle `null` in `handle()`. The [params example](/examples/params-validation) tests this.
+`?limit=abc` with `INTEGER` is not an error: the value is converted to `null` before validation, so an optional param passes and a required one answers `Field is required`. Always handle `null` in `handle()`. The [params example](/examples/params-validation) tests this.
 :::
 
 ## Path, header and body params
@@ -106,7 +106,7 @@ Use `RawInputParam` and decode it yourself, or pass a permissive schema such as 
 
 ### Why is my integer param null instead of 400?
 
-Non-numeric values become `null` in 3.x, see the warning above. Make the param required or check for `null`.
+Non-numeric values become `null`, see the warning above. Make the param required or check for `null`.
 
 ### Can a param take several values?
 

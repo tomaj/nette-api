@@ -16,14 +16,14 @@ composer install
 
 ## Library version
 
-The examples require `tomaj/nette-api` `^3.6`, so `composer install` gets the latest 3.x release. Some of them use features added in 3.6.0. [Attributes](/examples/attributes), [DI extension](/examples/di-extension), [Logging and errors](/examples/logging-errors) and [Problem Details](/examples/problem-details) need 4.0.0, for example the default log masking.
+Ten examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Six examples need 4.0, which is not released yet: [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes) and [Rate limit](/examples/rate-limit). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
 <LinkCards :items="[
   { title: 'Hello world', text: 'One GET endpoint, the smallest working setup.', link: '/examples/hello-world' },
   { title: 'Params and validation', text: 'Query params, allowed values, multi values and a JSON body with a schema.', link: '/examples/params-validation' },
-  { title: 'Authorization and rate limit', text: 'Bearer token, API key, HTTP Basic and 3 requests per minute.', link: '/examples/auth' },
+  { title: 'Authorization and rate limit', text: 'Bearer token, API key, HTTP Basic and 3 requests per minute (needs 4.0).', link: '/examples/auth' },
   { title: 'CORS', text: 'A fixed origin and preflight for a browser frontend.', link: '/examples/cors' },
   { title: 'OpenAPI and console', text: 'OpenAPI JSON and YAML, endpoint listing, web console, {apiLink}.', link: '/examples/openapi-console' },
   { title: 'Logging and errors', text: 'Request log with masked headers and query parameters (needs 4.0.0), own error handler, production mode.', link: '/examples/logging-errors' },
@@ -36,11 +36,11 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'Typed input', text: 'A readonly DTO for query, path, header, JSON or form and a file (needs 4.0.0).', link: '/examples/typed-input' },
   { title: 'Pagination', text: 'Typed page params, allowed values, links, an output for every code.', link: '/examples/pagination' },
   { title: 'API versions', text: 'v1 and v2 of one endpoint, deprecation headers, OpenAPI per version.', link: '/examples/versions' },
-  { title: 'Rate limit', text: 'A default per IP, a quota per API key, #[RateLimit] and an endpoint without a limit.', link: '/examples/rate-limit' },
+  { title: 'Rate limit', text: 'A default per IP, a quota per API key, #[RateLimit] and an endpoint without a limit (needs 4.0).', link: '/examples/rate-limit' },
   { title: 'Testing', text: 'PHPUnit tests for a handler, params, outputs and authorization.', link: '/examples/testing' },
 ]" />
 
-All examples need PHP 8.3 or newer and Composer. They use `composer.json` with `tomaj/nette-api: ^3.6`.
+All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the six listed above, `^4.0` (PHP 8.4).
 
 ## FAQ
 

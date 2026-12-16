@@ -5,7 +5,7 @@ description: Which Nette API release this documentation describes, how “Since 
 
 # Versions of this documentation
 
-This site describes **3.x**, the current release line; the latest release is 3.6.0. Install it with `composer require tomaj/nette-api`. It needs PHP 8.3 or newer. The `master` branch (`dev-master`) is 4.0 in development and needs PHP 8.4 or newer; its breaking changes are in [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
+This site describes **3.x**, the current release line; the latest release is 3.7.0. Install it with `composer require tomaj/nette-api`. It needs PHP 8.3 or newer. The `master` branch (`dev-master`) is 4.0 in development and needs PHP 8.4 or newer; its breaking changes are in [UPGRADE-4.0.md](https://github.com/tomaj/nette-api/blob/master/UPGRADE-4.0.md).
 
 <Diagram name="versioning-1" alt="Today 3.x is at the root; when 4.x ships it takes the root and 3.x moves to /3.x/" />
 
@@ -25,7 +25,7 @@ The [changelog](/changelog) lists every release, the [upgrade guide](/upgrade) t
 
 ### Will 3.x still get fixes after 4.0?
 
-A [4.0.0 milestone](https://github.com/tomaj/nette-api/milestone/9) is open with planned breaking changes, such as removing the unsafe `'auto'` CORS mode and raising the minimum PHP version. It has no release date yet. Whether 3.x gets fixes after it is not decided; today fixes and features go to 3.x, and the [changelog](/changelog) shows every release.
+There is no commitment to it. Development moves to 4.0 on `master`; a fix for 3.x is made only when it is needed, with no promised period or kind of fixes. A [4.0.0 milestone](https://github.com/tomaj/nette-api/milestone/9) is open with the breaking changes that are still planned. It has no release date yet. The [changelog](/changelog) shows every release.
 
 ### Do the pages mark features of a newer release?
 

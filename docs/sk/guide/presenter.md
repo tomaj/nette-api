@@ -5,7 +5,7 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 
 # Spracovanie v ApiPresenteri
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka v jednej metóde. Táto stránka ju prechádza krok za krokom podľa zdrojového kódu 3.x.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` je celá požiadavka v jednej metóde. Táto stránka ju prechádza krok za krokom podľa zdrojového kódu.
 
 <Diagram name="presenter-1" alt="run() pošle CORS hlavičky, nájde endpoint, overí obmedzenie požiadaviek, načíta parametre, overí autorizáciu, nahlási chyby parametrov, zavolá handler, overí výstup a zaloguje požiadavku; výstupy 404, 429, 401, 400 a 500" />
 
@@ -52,7 +52,7 @@ Každý parameter sa načíta a overí. Pri chybe je `$params` prázdne a chyba 
 
 ## 5. Autorizácia
 
-`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Výnimka ide do `handleAuthorizationException()`: `500` so správou výnimky, takže do nej nedávajte tajomstvá. Pozrite si [Autorizácia](/sk/guide/authorization).
+`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
 
 ## 6. Chyby parametrov
 
@@ -74,7 +74,7 @@ Keď `ConfiguratorInterface::validateSchema()` vráti true, odpoveď sa porovná
 
 ## 9. Logovanie
 
-Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` sa v 3.x nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
+Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` sa nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
 
 ## Nastavenie presentera
 

@@ -23,8 +23,8 @@ Oba skončia ako rovnaké objekty `InputParam`, takže validačný pipeline, chy
 | `outputs(): array` | `[]` | kontrola výstupu, OpenAPI |
 | `summary(): string` | `''` | OpenAPI, konzola |
 | `description(): string` | `''` | OpenAPI, konzola |
-| `tags(): array` | `[]` | OpenAPI |
-| `deprecated(): bool` | `false` | OpenAPI |
+| `tags(): array` | `[]` | OpenAPI, konzola |
+| `deprecated(): bool` | `false` | OpenAPI, konzola, `ApiListingControl` |
 
 `handle()` dostane hodnoty parametrov podľa ich názvov; `handleDto()` dostane DTO. Vracia odpoveď, napríklad `JsonApiResponse`, pozrite si [Výstupy a odpovede](/sk/guide/outputs).
 
@@ -171,7 +171,7 @@ Len keď chcete konkrétnu odpoveď. Nezachytené výnimky idú do `error handle
 
 ### Ako označím endpoint ako zastaraný?
 
-Vráťte `true` z `deprecated()`. OpenAPI označí operáciu ako deprecated; endpoint funguje ďalej. Pozrite si [OpenAPI](/sk/guide/openapi).
+Vráťte `true` z `deprecated()`. OpenAPI označí operáciu ako deprecated, webová konzola a zoznam `ApiListingControl` ju ukážu ako zastaranú; endpoint funguje ďalej. Pozrite si [OpenAPI](/sk/guide/openapi).
 
 ### Môže jeden handler obsluhovať dva endpointy?
 

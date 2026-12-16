@@ -27,7 +27,7 @@ Set the allowed origin and enable preflight. See [CORS](/guide/cors).
 
 ## Why are 401 and 429 responses not in my log?
 
-The presenter returns before the logger in 3.x. See [Logging](/guide/logging#what-is-logged).
+The presenter returns before the logger. See [Logging](/guide/logging#what-is-logged).
 
 ## Should I use Problem Details?
 

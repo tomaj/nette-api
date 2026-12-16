@@ -35,7 +35,7 @@ Every mistake is found when Nette compiles the container, not when a client call
 | `api.ipDetector` | `IpDetector` | `api.ipDetector` |
 | `api.logger` | only when you set it | `api.logger` |
 
-With an empty `api:` section you get no endpoints, no CORS headers, the 3.x error format and error details unless `APP_ENV=production`. That is the `services:` setup from Getting started, except that Getting started uses `DebuggerConfigurator` (set `outputConfigurator: debugger` to get it) and the presenter there sends `Access-Control-Allow-Origin: *` (set `cors: {mode: '*'}` to get it).
+With an empty `api:` section you get no endpoints, no CORS headers, the 3.x error format and error details unless `APP_ENV=production`. That is the `services:` setup from Getting started, except that Getting started uses `DebuggerConfigurator` (set `outputConfigurator: debugger` to get it) and the presenter there sends no CORS headers either; `cors: {mode: '*'}` sends `Access-Control-Allow-Origin: *`.
 
 ::: info Your own services win
 If the `services:` section already has an `ApiDecider`, `ApiPresenter`, error handler, output configurator or IP detector, the extension uses yours and adds its configuration to it. So you can switch to the extension one endpoint at a time, see [Moving from services](#moving-from-services).
@@ -249,7 +249,7 @@ api:
 			Access-Control-Max-Age: '600'
 ```
 
-Without `mode` the extension sends no CORS headers, unlike `ApiPresenter` on its own, which sends `*`. A browser app on another origin needs `allowedOrigins` or `mode`. If you register your own `ApiPresenter` with `setCorsHeader()` in `services:`, the extension keeps that value. The [CORS](/guide/cors) page explains what each mode sends.
+Without `mode` the extension sends no CORS headers, the same as `ApiPresenter` on its own. A browser app on another origin needs `allowedOrigins` or `mode`. If you register your own `ApiPresenter` with `setCorsHeader()` in `services:`, the extension keeps that value. The [CORS](/guide/cors) page explains what each mode sends.
 
 ## Logging
 
@@ -388,8 +388,8 @@ api:
 
 Both endpoints end up in your `apiDecider`. When all of them are moved, delete the `services:` lines.
 
-::: warning CORS changes when you add the extension
-Your `apiPresenter` sent `Access-Control-Allow-Origin: *` because that is its default. With the extension and no `api: cors`, it sends no CORS headers. If browsers on other origins call the API, add `cors: allowedOrigins: [...]`, or `cors: mode: '*'` to keep what you had. A `setCorsHeader()` in your presenter's `setup:` is kept.
+::: warning Browsers on other origins need api: cors
+Your `apiPresenter` sends no CORS headers by default, and with the extension and no `api: cors` that stays so. If browsers on other origins call the API, add `cors: allowedOrigins: [...]`, or `cors: mode: '*'` to allow every origin. A `setCorsHeader()` in your presenter's `setup:` is kept.
 :::
 
 Setting an option and having the same service in `services:` is a conflict, because the extension would not know which one you mean:

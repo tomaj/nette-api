@@ -35,7 +35,7 @@ description: 'Runnable Nette API example with typed page and per_page query para
 
 ### Why does page=abc reach the handler?
 
-A value that is not a number becomes `null` for an `INTEGER` param in 3.x, and the default does not apply then. The handler checks it. See [Input params](/guide/params).
+A value that is not a number becomes `null` for an `INTEGER` param, and the default does not apply then. The handler checks it. See [Input params](/guide/params).
 
 ### Why does every status code have an output?
 

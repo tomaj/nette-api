@@ -174,7 +174,7 @@ Please see [CONTRIBUTING](CONTRIBUTING.md). The documentation lives in [`docs/`]
 
 ## Security
 
-If you discover any security related issues, please email tomasmajer@gmail.com instead of using the issue tracker.
+To report a security vulnerability, follow [SECURITY.md](SECURITY.md). It describes the supported versions and the private reporting route. Do not open a public issue for it.
 
 ## License
 
