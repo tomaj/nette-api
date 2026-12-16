@@ -339,6 +339,8 @@ Unexpected item 'api › logging › maskHeaders › ad', did you mean 'add'? Al
 
 Celý zoznam je v tabuľke [Chyby v konfigurácii](/sk/guide/di-extension#chyby-v-konfiguracii).
 
+Keď je `env` dynamický parameter, `$configurator->addDynamicParameters(['env' => getenv()])`, kľúč hashu sa číta až pri spustení kontajnera a nezapíše sa do skompilovaného kontajnera. Jeho hodnota sa preto kontroluje neskôr: nenastavená premenná zastaví aplikáciu pri spustení kontajnera a prázdna zlyhá pri vytvorení služby `ApiPresenter`. S `addStaticParameters()` zlyhá oboje už pri kompilácii kontajnera, kľúč je však potom zapísaný v ňom.
+
 ### Režimy maskovania
 
 Režim určuje, čím sa zamaskovaná hodnota nahradí. Je rovnaký pre hlavičky, query parametre aj cookies. Požiadavka zo začiatku stránky sa zaloguje ako:

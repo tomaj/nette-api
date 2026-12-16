@@ -339,6 +339,8 @@ Unexpected item 'api › logging › maskHeaders › ad', did you mean 'add'? Al
 
 The whole list is in the [configuration errors](/guide/di-extension#configuration-errors) table.
 
+When `env` is a dynamic parameter, `$configurator->addDynamicParameters(['env' => getenv()])`, the hash key is read when the container starts and is not written into the compiled container. Its value is therefore checked later: a variable that is not set stops the application when the container starts, and an empty one fails when the `ApiPresenter` service is created. With `addStaticParameters()` both fail when the container is compiled, but the key is then written into it.
+
 ### Masking modes
 
 The mode decides what a masked value becomes. It is the same for headers, query parameters and cookies. The request from the top of this page is logged as:
