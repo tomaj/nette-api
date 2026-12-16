@@ -43,7 +43,7 @@ final class ParamTypeTest extends TestCase
     public function testCustomTypeGivesNull(): void
     {
         $param = new class ('a') extends InputParam {
-            protected $type = 'CUSTOM';
+            protected string $type = 'CUSTOM';
 
             public function getValue(): mixed
             {

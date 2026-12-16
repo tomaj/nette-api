@@ -167,7 +167,7 @@ final class ConsoleRequestTest extends TestCase
     public function testAnOverriddenLinkStillDecidesTheUrlWhenThereAreValuesForThePath(): void
     {
         $link = new class (self::localLinkGenerator()) extends ApiLink {
-            public function link(EndpointInterface $endpoint, $params = []): string
+            public function link(EndpointInterface $endpoint, array $params = []): string
             {
                 return 'custom:' . parent::link($endpoint, $params);
             }

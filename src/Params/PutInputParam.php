@@ -6,7 +6,7 @@ namespace Tomaj\NetteApi\Params;
 
 class PutInputParam extends InputParam
 {
-    protected $type = self::TYPE_PUT;
+    protected string $type = self::TYPE_PUT;
 
     #[\Override]
     public function getValue(): mixed

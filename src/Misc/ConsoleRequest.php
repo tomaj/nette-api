@@ -347,10 +347,8 @@ final readonly class ConsoleRequest
      * @param ParamInterface  $param   input param
      * @param string          $key     param key
      * @param mixed           $value   actual value from request
-     *
-     * @return mixed
      */
-    private function processParam(ParamInterface $param, string $key, $value)
+    private function processParam(ParamInterface $param, string $key, mixed $value): mixed
     {
         if ($param->getKey() === $key) {
             $valueData = $value;

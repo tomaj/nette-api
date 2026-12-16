@@ -11,7 +11,7 @@ use Tomaj\NetteApi\Validation\InputValidator;
  */
 class HeaderInputParam extends InputParam
 {
-    protected $type = self::TYPE_HEADER;
+    protected string $type = self::TYPE_HEADER;
 
     #[\Override]
     public function getValue(): mixed

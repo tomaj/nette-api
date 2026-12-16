@@ -91,6 +91,53 @@ new BearerTokenAuthorization(new StaticTokenRepository(['token' => '*']), $ipDet
 * Properties are natively typed; many are constructor-promoted and `readonly`. If you extend library classes, do not reassign these properties and match the native parameter and return types in overridden methods.
 * `ApiPresenter::DEFAULT_MASKED_LOG_HEADERS` and `ApiPresenter::MASKED_LOG_HEADER_VALUE` are typed constants.
 
+### Every property, parameter and return in `src/` has a native type
+
+The last untyped declarations got a native type. A subclass that redeclares one of these properties, or overrides one of these methods, has to use the same type, otherwise PHP stops with a fatal error (`Type of ...::$type must be string (as in class ...)`, or a declaration that must be compatible).
+
+Properties (redeclare with the type, for example `protected string $type = 'CUSTOM';`):
+
+| Class | Before | After |
+|-------|--------|-------|
+| `InputParam` | `protected $type;` | `protected string $type = '';` |
+| `InputParam` | `protected $key;` | `protected string $key;` (set by the constructor) |
+| `InputParam` | `protected $required = self::OPTIONAL;` | `protected bool $required = self::OPTIONAL;` |
+| `InputParam` | `protected $availableValues = null;` | `protected ?array $availableValues = null;` |
+| `InputParam` | `protected $multi = false;` | `protected bool $multi = false;` |
+| `InputParam` | `protected $description = '';` | `protected string $description = '';` |
+| `InputParam` | `protected $default;` | `protected mixed $default = null;` |
+| `InputParam` | `protected $examples = [];` | `protected array $examples = [];` |
+| `InputParam` | `protected $valueType;` | `protected ?string $valueType = null;` |
+| `PostInputParam`, `GetInputParam`, `PutInputParam`, `FileInputParam`, `CookieInputParam`, `RawInputParam`, `JsonInputParam`, `PathInputParam`, `HeaderInputParam`, `BodyInputParam` | `protected $type = self::TYPE_...;` | `protected string $type = self::TYPE_...;` |
+| `TokenAuthorization` | `protected $tokenRepository;` | `protected TokenRepositoryInterface $tokenRepository;` |
+| `TokenAuthorization` | `protected $errorMessage = null;` | `protected ?string $errorMessage = null;` |
+| `TokenAuthorization` | `protected $ipDetector;` | `protected IpDetectorInterface $ipDetector;` |
+| `BaseHandler` | `protected $linkGenerator;` | `protected ?LinkGenerator $linkGenerator = null;` |
+| `ApiPresenter` | `protected $corsHeader = 'off';` | `protected string $corsHeader = 'off';` |
+| `ApiLinkNode` | `public $endpointArgs;`, `public $endpointParams;` | `public ArrayNode $endpointArgs;`, `public ArrayNode $endpointParams;` |
+
+`InputParam::$type` has the default `''`, so a custom subclass that never set it fails at `getType()` as before, instead of with an uninitialised property error. A custom param should set `$type` (or `TYPE_*` constant) like the built-in ones.
+
+Methods and constructors (an override has to match, a call with the same values keeps working):
+
+| Declaration | Before | After |
+|-------------|--------|-------|
+| `ApiLink::link()` | `link(EndpointInterface $endpoint, $params = [])` | `link(EndpointInterface $endpoint, array $params = [])` |
+| `InputParam::setDefault()` | `setDefault($default)` | `setDefault(mixed $default)` |
+| `InputParam::addExample()` | `addExample(string $name, $example)` | `addExample(string $name, mixed $example)` |
+| `AbstractOutput::addExample()` | `addExample(string $name, $example)` | `addExample(string $name, mixed $example)` |
+| `AbstractOutput::getExample()` | `getExample()` | `getExample(): mixed` |
+| `InputValidator::validate()` | `validate($value, $expectedType = null)` | `validate(mixed $value, InputType\|string\|null $expectedType = null)` |
+| `InputValidator::transformType()` | `transformType($value, $expectedType = null, bool $isRequired = false)` | `transformType(mixed $value, InputType\|string\|null $expectedType = null, bool $isRequired = false)` |
+| `OpenApiTransform::transformTypes()` | `transformTypes(array &$schema, $parent = null)` | `transformTypes(array &$schema, string\|int\|null $parent = null)` |
+| `JsonApiResponse::__construct()` | `$payload`, `$expiration = null` untyped | `array\|JsonSerializable $payload`, `DateTimeInterface\|false\|null $expiration = null` |
+| `TextApiResponse::__construct()` | `$data` untyped | `mixed $data` |
+| `XmlApiResponse::__construct()` | `$expiration = null` untyped | `DateTimeInterface\|false\|null $expiration = null` |
+
+`ConsoleRequest::processParam()` is private and now declares `mixed $value` and `: mixed`. An `ApiLink::link()` call with anything but an array, or a `JsonApiResponse` with a payload that is not an array or `JsonSerializable`, now throws `TypeError`.
+
+Not changed: there is no enum for HTTP methods (the DI extension already checks them), and the file handles in the private lock code of `NetteCacheStorage` stay documented as `resource`, which PHP cannot declare natively.
+
 ## OpenAPI builders
 
 * `Tomaj\NetteApi\OpenApi\SchemaRegistry` and `Tomaj\NetteApi\OpenApi\EndpointFilter` are `final` (`EndpointFilter` is also `readonly`). Use composition instead of extending them.

@@ -12,10 +12,9 @@ final class InputValidator
 {
     /**
      * Validate expected type of the input value.
-     * @param mixed $value
      * @param InputType|string|null $expectedType
      */
-    public function validate($value, $expectedType = null): ValidationResultInterface
+    public function validate(mixed $value, InputType|string|null $expectedType = null): ValidationResultInterface
     {
         $expectedType = InputType::toValue($expectedType);
 
@@ -66,10 +65,9 @@ final class InputValidator
 
     /**
      * Transform the input value to the expected type if possible.
-     * @param mixed $value
      * @param InputType|string|null $expectedType
      */
-    public function transformType($value, $expectedType = null, bool $isRequired = false): mixed
+    public function transformType(mixed $value, InputType|string|null $expectedType = null, bool $isRequired = false): mixed
     {
         $expectedType = InputType::toValue($expectedType);
 

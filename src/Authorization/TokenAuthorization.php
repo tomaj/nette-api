@@ -10,20 +10,11 @@ use Tomaj\NetteApi\Misc\TokenRepositoryInterface;
 
 abstract class TokenAuthorization implements ApiAuthorizationInterface, AuthorizationIdentityInterface
 {
-    /**
-     * @var TokenRepositoryInterface
-     */
-    protected $tokenRepository;
+    protected TokenRepositoryInterface $tokenRepository;
 
-    /**
-     * @var string|null
-     */
-    protected $errorMessage = null;
+    protected ?string $errorMessage = null;
 
-    /**
-     * @var IpDetectorInterface
-     */
-    protected $ipDetector;
+    protected IpDetectorInterface $ipDetector;
 
     private ?string $identity = null;
 

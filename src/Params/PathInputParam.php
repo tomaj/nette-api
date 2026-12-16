@@ -12,7 +12,7 @@ use Tomaj\NetteApi\Validation\InputValidator;
  */
 class PathInputParam extends InputParam
 {
-    protected $type = self::TYPE_PATH;
+    protected string $type = self::TYPE_PATH;
 
     /**
      * @param InputType|string|null $valueType expected value type, see InputType

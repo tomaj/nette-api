@@ -6,7 +6,7 @@ namespace Tomaj\NetteApi\Params;
 
 class CookieInputParam extends InputParam
 {
-    protected $type = self::TYPE_COOKIE;
+    protected string $type = self::TYPE_COOKIE;
 
     #[\Override]
     public function getValue(): mixed
