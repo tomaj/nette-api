@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Handler;
 
+use League\Fractal\Manager;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Handlers\RedocHandler;
 use Tomaj\NetteApi\Handlers\ScalarHandler;
@@ -121,12 +122,12 @@ final class OpenApiUiHandlerTest extends TestCase
     public function testTheFractalManagerOfBaseHandlerIsInitialized(): void
     {
         $handler = new class('/api/v1/openapi') extends ScalarHandler {
-            public function manager(): \League\Fractal\Manager
+            public function manager(): Manager
             {
                 return $this->getFractal();
             }
         };
 
-        $this->assertInstanceOf(\League\Fractal\Manager::class, $handler->manager());
+        $this->assertInstanceOf(Manager::class, $handler->manager());
     }
 }
