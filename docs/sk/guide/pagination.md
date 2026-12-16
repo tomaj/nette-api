@@ -32,7 +32,7 @@ services:
 
 Rozšírenie `ApiLink` neregistruje, takže ho pridajte ako vyššie, keď handler tvorí odkazy. Pozrite si [Odkazy](/sk/guide/links).
 
-Kontajner sa neskompiluje, keď je `defaultLimit` menší ako 1, `maxLimit` menší ako `defaultLimit`, tajomstvo kratšie ako 16 znakov alebo majú dva kľúče rovnaký názov.
+Kontajner sa neskompiluje, keď je `defaultLimit` menší ako 1, `maxLimit` menší ako `defaultLimit`, tajomstvo kratšie ako 16 znakov alebo majú dva kľúče rovnaký názov. Tajomstvo čítané z env je známe až pri spustení kontajnera, takže príliš krátke zlyhá pri vytvorení služby `PaginationConfig`, nie pri kompilácii kontajnera.
 
 ## Stránkovanie podľa offsetu
 
@@ -127,7 +127,7 @@ public function handle(array $params): ResponseInterface
 
 Kurzor sa prenáša v tvare `base64url(json).base64url(hmac)`. Podpis sa overí skôr, ako sa prečíta obsah. Kurzor, ktorý sa zmenil, je podpísaný iným tajomstvom, je dlhší ako 2048 znakov alebo nie je reťazec, sa odmietne. Zmena tajomstva zneplatní všetky kurzory v obehu, takže klienti začnú znova od prvej stránky.
 
-Podpis pokrýva len hodnotu, nie endpoint. Dva endpointy s rovnakým tajomstvom prijmú kurzory toho druhého, preto handler kontroluje typ hodnoty, ktorú číta, ako to robí ukážka cez `is_int()`. Príliš dlhá alebo príliš zanorená hodnota (2048 znakov, 16 úrovní pri požiadavke) sa nepodpíše: `encode()` vyhodí `LogicException`, keď váš kód takýto kurzor vytvorí, preto do neho dajte krátky kľúč poslednej položky, nie celú položku.
+Podpis pokrýva len hodnotu, nie endpoint. Dva endpointy s rovnakým tajomstvom prijmú kurzory toho druhého, preto handler kontroluje typ hodnoty, ktorú číta, ako to robí ukážka cez `is_int()`. Príliš dlhá alebo príliš zanorená hodnota (2048 znakov, 15 úrovní) sa nepodpíše: `encode()` vyhodí `LogicException`, keď váš kód takýto kurzor vytvorí, preto do neho dajte krátky kľúč poslednej položky, nie celú položku.
 
 ## Zlé hodnoty odpovedajú 400
 

@@ -521,15 +521,15 @@ final class NetteApiExtension extends CompilerExtension
     }
 
     /**
-     * api.pagination: the values are checked at compile time, the service holds them for the handlers.
+     * api.pagination: the limits, the keys and a secret written in the neon file are checked at compile time, the service holds them
+     * for the handlers. A secret read from env is checked when the service is created.
      *
      * @param PaginationValue $pagination
      */
     private function addPagination(object $pagination): void
     {
-        // the values are checked here, not when the first request reads them
-        // a secret read from env is a dynamic parameter: only the container knows it, so PaginationConfig checks it at runtime
-        $secret = is_string($pagination->cursorSecret) || $pagination->cursorSecret === null ? $pagination->cursorSecret : str_repeat('x', 16);
+        // a secret read from env is a dynamic parameter that only the container knows: PaginationConfig checks it when it is created
+        $secret = is_string($pagination->cursorSecret) ? $pagination->cursorSecret : null;
         try {
             $keys = new PaginationKeys($pagination->keys->data, $pagination->keys->meta, $pagination->keys->links);
             new PaginationConfig($pagination->defaultLimit, $pagination->maxLimit, $secret, $keys);

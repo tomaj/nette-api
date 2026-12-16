@@ -32,7 +32,7 @@ services:
 
 The extension does not register `ApiLink`, so add it as above when a handler builds links. See [Links](/guide/links).
 
-The container does not compile when `defaultLimit` is below 1, `maxLimit` is below `defaultLimit`, the secret is shorter than 16 characters or two keys have the same name.
+The container does not compile when `defaultLimit` is below 1, `maxLimit` is below `defaultLimit`, the secret is shorter than 16 characters or two keys have the same name. A secret read from env is known only when the container starts, so a short one fails when the `PaginationConfig` service is created, not when the container compiles.
 
 ## Offset pagination
 
@@ -127,7 +127,7 @@ public function handle(array $params): ResponseInterface
 
 The wire form of a cursor is `base64url(json).base64url(hmac)`. The signature is checked before the payload is read. A cursor that was changed, signed with another secret, longer than 2048 characters or not a string is refused. Changing the secret makes every cursor in circulation invalid, so clients start again from the first page.
 
-The signature covers the value only, not the endpoint. Two endpoints with the same secret accept each other's cursors, so a handler checks the type of the value it reads, as the sample does with `is_int()`. A value that is too long or nested too deeply (2048 characters, 16 levels for a request) is not signed: `encode()` throws a `LogicException` when your code builds such a cursor, so keep a short key of the last item in it, not the item.
+The signature covers the value only, not the endpoint. Two endpoints with the same secret accept each other's cursors, so a handler checks the type of the value it reads, as the sample does with `is_int()`. A value that is too long or nested too deeply (2048 characters, 15 levels) is not signed: `encode()` throws a `LogicException` when your code builds such a cursor, so keep a short key of the last item in it, not the item.
 
 ## Bad values answer 400
 

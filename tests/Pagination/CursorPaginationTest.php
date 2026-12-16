@@ -216,6 +216,20 @@ final class CursorPaginationTest extends TestCase
         $pagination->encode(self::nested(16));
     }
 
+    public function testAValueThatIsNotValidJsonIsNotSignedAndTheReasonIsSaid(): void
+    {
+        $pagination = new CursorPagination(null, 20, self::SECRET);
+
+        try {
+            $pagination->encode("\xB1\x31");
+            $this->fail('The value was signed.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('A cursor must be a JSON value: Malformed UTF-8 characters, possibly incorrectly encoded.', $exception->getMessage());
+            $this->assertSame(0, $exception->getCode());
+            $this->assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
+    }
+
     /**
      * @return array<int, mixed>
      */

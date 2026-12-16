@@ -96,7 +96,10 @@ final readonly class CursorPagination
         try {
             $payload = self::base64Url(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES, self::MAX_NESTING));
         } catch (JsonException $exception) {
-            throw new LogicException(sprintf('A cursor can nest arrays at most %d levels deep.', self::MAX_NESTING), 0, $exception);
+            $reason = $exception->getCode() === JSON_ERROR_DEPTH
+                ? sprintf('A cursor can nest arrays at most %d levels deep.', self::MAX_NESTING)
+                : 'A cursor must be a JSON value: ' . $exception->getMessage() . '.';
+            throw new LogicException($reason, previous: $exception);
         }
         $cursor = $payload . '.' . self::base64Url(hash_hmac(self::ALGORITHM, $payload, $this->secret, true));
         if (strlen($cursor) > self::MAX_CURSOR_LENGTH) {
