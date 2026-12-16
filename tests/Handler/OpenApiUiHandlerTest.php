@@ -111,7 +111,6 @@ final class OpenApiUiHandlerTest extends TestCase
         $scalar = new ScalarHandler('/spec');
         $redoc = new RedocHandler('/spec');
 
-        $this->assertSame('/spec', $scalar->getSpecUrl());
         $this->assertSame('API documentation', $scalar->summary());
         $this->assertSame('API documentation with Scalar', $scalar->description());
         $this->assertSame('API documentation with Redoc', $redoc->description());

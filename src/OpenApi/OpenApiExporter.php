@@ -35,14 +35,6 @@ final readonly class OpenApiExporter
     }
 
     /**
-     * @return list<string> the formats this installation can write, yaml needs symfony/yaml
-     */
-    public static function availableFormats(bool $yamlInstalled): array
-    {
-        return $yamlInstalled ? self::FORMATS : ['json'];
-    }
-
-    /**
      * @return string|null the format a file name asks for, null for another extension
      */
     public static function formatOfFile(string $path): ?string
@@ -89,7 +81,7 @@ final readonly class OpenApiExporter
         throw new OpenApiExportException(
             $format === 'yaml'
                 ? "The yaml format needs symfony/yaml. Run 'composer require symfony/yaml' or use --format=json."
-                : sprintf("Unknown format '%s'. Use one of: %s.", $format, implode(', ', self::availableFormats(class_exists(Yaml::class)))),
+                : sprintf("Unknown format '%s'. Use json or yaml.", $format),
         );
     }
 

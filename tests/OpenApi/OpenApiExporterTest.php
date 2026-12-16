@@ -137,14 +137,8 @@ final class OpenApiExporterTest extends TestCase
         $exporter = new OpenApiExporter(self::decider(), ApiFixtures::apiLink(), version: '1');
 
         $this->expectException(OpenApiExportException::class);
-        $this->expectExceptionMessage("Unknown format 'xml'. Use one of: json, yaml.");
+        $this->expectExceptionMessage("Unknown format 'xml'. Use json or yaml.");
         $exporter->render('xml');
-    }
-
-    public function testYamlIsAvailableOnlyWithSymfonyYaml(): void
-    {
-        $this->assertSame(['json', 'yaml'], OpenApiExporter::availableFormats(true));
-        $this->assertSame(['json'], OpenApiExporter::availableFormats(false));
     }
 
     #[DataProvider('provideFiles')]

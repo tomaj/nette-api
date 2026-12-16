@@ -223,7 +223,7 @@ final class OpenApiExportCommandTest extends TestCase
 
         $this->assertSame(Command::INVALID, $tester->execute(['--api-version' => '1', '--format' => 'xml']));
 
-        $this->assertSame("Unknown format 'xml'. Use one of: json, yaml.\n", $tester->getDisplay());
+        $this->assertSame("Unknown format 'xml'. Use json or yaml.\n", $tester->getDisplay());
     }
 
     public function testAnExportErrorIsWrittenAsAnError(): void
@@ -232,7 +232,7 @@ final class OpenApiExportCommandTest extends TestCase
 
         $tester->execute(['--api-version' => '1', '--format' => 'xml'], ['decorated' => true]);
 
-        $this->assertSame("\033[37;41mUnknown format 'xml'. Use one of: json, yaml.\033[39;49m\n", $tester->getDisplay());
+        $this->assertSame("\033[37;41mUnknown format 'xml'. Use json or yaml.\033[39;49m\n", $tester->getDisplay());
     }
 
     public function testVersionThatIsNotClearIsAnUsageError(): void

@@ -44,11 +44,6 @@ abstract class OpenApiUiHandler extends BaseHandler
      */
     abstract protected function body(string $specUrl, string $script): string;
 
-    public function getSpecUrl(): string
-    {
-        return $this->specUrl;
-    }
-
     #[\Override]
     public function summary(): string
     {
