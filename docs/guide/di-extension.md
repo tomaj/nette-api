@@ -323,7 +323,7 @@ api:
 		export: null           # the snapshot file, registers the api:openapi:export command (needs symfony/console)
 		format: null           # json | yaml
 		version: null          # the version to export, also the default of ui.version
-		baseUrl: null          # host URL of servers in the exported document, default http://localhost
+		baseUrl: null          # URL the API is served from, for servers in the exported document, default http://localhost
 		initData: []           # merged into the exported document
 		allowedEndpoints: []   # the allowedEndpoints of OpenApiHandler
 		specBuilder: null      # Class | Class(args) | @service implementing SpecBuilderInterface

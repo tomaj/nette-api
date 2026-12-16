@@ -18,7 +18,7 @@ final readonly class OpenApiExporter
     public const array FORMATS = ['json', 'yaml'];
 
     /**
-     * @param string $baseUrl host url of servers[].url, there is no request to read it from
+     * @param string $baseUrl the URL the API is served from, the base of servers[].url, there is no request to read it from
      * @param string|null $version the endpoints of this version are exported, null is the only version of ApiDecider
      * @param array<string, mixed> $initData same as OpenApiHandler
      * @param array<string|int, mixed> $allowedEndpoints same as OpenApiHandler

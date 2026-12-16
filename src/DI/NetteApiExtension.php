@@ -428,10 +428,11 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         $baseUrl = $openapi->baseUrl ?? 'http://localhost';
-        // a command has no request, so the links come from the router with the configured host as the reference URL
+        // a command has no request, so the links come from the router with the configured URL as the reference URL;
+        // UrlScript drops the last path segment unless it ends with a slash, which would lose /app of https://example.com/app
         $apiLink = new Statement(ApiLink::class, [new Statement(LinkGenerator::class, [
             new Reference(Router::class),
-            new Statement(UrlScript::class, [$baseUrl]),
+            new Statement(UrlScript::class, [rtrim($baseUrl, '/') . '/']),
             new Reference(IPresenterFactory::class),
         ])]);
         $arguments = [

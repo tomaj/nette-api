@@ -125,7 +125,7 @@ oasdiff breaking /tmp/base.yaml openapi.yaml --fail-on ERR
 | `api.openapi.export` | `null` | Súbor so snapshotom. Príkaz sa zaregistruje iba keď je nastavený. |
 | `api.openapi.format` | `null` | `json` alebo `yaml` pre súbor bez známej prípony a pre stdout. |
 | `api.openapi.version` | `null` | Exportovaná verzia. `null` je jediná verzia API. |
-| `api.openapi.baseUrl` | `http://localhost` | URL hostiteľa v `servers` dokumentu, bez cesty. |
+| `api.openapi.baseUrl` | `http://localhost` | URL, z ktorej API beží, základ `servers` v dokumente. Ak API beží v podadresári, pridajte cestu aplikácie, napríklad `https://example.com/app`. |
 | `api.openapi.initData` | `[]` | Pole pridané do dokumentu, `initData` z `OpenApiHandler`. |
 | `api.openapi.allowedEndpoints` | `[]` | `allowedEndpoints` z `OpenApiHandler`. |
 | `api.openapi.specBuilder` | `null` | Služba implementujúca `SpecBuilderInterface`, ako v [OpenAPI](/sk/guide/openapi#buildery). |

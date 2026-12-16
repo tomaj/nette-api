@@ -84,6 +84,31 @@ final class OpenApiExtensionTest extends TestCase
         $this->assertStringContainsString('"x-link": "https://api.example.com/api/v1/echo"', $tester->getDisplay());
     }
 
+    #[DataProvider('provideBaseUrlsWithAPath')]
+    public function testLinksKeepThePathOfTheBaseUrl(string $baseUrl): void
+    {
+        $container = $this->container(<<<NEON
+            api:
+                openapi: {export: openapi.json, baseUrl: '$baseUrl', specBuilder: @specBuilder}
+                endpoints:
+                    - {method: GET, version: 1, package: echo, handler: Tomaj\NetteApi\Handlers\EchoHandler}
+            NEON, 'specBuilder: Tomaj\NetteApi\Test\DI\Fixtures\MarkedSpecBuilder');
+
+        $tester = new CommandTester($container->getService('api.openapi.command'));
+        $tester->execute(['--output' => '-']);
+
+        $this->assertStringContainsString('"x-link": "https://example.com/app/api/v1/echo"', $tester->getDisplay());
+    }
+
+    /**
+     * @return \Iterator<string, array{string}>
+     */
+    public static function provideBaseUrlsWithAPath(): \Iterator
+    {
+        yield 'without a trailing slash' => ['https://example.com/app'];
+        yield 'with a trailing slash' => ['https://example.com/app/'];
+    }
+
     public function testTheExporterIsNotAutowired(): void
     {
         $container = $this->container("api:\n    openapi: {export: openapi.json}\n    endpoints:\n        - {method: GET, version: 1, package: echo, handler: Tomaj\\NetteApi\\Handlers\\EchoHandler}\n");

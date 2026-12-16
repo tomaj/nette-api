@@ -95,7 +95,7 @@ final readonly class ConfigSchema implements Schema
         'openapi.export' => 'Use a file path, for example export: %appDir%/../openapi.yaml.',
         'openapi.format' => "Use 'json' or 'yaml'.",
         'openapi.version' => "Use the version of the endpoints to export, for example version: 1, or in quotes version: '1.10'.",
-        'openapi.baseUrl' => 'Use the host URL without a path, it is the host of the servers item in the spec, for example baseUrl: https://api.example.com.',
+        'openapi.baseUrl' => 'Use the URL the API is served from, it is the base of the servers item in the spec, for example baseUrl: https://api.example.com, or https://example.com/app for an API in a subdirectory.',
         'openapi.initData' => 'Use a map merged into the spec, for example initData: {info: {title: My API}}.',
         'openapi.allowedEndpoints' => "Use a list or a map, for example allowedEndpoints: ['users/list' => get].",
         'openapi.ui' => 'ui is a map, for example ui: {type: scalar, spec: /api/v1/openapi}.',

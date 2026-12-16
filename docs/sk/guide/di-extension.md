@@ -323,7 +323,7 @@ api:
 		export: null           # súbor so snapshotom, zaregistruje príkaz api:openapi:export (potrebuje symfony/console)
 		format: null           # json | yaml
 		version: null          # exportovaná verzia, zároveň predvolená hodnota ui.version
-		baseUrl: null          # URL hostiteľa v servers exportovaného dokumentu, predvolene http://localhost
+		baseUrl: null          # URL, z ktorej API beží, pre servers v exportovanom dokumente, predvolene http://localhost
 		initData: []           # pridá sa do exportovaného dokumentu
 		allowedEndpoints: []   # allowedEndpoints z OpenApiHandler
 		specBuilder: null      # Trieda | Trieda(args) | @sluzba implementujúca SpecBuilderInterface

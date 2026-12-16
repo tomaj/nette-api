@@ -125,7 +125,7 @@ oasdiff breaking /tmp/base.yaml openapi.yaml --fail-on ERR
 | `api.openapi.export` | `null` | The snapshot file. The command is registered only when it is set. |
 | `api.openapi.format` | `null` | `json` or `yaml` for a file without a known extension and for stdout. |
 | `api.openapi.version` | `null` | The version to export. `null` is the only version of the API. |
-| `api.openapi.baseUrl` | `http://localhost` | The host URL of `servers` in the document, without a path. |
+| `api.openapi.baseUrl` | `http://localhost` | The URL the API is served from, the base of `servers` in the document. Add the path of the application when the API is in a subdirectory, such as `https://example.com/app`. |
 | `api.openapi.initData` | `[]` | A map merged into the document, the `initData` of `OpenApiHandler`. |
 | `api.openapi.allowedEndpoints` | `[]` | The `allowedEndpoints` of `OpenApiHandler`. |
 | `api.openapi.specBuilder` | `null` | A service implementing `SpecBuilderInterface`, as in [OpenAPI](/guide/openapi#builders). |
