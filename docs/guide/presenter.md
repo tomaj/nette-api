@@ -5,18 +5,18 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 
 # ApiPresenter pipeline
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request in one method. This page follows it step by step, from the source of 3.x.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request in one method. This page follows it step by step, from the source.
 
 <Diagram name="presenter-1" alt="run() sends CORS headers, finds the endpoint, checks the rate limit, reads params, checks authorization, reports param errors, calls the handler, validates the output and logs the request; exits with 404, 429, 401, 400 and 500" />
 
 | Step | Code | Exit |
 | --- | --- | --- |
 | 1. CORS headers | `sendCorsHeaders()` | |
-| 2. Endpoint | `$this->apiDecider->getApi(...)` | `404` through `DefaultHandler` and `handleNotFound()` |
+| 2. Endpoint | `$this->apiDecider->getApi(...)`, then `matchPath(...)` for `{name}` URLs (first when the URL has segments after the action) | `404` through `DefaultHandler` and `handleNotFound()` |
 | 3. Rate limit | `checkRateLimit($rateLimit)` | `429`, not logged |
 | 4. Read params | `new ParamsProcessor($handler->params())` | |
 | 5. Authorization | `checkAuth($authorization, $params)` | `401` or `500`, not logged |
-| 6. Param errors | `errorHandler->handleInputParams()` | `400`, not logged |
+| 6. Param errors | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` of a typed handler, logged; `400`, not logged |
 | 7. Handler | `$handler->handle($params)` | exception: `500` |
 | 8. Output check | `$output->validate($response)` | no match: `500` |
 | 9. Logger | `logRequest()` | |
@@ -48,11 +48,11 @@ $paramsProcessor = new ParamsProcessor($handler->params());
 $params = $paramsProcessor->isError() ? [] : $paramsProcessor->getValues();
 ```
 
-Every param is read and validated. With an error, `$params` is empty and the error waits for step 6.
+Every param is read and validated. With an error, `$params` is empty and the error waits for step 6. An exception thrown while reading, for example by the constructor of a nested DTO or by a caster, also waits: after the authorization the error handler answers it with `500`.
 
 ## 5. Authorization
 
-`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500` with the exception message, so do not put secrets in it. See [Authorization](/guide/authorization).
+`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy; the exception message is sent as `detail` only when error details are on (3.x sent the message). See [Authorization](/guide/authorization).
 
 ## 6. Param errors
 
@@ -74,7 +74,7 @@ When `ConfiguratorInterface::validateSchema()` is true, the response is compared
 
 ## 9. Logging
 
-If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and `400` are not logged in 3.x. See [Logging](/guide/logging).
+If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and `400` are not logged. See [Logging](/guide/logging).
 
 ## Configuring the presenter
 

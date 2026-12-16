@@ -23,7 +23,8 @@ Jedna požiadavka, ktorá prejde, jedna bez tokenu a jedna so zlým vstupom:
 | Parametre | `InputParam`, `ParamsProcessor` | Načíta a overí vstup; chyby počkajú na autorizáciu | |
 | Autorizácia | `ApiAuthorizationInterface` | Rozhodne, kto smie volať | `401` |
 | Chyby parametrov | `ErrorHandlerInterface::handleInputParams()` | Nahlási neplatný vstup | `400` |
-| Handler | `ApiHandlerInterface`, `BaseHandler` | Vaša logika, vráti odpoveď | ľubovoľný kód |
+| Media typ | `ErrorHandlerInterface::handleUnsupportedMediaType()` | Odmietne telo, ktoré typovaný handler neprijíma, po autorizácii | `415` |
+| Handler | `ApiHandlerInterface`, `BaseHandler`, `TypedHandler` | Vaša logika, vráti odpoveď | ľubovoľný kód |
 | Výstupy | `OutputInterface`, `ConfiguratorInterface` | Overí odpoveď voči schéme | `500` |
 | Chyby | `ErrorHandlerInterface` | Zmení zlyhania na JSON | |
 | Logger | `ApiLoggerInterface` | Zapíše spracované požiadavky | |
@@ -96,7 +97,7 @@ public function handle(array $params): ResponseInterface
 }
 ```
 
-`summary()`, `description()`, `tags()` a `deprecated()` popisujú endpoint pre [OpenAPI](/sk/guide/openapi). Pozrite si [Handlery](/sk/guide/handlers).
+`summary()`, `description()`, `tags()` a `deprecated()` popisujú endpoint pre [OpenAPI](/sk/guide/openapi); `description()`, `tags()` a `deprecated()` sa zobrazia aj vo webovej konzole a `deprecated()` v zozname `ApiListingControl`. Pozrite si [Handlery](/sk/guide/handlers).
 
 ## Výstupy: čo odchádza
 
@@ -112,7 +113,8 @@ public function handle(array $params): ResponseInterface
 | `handleInputParams()` | zlé parametre | `400 wrong input` |
 | `handleSchema()` | výstup nezodpovedá | `500` |
 | `handleAuthorization()` | `authorized()` vrátil false | `401` so správou |
-| `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500` so správou výnimky |
+| `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500 Internal server error`, správa len ako `detail` pri zapnutých detailoch chýb (3.x: `500` so správou) |
+| `handleUnsupportedMediaType()` | typovaný handler dostal telo s iným typom obsahu | `415` |
 
 Pozrite si [Spracovanie chýb](/sk/guide/errors).
 

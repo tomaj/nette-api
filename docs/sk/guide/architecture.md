@@ -1,6 +1,6 @@
 ---
 title: Architektúra
-description: 'Ako ApiPresenter v Nette API 3.x spracuje požiadavku: endpoint, obmedzenie požiadaviek, parametre, autorizácia, handler, kontrola výstupu a logovanie.'
+description: 'Ako ApiPresenter v Nette API spracuje požiadavku: endpoint, obmedzenie požiadaviek, parametre, autorizácia, handler, kontrola výstupu a logovanie.'
 ---
 
 # Architektúra
@@ -16,7 +16,7 @@ Každá API požiadavka ide do jedného presentera, `Tomaj\NetteApi\Presenters\A
 | Presenter | `ApiPresenter` | Spúšťa všetky kroky nižšie. Je `final`. |
 | Zoznam endpointov | `ApiDecider` | `addApi()` registruje endpointy, `getApi()` nájde ten pre požiadavku. |
 | Endpoint | `EndpointIdentifier` | Metóda, verzia, balík a voliteľná akcia. |
-| Handler | `ApiHandlerInterface`, zvyčajne `BaseHandler` | Deklaruje parametre a výstupy, robí samotnú prácu. |
+| Handler | `ApiHandlerInterface`, zvyčajne `BaseHandler` alebo `TypedHandler` | Deklaruje parametre (alebo typované vstupné DTO) a výstupy, robí samotnú prácu. |
 | Autorizácia | `ApiAuthorizationInterface` | Rozhodne, či požiadavka smie bežať. |
 | Obmedzenie požiadaviek | `RateLimiterInterface` | Voliteľné, pre každý endpoint. |
 | Chyby | `ErrorHandlerInterface`, `DefaultErrorHandler` | Zmení zlyhania na JSON odpovede. |
@@ -32,7 +32,7 @@ Celé poradie s kódom a výstupom každého kroku je na jednej stránke: [Sprac
 <Diagram name="architecture-2" alt="Priebeh POST požiadavky: autorizácia, potom chyby parametrov (načítaných pred ňou) a handler, každý s chybovou vetvou cez error handler" />
 
 ::: warning Nie každá odpoveď sa loguje
-Kroky obmedzenia požiadaviek, autorizácie a chýb parametrov skončia predčasne, takže `429`, `401`, `400` a `500` zo zlyhanej autorizácie sa v 3.x k loggeru nedostanú. `404`, odpovede handlera a chyby handlera alebo výstupu sa logujú.
+Kroky obmedzenia požiadaviek, autorizácie a chýb parametrov skončia predčasne, takže `429`, `401`, `400` a `500` zo zlyhanej autorizácie sa k loggeru nedostanú. `404`, odpovede handlera a chyby handlera alebo výstupu sa logujú.
 :::
 
 ## Časté otázky

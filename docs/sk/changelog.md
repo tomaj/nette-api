@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Každé vydanie Nette API od 1.x po 3.6.0 s pridanými, zmenenými, opravenými a nekompatibilnými [BC] položkami aj zmeny pre ďalšie vydanie. Changelog sa vedie po anglicky.
+description: Každé vydanie Nette API od 1.x po 3.7.0 s pridanými, zmenenými, opravenými a nekompatibilnými [BC] položkami aj zmeny pre ďalšie vydanie. Changelog sa vedie po anglicky.
 ---
 
 ::: info
@@ -21,4 +21,4 @@ Spätne nekompatibilnú zmenu. Objavujú sa len v hlavných vydaniach; [návod n
 
 ### Ktoré vydanie opisuje táto dokumentácia?
 
-Radu 3.x po posledné vydanie 3.6.0. Pozrite si [Verzie tejto dokumentácie](/sk/guide/versioning).
+Radu 3.x po posledné vydanie 3.7.0. Pozrite si [Verzie tejto dokumentácie](/sk/guide/versioning).

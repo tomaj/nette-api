@@ -1,6 +1,6 @@
 ---
 title: Referencia
-description: Všetky verejné triedy a rozhrania Nette API 3.x podľa namespace, s jednoriadkovým popisom a odkazom na stránku príručky.
+description: Všetky verejné triedy a rozhrania Nette API podľa namespace, s jednoriadkovým popisom a odkazom na stránku príručky.
 ---
 
 # Referencia
@@ -11,7 +11,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
-| `ApiDecider` | register endpointov: `addApi()`, `getApi()`, `getApis()`, `enableGlobalPreflight()` | [Architektúra](/sk/guide/architecture) |
+| `ApiDecider` | register endpointov: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `enableGlobalPreflight()` | [Architektúra](/sk/guide/architecture) |
 | `Api` | jeden zaregistrovaný endpoint: endpoint, handler, autorizácia, obmedzenie požiadaviek | [Architektúra](/sk/guide/architecture) |
 | `ApiHolder` | používa ho `ApiDecider`: ako uchováva endpoint pred vytvorením handlera; handler môže byť ešte názov triedy alebo služby | [ApiDecider](/sk/guide/api-decider#tri-sposoby-ako-odovzdat-handler) |
 | `EndpointIdentifier` / `EndpointInterface` | metóda, verzia, balík, akcia | [Handlery](/sk/guide/handlers#registracia-handlera) |
@@ -21,28 +21,44 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `Attribute\Authorization`, `Attribute\RateLimit` | autorizácia a obmedzenie požiadaviek pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#autorizacia-a-obmedzenie-poziadaviek) |
 | `Console\OpenApiExportCommand` | príkaz `api:openapi:export`, potrebuje `symfony/console` (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | zostaví OpenAPI dokument mimo požiadavky (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
+| `Attribute\Route` | základ atribútov endpointov vyššie; priamo ho nepoužijete (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
+| `Presenters\CorsMode` (enum) | `Any`, `Off`, `ReflectUnsafe` pre `ApiPresenter::setCorsHeader()` (4.0.0) | [CORS](/sk/guide/cors) |
 | `DI\EndpointDefinition` | jeden endpoint pre `NetteApiExtension::addEndpoint()` z iného rozšírenia (4.0.0) | [DI rozšírenie](/sk/guide/di-extension#moze-endpointy-pridavat-ine-rozsirenie) |
 
 ## Handlery
 
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
-| `Handlers\ApiHandlerInterface`, `BaseHandler` | vaše endpointy | [Handlery](/sk/guide/handlers) |
+| `Handlers\ApiHandlerInterface`, `BaseHandler`, `TypedHandler` | vaše endpointy; `TypedHandler` berie DTO | [Handlery](/sk/guide/handlers), [Typovaný vstup](/sk/guide/typed-input) |
 | `Handlers\OpenApiHandler` | OpenAPI 3.0 dokument | [OpenAPI](/sk/guide/openapi) |
 | `Handlers\ScalarHandler`, `RedocHandler` | HTML stránka, ktorá zobrazí OpenAPI dokument v Scalar alebo Redoc (4.0.0) | [UI dokumentácie API](/sk/guide/api-docs-ui) |
 | `Handlers\ApiListingHandler` | JSON zoznam endpointov vo vlastnej verzii | [Handlery](/sk/guide/handlers#handlery-ktore-su-sucastou-kniznice) |
 | `Handlers\AlwaysOkHandler`, `EchoHandler` | health check a testovacie endpointy | [Handlery](/sk/guide/handlers#handlery-ktore-su-sucastou-kniznice) |
 | `Handlers\DefaultHandler` | `404 Unknown api endpoint` | [Architektúra](/sk/guide/architecture) |
-| `Handlers\CorsPreflightHandler(Interface)` | odpovedá na `OPTIONS` | [CORS](/sk/guide/cors#preflight-poziadavky) |
+| `Handlers\CorsPreflightHandler`, `CorsPreflightHandlerInterface` | odpovedá na `OPTIONS` | [CORS](/sk/guide/cors#preflight-poziadavky) |
 
 ## Parametre a validácia
 
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
-| `Params\GetInputParam`, `PostInputParam`, `PutInputParam`, `CookieInputParam`, `FileInputParam`, `RawInputParam`, `JsonInputParam` | každá jeden vstup | [Parametre](/sk/guide/params) |
-| `Params\InputParam`, `ParamInterface`, `ParamsProcessor` | základná trieda a spracovanie | [Parametre](/sk/guide/params) |
+| `Params\GetInputParam`, `PostInputParam`, `PutInputParam`, `PathInputParam`, `HeaderInputParam`, `BodyInputParam`, `CookieInputParam`, `FileInputParam`, `RawInputParam`, `JsonInputParam` | každá jeden vstup | [Parametre](/sk/guide/params) |
+| `Params\InputParam`, `ParamInterface`, `ParamsProcessor`, `ParamType` (enum) | základná trieda, spracovanie a druh parametra | [Parametre](/sk/guide/params) |
 | `Validation\InputValidator`, `JsonSchemaValidator`, `InputType` (enum) | kontroly hodnôt | [Parametre](/sk/guide/params#typy) |
-| `ValidationResult\ValidationResult(Interface)` | výsledok kontroly | [Parametre](/sk/guide/params) |
+| `ValidationResult\ValidationResult`, `ValidationResultInterface` | výsledok kontroly | [Parametre](/sk/guide/params) |
+
+## Typovaný vstup (4.0.0)
+
+| Trieda | Čo robí | Príručka |
+| --- | --- | --- |
+| `Input\Query`, `Path`, `Header`, `Body`, `File` | atribúty, ktoré určujú, odkiaľ sa property DTO číta | [Typovaný vstup](/sk/guide/typed-input#atributy-zdroja) |
+| `Input\Consumes`, `Input\FileUpload` | obmedzí akceptované media typy tela; typovaná hodnota nahraného súboru | [Telo, súbory a typy obsahu](/sk/guide/typed-input-body) |
+| `Input\Cast`, `CasterInterface`, `OpenApiCasterInterface`, `CastException` | vlastná konverzia jednej property | [Konverzia](/sk/guide/typed-input-conversion#vlastne-konverzie-cez-cast) |
+| `Input\DateFormat`, `UnixTimestamp`, `Split` | vstavané castery | [Konverzia](/sk/guide/typed-input-conversion#vstavane-castery-a-cesky-datum) |
+| `Validation\Range`, `Length`, `Pattern`, `Email` | vstavané validačné obmedzenia | [Validačné obmedzenia](/sk/guide/typed-input-conversion#validacne-obmedzenia) |
+| `Validation\ConstraintInterface`, `ConstraintContext` | vaše vlastné validačné obmedzenia | [Vlastné validačné obmedzenia](/sk/guide/typed-input-conversion#vlastne-validacne-obmedzenia) |
+| `Params\MappedInputParam` | `InputParam` vygenerovaný pre jednu property DTO | [Typovaný vstup](/sk/guide/typed-input) |
+
+Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper, metadáta, schéma a pomocníci konverzie). Nie sú uvedené a nie sú určené na rozširovanie ani na priame volanie.
 
 ## Odpovede a výstupy
 
@@ -63,20 +79,29 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `Authorization\ApiAuthorizationInterface`, `TokenAuthorization` | vlastná autorizácia | [Autorizácia](/sk/guide/authorization#vlastna-autorizacia) |
 | `Misc\TokenRepositoryInterface`, `StaticTokenRepository` | tokeny a ich IP | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
 | `Misc\IpDetectorInterface`, `IpDetector`, `StaticIpDetector` | IP klienta | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
-| `RateLimit\RateLimiterInterface`, `RateLimitResult`, `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `RateLimiterChain`, `NoRateLimit` | obmedzenie požiadaviek (4.0.0) |
-| `RateLimit\Algorithm\RateLimitAlgorithmInterface`, `Storage\RateLimitStorageInterface`, `Key\RateLimitKeyInterface`, `Redis\RedisClientInterface`, `Storage\KeyValueStorage`, `Authorization\AuthorizationIdentityInterface` | vlastné algoritmy, úložiská, kľúče, Redis klienti a identita volajúceho (4.0.0) |
-| `RateLimit\RateLimitInterface`, `RateLimitResponse` | obmedzenie z 3.x, zastarané, odstránené v 5.0 | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `RateLimit\RateLimiterInterface`, `RateLimitResult`, `RateLimitContext`, `RateLimitStage` (enum), `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `StorageRateLimiter`, `RateLimiterChain`, `NoRateLimit` | limitery a čo dostávajú a vracajú (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `RateLimit\Algorithm\RateLimitAlgorithmInterface`, `RedisScriptAlgorithmInterface`, `FixedWindow`, `SlidingWindow`, `TokenBucket`, `RateLimit\RateLimitAlgorithm` (enum) | algoritmy a rozhranie pre vlastné (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `RateLimit\Storage\RateLimitStorageInterface`, `KeyValueStorage`, `InMemoryStorage`, `NetteCacheStorage`, `RedisStorage`, `LazyStorage`, `AlgorithmStep`, `StorageResult`, `RateLimitStorageException`, `Redis\RedisClientInterface`, `PhpRedisClient`, `PredisClient` | kde sa držia počítadlá, s Redis klientmi (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | čí limit požiadavka využíva (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | čítanie intervalov, hodiny limiterov a identita volajúceho (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `Exception\InvalidTokenException` | vyhodí ju repozitár tokenov pre neplatný token | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
+| `RateLimit\RateLimitInterface` (zastarané), `LegacyRateLimitAdapter`, `RateLimitResponse` | obmedzenie z 3.x; `RateLimitInterface` a jeho adaptér sa odstránia v 5.0 | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 
 ## Logovanie, odkazy a konzola
 
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
 | `Logger\ApiLoggerInterface` | log požiadaviek | [Logovanie](/sk/guide/logging) |
+| `Logger\LogMasking`, `LogMaskMode` (enum), `LogValueMasker`, `LogValueMaskerInterface` | ktoré hlavičky a query parametre sa v logu maskujú a ako (4.0.0) | [Logovanie](/sk/guide/logging#maskovanie) |
 | `Link\ApiLink`, `ApiLinkExtension`, `ApiLinkNode` | URL a tag `{apiLink}` | [Odkazy](/sk/guide/links) |
 | `Component\ApiListingControl`, `ApiConsoleControl`, `ApiConsoleFormFactoryInterface`, `DefaultApiConsoleFormFactory` | webová konzola | [Webová konzola](/sk/guide/console) |
 | `Misc\ConsoleRequest`, `ConsoleResponse` | cURL požiadavka konzoly | [Webová konzola](/sk/guide/console) |
-| `Misc\CorsOriginAllowlist` | interné (`@internal`), používa ho `setCorsAllowedOrigins()`; vo 4.0 sa môže zmeniť | [CORS](/sk/guide/cors#povolene-originy) |
+| `Misc\CorsOriginValidatorInterface` | za behu rozhoduje, ktoré originy smú volať API (4.0.0) | [CORS](/sk/guide/cors#dynamicke-originy) |
+| `Misc\CorsOriginAllowlist` | interné (`@internal`), používa ho `setCorsAllowedOrigins()`; môže sa zmeniť | [CORS](/sk/guide/cors#povolene-originy) |
 | `Misc\OpenApiTransform` | pomocné funkcie pre OpenAPI | [OpenAPI](/sk/guide/openapi) |
+| `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
+
+Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Časté otázky
 
@@ -84,7 +109,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 
 `Presenters\ApiPresenter`, `Error\DefaultErrorHandler`, Latte triedy `Link\ApiLinkExtension` a `Link\ApiLinkNode` a interná `Misc\CorsOriginAllowlist` sú `final`; namiesto dedenia ich obaľte. Pozrite si [Spracovanie chýb](/sk/guide/errors#vlastny-error-handler).
 
-Od verzie 4.0 sú `final` aj: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, výstupné konfigurátory `DebuggerConfigurator`, `EnvConfigurator` a `QueryConfigurator` a `OpenApi\SchemaRegistry` a `OpenApi\EndpointFilter`. Namiesto dedenia implementujte príslušné rozhranie (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimitInterface`, `ConfiguratorInterface`, …). Handlery, parametre, výstupy, odpovede, autorizácie, OpenAPI buildery, `ApiDecider`, `ApiLink`, komponenty konzoly a `DefaultApiConsoleFormFactory` sa dajú ďalej rozširovať. Výnimkou je `Handlers\DefaultHandler`, ktorý je `final`; vlastnú `404` vráťte z metódy `handleNotFound()` error handlera.
+Od verzie 4.0 sú `final` aj: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, výstupné konfigurátory `DebuggerConfigurator`, `EnvConfigurator` a `QueryConfigurator` a `OpenApi\SchemaRegistry` a `OpenApi\EndpointFilter`. Namiesto dedenia implementujte príslušné rozhranie (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimiterInterface`, `ConfiguratorInterface`, …). Handlery, parametre, výstupy, odpovede, autorizácie, OpenAPI buildery, `ApiDecider`, `ApiLink`, komponenty konzoly a `DefaultApiConsoleFormFactory` sa dajú ďalej rozširovať. Výnimkou je `Handlers\DefaultHandler`, ktorý je `final`; vlastnú `404` vráťte z metódy `handleNotFound()` error handlera.
 
 ### Kde nájdem signatúry metód?
 
@@ -92,7 +117,7 @@ V zdrojovom kóde na [GitHube](https://github.com/tomaj/nette-api/tree/master/sr
 
 ### Ktoré triedy sú zastarané?
 
-Žiadne. `setExample()` pri parametroch a výstupoch bolo vo verzii 4.0 odstránené; použite `addExample()`. Staré `StaticBearerTokenRepository` a `BearerTokenRepositoryInterface` boli vo verzii 4.0 odstránené. Použite `StaticTokenRepository` a `TokenRepositoryInterface`, ktoré fungujú rovnako.
+`RateLimit\RateLimitInterface` a jeho adaptér `LegacyRateLimitAdapter` (použite `RateLimiterInterface` alebo vstavaný limiter; odstránenie v 5.0). `setExample()` pri parametroch a výstupoch bolo vo verzii 4.0 odstránené; použite `addExample()`. Staré `StaticBearerTokenRepository` a `BearerTokenRepositoryInterface` boli vo verzii 4.0 odstránené. Použite `StaticTokenRepository` a `TokenRepositoryInterface`, ktoré fungujú rovnako.
 
 ### Existuje DI rozšírenie?
 

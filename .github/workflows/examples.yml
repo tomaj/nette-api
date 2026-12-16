@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [ hello-world, params-validation, auth, cors, openapi-console, logging-errors, custom-authorization, json-body, file-upload, pagination, versions, rate-limit, testing, problem-details, di-extension, attributes, openapi-snapshot, client-generation ]
+        example: [ hello-world, params-validation, auth, cors, openapi-console, logging-errors, custom-authorization, json-body, file-upload, pagination, versions, rate-limit, testing, problem-details, di-extension, attributes, typed-input, openapi-snapshot, client-generation ]
 
     name: Example ${{ matrix.example }}
 
@@ -45,3 +45,21 @@ jobs:
 
       - name: Run the example against this checkout
         run: examples/ci/example.sh ${{ matrix.example }}
+
+  helpers:
+    # On Linux PHP stops the workers of a killed web server itself, so workers left behind show only on macOS.
+    runs-on: macos-latest
+
+    name: Example helpers
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main after 2.40.0 (PHP 8.6 stable)
+        with:
+          php-version: '8.4'
+
+      - name: Check that the example servers are stopped
+        run: examples/ci/lib-test.sh

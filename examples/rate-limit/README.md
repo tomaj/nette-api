@@ -4,6 +4,8 @@ An app-wide rate limit with overrides per endpoint: `perIp` for every endpoint, 
 
 Documentation: [tomaj.github.io/nette-api/examples/rate-limit](https://tomaj.github.io/nette-api/examples/rate-limit)
 
+Needs nette-api 4.0.
+
 ## Run it
 
 ```bash

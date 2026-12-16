@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: Every public class and interface of Nette API 3.x by namespace, with a one line description and a link to the guide page.
+description: Every public class and interface of Nette API by namespace, with a one line description and a link to the guide page.
 ---
 
 # Reference
@@ -11,7 +11,7 @@ All classes live under `Tomaj\NetteApi`.
 
 | Class | What it does | Guide |
 | --- | --- | --- |
-| `ApiDecider` | registry of endpoints: `addApi()`, `getApi()`, `getApis()`, `enableGlobalPreflight()` | [Architecture](/guide/architecture) |
+| `ApiDecider` | registry of endpoints: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `enableGlobalPreflight()` | [Architecture](/guide/architecture) |
 | `Api` | one registered endpoint: endpoint, handler, authorization, rate limit | [Architecture](/guide/architecture) |
 | `ApiHolder` | used inside `ApiDecider`: how it stores an endpoint before its handler is created; the handler can still be a class or service name | [ApiDecider](/guide/api-decider#three-ways-to-pass-a-handler) |
 | `EndpointIdentifier` / `EndpointInterface` | method, version, package, action | [Handlers](/guide/handlers#registering-a-handler) |
@@ -22,27 +22,43 @@ All classes live under `Tomaj\NetteApi`.
 | `Console\OpenApiExportCommand` | the `api:openapi:export` command, needs `symfony/console` (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | builds the OpenAPI document outside of a request (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `DI\EndpointDefinition` | one endpoint for `NetteApiExtension::addEndpoint()` from another extension (4.0.0) | [DI extension](/guide/di-extension#can-another-extension-add-endpoints) |
+| `Attribute\Route` | the base of the endpoint attributes above; you do not use it directly (4.0.0) | [Attribute endpoints](/guide/attributes) |
+| `Presenters\CorsMode` (enum) | `Any`, `Off`, `ReflectUnsafe` for `ApiPresenter::setCorsHeader()` (4.0.0) | [CORS](/guide/cors) |
 
 ## Handlers
 
 | Class | What it does | Guide |
 | --- | --- | --- |
-| `Handlers\ApiHandlerInterface`, `BaseHandler` | your endpoints | [Handlers](/guide/handlers) |
+| `Handlers\ApiHandlerInterface`, `BaseHandler`, `TypedHandler` | your endpoints; `TypedHandler` takes a DTO | [Handlers](/guide/handlers), [Typed input](/guide/typed-input) |
 | `Handlers\OpenApiHandler` | OpenAPI 3.0 document | [OpenAPI](/guide/openapi) |
 | `Handlers\ScalarHandler`, `RedocHandler` | HTML page that shows the OpenAPI document in Scalar or Redoc (4.0.0) | [API docs UI](/guide/api-docs-ui) |
 | `Handlers\ApiListingHandler` | JSON list of the endpoints in its own version | [Handlers](/guide/handlers#handlers-that-ship-with-the-library) |
 | `Handlers\AlwaysOkHandler`, `EchoHandler` | health check and test endpoints | [Handlers](/guide/handlers#handlers-that-ship-with-the-library) |
 | `Handlers\DefaultHandler` | `404 Unknown api endpoint` | [Architecture](/guide/architecture) |
-| `Handlers\CorsPreflightHandler(Interface)` | answers `OPTIONS` | [CORS](/guide/cors#preflight-requests) |
+| `Handlers\CorsPreflightHandler`, `CorsPreflightHandlerInterface` | answers `OPTIONS` | [CORS](/guide/cors#preflight-requests) |
 
 ## Params and validation
 
 | Class | What it does | Guide |
 | --- | --- | --- |
-| `Params\GetInputParam`, `PostInputParam`, `PutInputParam`, `CookieInputParam`, `FileInputParam`, `RawInputParam`, `JsonInputParam` | one input each | [Params](/guide/params) |
-| `Params\InputParam`, `ParamInterface`, `ParamsProcessor` | the base class and the processing | [Params](/guide/params) |
+| `Params\GetInputParam`, `PostInputParam`, `PutInputParam`, `PathInputParam`, `HeaderInputParam`, `BodyInputParam`, `CookieInputParam`, `FileInputParam`, `RawInputParam`, `JsonInputParam` | one input each | [Params](/guide/params) |
+| `Params\InputParam`, `ParamInterface`, `ParamsProcessor`, `ParamType` (enum) | the base class, the processing and the kind of a param | [Params](/guide/params) |
 | `Validation\InputValidator`, `JsonSchemaValidator`, `InputType` (enum) | value checks | [Params](/guide/params#types) |
-| `ValidationResult\ValidationResult(Interface)` | the result of a check | [Params](/guide/params) |
+| `ValidationResult\ValidationResult`, `ValidationResultInterface` | the result of a check | [Params](/guide/params) |
+
+## Typed input (4.0.0)
+
+| Class | What it does | Guide |
+| --- | --- | --- |
+| `Input\Query`, `Path`, `Header`, `Body`, `File` | attributes that say where a DTO property is read from | [Typed input](/guide/typed-input#source-attributes) |
+| `Input\Consumes`, `Input\FileUpload` | restricts the accepted body media types; the typed upload value | [Body, files and content types](/guide/typed-input-body) |
+| `Input\Cast`, `CasterInterface`, `OpenApiCasterInterface`, `CastException` | a custom conversion of one property | [Conversion](/guide/typed-input-conversion#custom-conversions-with-cast) |
+| `Input\DateFormat`, `UnixTimestamp`, `Split` | built-in casters | [Conversion](/guide/typed-input-conversion#built-in-casters-and-a-czech-date) |
+| `Validation\Range`, `Length`, `Pattern`, `Email` | built-in constraints | [Constraints](/guide/typed-input-conversion#constraints) |
+| `Validation\ConstraintInterface`, `ConstraintContext` | your own constraints | [Custom constraints](/guide/typed-input-conversion#custom-constraints) |
+| `Params\MappedInputParam` | the `InputParam` generated for one DTO property | [Typed input](/guide/typed-input) |
+
+The other classes of the `Input` namespace are the machinery behind these (compiler, mapper, metadata, schema and conversion helpers). They are not listed and are not meant to be extended or called directly.
 
 ## Responses and outputs
 
@@ -63,20 +79,29 @@ All classes live under `Tomaj\NetteApi`.
 | `Authorization\ApiAuthorizationInterface`, `TokenAuthorization` | your own | [Authorization](/guide/authorization#your-own-authorization) |
 | `Misc\TokenRepositoryInterface`, `StaticTokenRepository` | tokens and their IPs | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
 | `Misc\IpDetectorInterface`, `IpDetector`, `StaticIpDetector` | the client IP | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
-| `RateLimit\RateLimiterInterface`, `RateLimitResult`, `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `RateLimiterChain`, `NoRateLimit` | rate limiting (4.0.0) |
-| `RateLimit\Algorithm\RateLimitAlgorithmInterface`, `Storage\RateLimitStorageInterface`, `Key\RateLimitKeyInterface`, `Redis\RedisClientInterface`, `Storage\KeyValueStorage`, `Authorization\AuthorizationIdentityInterface` | own algorithms, storages, keys, Redis clients and the identity of a caller (4.0.0) |
-| `RateLimit\RateLimitInterface`, `RateLimitResponse` | the 3.x rate limit, deprecated, removed in 5.0 | [Rate limiting](/guide/rate-limit) |
+| `RateLimit\RateLimiterInterface`, `RateLimitResult`, `RateLimitContext`, `RateLimitStage` (enum), `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `StorageRateLimiter`, `RateLimiterChain`, `NoRateLimit` | the limiters and what they get and return (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `RateLimit\Algorithm\RateLimitAlgorithmInterface`, `RedisScriptAlgorithmInterface`, `FixedWindow`, `SlidingWindow`, `TokenBucket`, `RateLimit\RateLimitAlgorithm` (enum) | the algorithms, and the interface for your own (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `RateLimit\Storage\RateLimitStorageInterface`, `KeyValueStorage`, `InMemoryStorage`, `NetteCacheStorage`, `RedisStorage`, `LazyStorage`, `AlgorithmStep`, `StorageResult`, `RateLimitStorageException`, `Redis\RedisClientInterface`, `PhpRedisClient`, `PredisClient` | where the counters are kept, with the Redis clients (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | whose quota a request uses (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | interval parsing, the clock of the limiters and the identity of a caller (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `Exception\InvalidTokenException` | thrown by a token repository for a token that is not valid | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
+| `RateLimit\RateLimitInterface` (deprecated), `LegacyRateLimitAdapter`, `RateLimitResponse` | the 3.x rate limit; `RateLimitInterface` and its adapter are removed in 5.0 | [Rate limiting](/guide/rate-limit) |
 
 ## Logging, links and console
 
 | Class | What it does | Guide |
 | --- | --- | --- |
 | `Logger\ApiLoggerInterface` | request log | [Logging](/guide/logging) |
+| `Logger\LogMasking`, `LogMaskMode` (enum), `LogValueMasker`, `LogValueMaskerInterface` | which headers and query parameters are masked in the log and how (4.0.0) | [Logging](/guide/logging#masking) |
 | `Link\ApiLink`, `ApiLinkExtension`, `ApiLinkNode` | URLs and the `{apiLink}` tag | [Links](/guide/links) |
 | `Component\ApiListingControl`, `ApiConsoleControl`, `ApiConsoleFormFactoryInterface`, `DefaultApiConsoleFormFactory` | web console | [Web console](/guide/console) |
 | `Misc\ConsoleRequest`, `ConsoleResponse` | the console's cURL request | [Web console](/guide/console) |
-| `Misc\CorsOriginAllowlist` | internal (`@internal`), used by `setCorsAllowedOrigins()`; may change in 4.0 | [CORS](/guide/cors#allowed-origins) |
+| `Misc\CorsOriginValidatorInterface` | decides at request time which origins may call the API (4.0.0) | [CORS](/guide/cors#dynamic-origins) |
+| `Misc\CorsOriginAllowlist` | internal (`@internal`), used by `setCorsAllowedOrigins()`; may change | [CORS](/guide/cors#allowed-origins) |
 | `Misc\OpenApiTransform` | helpers for OpenAPI | [OpenAPI](/guide/openapi) |
+| `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
+
+The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 
 ## FAQ
 
@@ -84,7 +109,7 @@ All classes live under `Tomaj\NetteApi`.
 
 `Presenters\ApiPresenter`, `Error\DefaultErrorHandler`, the Latte classes `Link\ApiLinkExtension` and `Link\ApiLinkNode`, and the internal `Misc\CorsOriginAllowlist` are `final`; wrap them instead of extending. See [Error handling](/guide/errors#your-own-error-handler).
 
-Since 4.0 these are `final` too: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, the output configurators `DebuggerConfigurator`, `EnvConfigurator` and `QueryConfigurator`, and `OpenApi\SchemaRegistry` and `OpenApi\EndpointFilter`. Implement the matching interface (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimitInterface`, `ConfiguratorInterface`, …) instead of extending them. Handlers, params, outputs, responses, authorizations, the OpenAPI builders, `ApiDecider`, `ApiLink`, the console components and `DefaultApiConsoleFormFactory` stay open for extension. The exception is `Handlers\DefaultHandler`, which is `final`; customize the `404` in the error handler's `handleNotFound()`.
+Since 4.0 these are `final` too: `Api`, `ApiHolder`, `EndpointIdentifier`, `Authorization\NoAuthorization`, `RateLimit\NoRateLimit`, `RateLimit\RateLimitResponse`, `Misc\IpDetector`, `Misc\StaticIpDetector`, `Misc\StaticTokenRepository`, `Misc\ConsoleRequest`, `Misc\ConsoleResponse`, `Misc\OpenApiTransform`, `Params\ParamsProcessor`, `Validation\InputValidator`, `Validation\JsonSchemaValidator`, `ValidationResult\ValidationResult`, the output configurators `DebuggerConfigurator`, `EnvConfigurator` and `QueryConfigurator`, and `OpenApi\SchemaRegistry` and `OpenApi\EndpointFilter`. Implement the matching interface (`IpDetectorInterface`, `TokenRepositoryInterface`, `ApiAuthorizationInterface`, `RateLimiterInterface`, `ConfiguratorInterface`, …) instead of extending them. Handlers, params, outputs, responses, authorizations, the OpenAPI builders, `ApiDecider`, `ApiLink`, the console components and `DefaultApiConsoleFormFactory` stay open for extension. The exception is `Handlers\DefaultHandler`, which is `final`; customize the `404` in the error handler's `handleNotFound()`.
 
 ### Where are the method signatures?
 
@@ -92,7 +117,7 @@ In the source on [GitHub](https://github.com/tomaj/nette-api/tree/master/src); t
 
 ### Which classes are deprecated?
 
-None. `setExample()` on params and outputs was removed in 4.0; use `addExample()`. The old `StaticBearerTokenRepository` and `BearerTokenRepositoryInterface` were removed in 4.0. Use `StaticTokenRepository` and `TokenRepositoryInterface`, which work the same way.
+`RateLimit\RateLimitInterface` and its adapter `LegacyRateLimitAdapter` (use `RateLimiterInterface` or a built-in limiter; removal in 5.0). `setExample()` on params and outputs was removed in 4.0; use `addExample()`. The old `StaticBearerTokenRepository` and `BearerTokenRepositoryInterface` were removed in 4.0. Use `StaticTokenRepository` and `TokenRepositoryInterface`, which work the same way.
 
 ### Is there a DI extension?
 

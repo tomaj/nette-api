@@ -55,7 +55,7 @@ V presenteri, predvolene; `common.neon` len pridá `X-Session` a `session_id`. T
 
 ### Prečo 400 nie je v api.log?
 
-Zlý vstup v 3.x skončí pred loggerom. Pozrite si [Logovanie](/sk/guide/logging#co-sa-loguje).
+Zlý vstup skončí pred loggerom. Pozrite si [Logovanie](/sk/guide/logging#co-sa-loguje).
 
 ### Kde sú výnimky?
 

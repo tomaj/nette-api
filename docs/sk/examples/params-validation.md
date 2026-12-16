@@ -17,7 +17,7 @@ Zoznam používateľov s filtrami, `GET /api/v1/users`, a vytvorenie používate
 
 - `status` povoľuje len `active` alebo `inactive`; `?status=deleted` vráti `400`.
 - `id` má viac hodnôt, `?id[]=2&id[]=3`.
-- `limit` je celé číslo. `?limit=abc` v 3.x **nie je** chyba: hodnota sa zmení na `null` a handler použije 10. Pozrite si [Parametre](/sk/guide/params#typy).
+- `limit` je celé číslo. `?limit=abc` **nie je** chyba: hodnota sa zmení na `null` a handler použije 10. Pozrite si [Parametre](/sk/guide/params#typy).
 
 ## JSON telo
 

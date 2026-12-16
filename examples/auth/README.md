@@ -1,8 +1,10 @@
 # Authorization and rate limit
 
-Bearer token, X-API-Key header, HTTP Basic with `hash_equals()`, IP restrictions that cannot be spoofed, and 3 requests per minute.
+Bearer token, X-API-Key header, the built-in HTTP Basic, IP restrictions that cannot be spoofed, and 3 requests per minute.
 
 Documentation: [tomaj.github.io/nette-api/examples/auth](https://tomaj.github.io/nette-api/examples/auth)
+
+Needs nette-api 4.0.
 
 ## Run it
 

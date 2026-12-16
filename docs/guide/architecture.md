@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: How ApiPresenter handles a request in Nette API 3.x - endpoint lookup, rate limit, params, authorization, the handler, output schema check and logging.
+description: How ApiPresenter handles a request - endpoint lookup, rate limit, params, authorization, the handler, output schema check and logging.
 ---
 
 # Architecture
@@ -16,7 +16,7 @@ Every API request goes to one presenter, `Tomaj\NetteApi\Presenters\ApiPresenter
 | Presenter | `ApiPresenter` | Runs every step below. It is `final`. |
 | Endpoint list | `ApiDecider` | `addApi()` registers endpoints, `getApi()` finds the one for a request. |
 | Endpoint | `EndpointIdentifier` | Method, version, package and optional action. |
-| Handler | `ApiHandlerInterface`, usually `BaseHandler` | Declares params and outputs, does the work. |
+| Handler | `ApiHandlerInterface`, usually `BaseHandler` or `TypedHandler` | Declares params (or a typed input DTO) and outputs, does the work. |
 | Authorization | `ApiAuthorizationInterface` | Says whether the request may run. |
 | Rate limit | `RateLimiterInterface` | Optional, per endpoint. |
 | Errors | `ErrorHandlerInterface`, `DefaultErrorHandler` | Turns failures into JSON responses. |
@@ -32,7 +32,7 @@ The full order, with the code and the exit of every step, is on one page: [ApiPr
 <Diagram name="architecture-2" alt="Sequence of a POST request: authorization, then param errors (read before it) and the handler, each with its error branch through the error handler" />
 
 ::: warning Not every response is logged
-The rate limit, authorization and param error steps return early, so `429`, `401`, `400` and the `500` of a failing authorization never reach the logger in 3.x. `404`, handler responses and handler or output errors are logged.
+The rate limit, authorization and param error steps return early, so `429`, `401`, `400` and the `500` of a failing authorization never reach the logger. `404`, handler responses and handler or output errors are logged.
 :::
 
 ## FAQ

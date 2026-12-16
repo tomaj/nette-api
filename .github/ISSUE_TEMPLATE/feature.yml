@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a change or a new capability for nette-api
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. For a security problem, do not use this form: see [SECURITY.md](https://github.com/tomaj/nette-api/blob/master/SECURITY.md).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and what gets in the way today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: How the API, configuration or documentation should look.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: breaking
+    attributes:
+      label: Compatibility
+      options:
+        - label: I know whether this changes behaviour for existing users, and I have described it above.
+          required: true

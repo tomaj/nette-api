@@ -3,8 +3,8 @@
     "description": "tomaj/nette-api example: bearer tokens, API keys, HTTP Basic, IP restrictions and a rate limit",
     "type": "project",
     "require": {
-        "php": ">=8.3",
-        "tomaj/nette-api": "^3.6",
+        "php": ">=8.4",
+        "tomaj/nette-api": "^4.0",
         "nette/bootstrap": "^3.2"
     },
     "autoload": {
