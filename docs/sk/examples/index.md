@@ -36,7 +36,7 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'JSON a surové telo', text: 'JSON telo overené schémou a CSV telo.', link: '/sk/examples/json-body' },
   { title: 'Nahrávanie súborov', text: 'Jeden aj viac súborov, overená veľkosť a skutočný typ.', link: '/sk/examples/file-upload' },
   { title: 'Typovaný vstup', text: 'Readonly DTO pre query, path, header, JSON alebo formulár a súbor (potrebuje 4.0.0).', link: '/sk/examples/typed-input' },
-  { title: 'Stránkovanie', text: 'Typované parametre stránky, povolené hodnoty, odkazy, výstup pre každý kód.', link: '/sk/examples/pagination' },
+  { title: 'Stránkovanie', text: 'Stránky podľa offsetu a kurzora, podpísané kurzory, data, meta a links, hlavička Link.', link: '/sk/examples/pagination' },
   { title: 'Verzie API', text: 'v1 a v2 jedného endpointu, hlavičky zastarania, OpenAPI pre každú verziu.', link: '/sk/examples/versions' },
   { title: 'Obmedzenie požiadaviek', text: 'Predvolený limit na IP, kvóta na API kľúč, #[RateLimit] a endpoint bez limitu (potrebuje 4.0).', link: '/sk/examples/rate-limit' },
   { title: 'Testovanie', text: 'PHPUnit testy handlera, parametrov, výstupov a autorizácie.', link: '/sk/examples/testing' },

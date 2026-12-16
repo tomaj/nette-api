@@ -142,6 +142,7 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 | OpenAPI, web console, `{apiLink}` | [OpenAPI](https://tomaj.github.io/nette-api/guide/openapi), [Web console](https://tomaj.github.io/nette-api/guide/console), [Links and versions](https://tomaj.github.io/nette-api/guide/links) |
 | Export the OpenAPI spec, fail CI when it changes, Scalar and Redoc pages, TypeScript and PHP clients (4.0) | [OpenAPI export and CI check](https://tomaj.github.io/nette-api/guide/openapi-export), [API docs UI](https://tomaj.github.io/nette-api/guide/api-docs-ui), [Generating clients](https://tomaj.github.io/nette-api/guide/client-generation) |
 | One `api:` neon section instead of services (4.0) | [DI extension](https://tomaj.github.io/nette-api/guide/di-extension) |
+| Offset and cursor pagination with signed cursors and a `Link` header (4.0) | [Pagination](https://tomaj.github.io/nette-api/guide/pagination) |
 | `#[Get(1, 'users')]` on the handler class (4.0) | [Attribute endpoints](https://tomaj.github.io/nette-api/guide/attributes) |
 | Every class | [Reference](https://tomaj.github.io/nette-api/api/reference) |
 

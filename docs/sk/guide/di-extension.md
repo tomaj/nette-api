@@ -318,6 +318,11 @@ api:
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Trieda | Trieda(args) | @sluzba implementujúca Psr\Clock\ClockInterface
 		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log
+	pagination:
+		defaultLimit: 20       # limit požiadavky, ktorá ho nemá
+		maxLimit: 100          # najväčší limit, ktorý môže požiadavka žiadať
+		cursorSecret: null     # reťazec s 16 alebo viac znakmi, podpisuje kurzory
+		keys: {data: data, meta: meta, links: links}
 	defaults:
 		authorization: null    # názov | Trieda | Trieda(args) | @sluzba
 		rateLimit: null        # názov | zoznam názvov | {limit, interval, ...} | Trieda | Trieda(args) | @sluzba

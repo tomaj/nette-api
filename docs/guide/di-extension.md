@@ -318,6 +318,11 @@ api:
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Class | Class(args) | @service implementing Psr\Clock\ClockInterface
 		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, the Tracy log by default
+	pagination:
+		defaultLimit: 20       # the limit of a request without one
+		maxLimit: 100          # the largest limit a request may ask for
+		cursorSecret: null     # string of 16 or more characters, signs cursors
+		keys: {data: data, meta: meta, links: links}
 	defaults:
 		authorization: null    # a name | Class | Class(args) | @service
 		rateLimit: null        # a name | a list of names | {limit, interval, ...} | Class | Class(args) | @service

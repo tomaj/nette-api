@@ -24,6 +24,7 @@ Write the document to a file and fail CI when it changes with [`api:openapi:expo
 | `summary()`, `description()`, `tags()`, `deprecated()` | the operation |
 | `params()` | `parameters`, and `requestBody` for body params such as JSON and raw input |
 | `outputs()` | `responses` with JSON schemas |
+| `PaginatedOutput` of [pagination](/guide/pagination) | a `200` response with the `data`, `meta` and `links` wrapper and the `Link` header |
 | the authorization class | `securitySchemes` and `security`: `Bearer`, `Basic`, or `apiKey` in query, header or cookie |
 | params, the authorization | `400` when there are params, `401` unless `NoAuthorization`, and `500` always |
 

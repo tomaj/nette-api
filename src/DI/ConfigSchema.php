@@ -18,7 +18,7 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'authorizations', 'rateLimits', 'rateLimiting', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
@@ -27,6 +27,8 @@ final readonly class ConfigSchema implements Schema
         'logging.maskQueryParams' => ['names', 'add', 'remove'],
         'rateLimits.*' => ['algorithm', 'limit', 'interval', 'key', 'name'],
         'rateLimiting' => ['storage', 'redis', 'prefix', 'clock', 'logger'],
+        'pagination' => ['defaultLimit', 'maxLimit', 'cursorSecret', 'keys'],
+        'pagination.keys' => ['data', 'meta', 'links'],
         'defaults' => ['authorization', 'rateLimit'],
         'defaults.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
         'endpoints.*.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
@@ -90,6 +92,14 @@ final readonly class ConfigSchema implements Schema
         'rateLimits.*.name' => 'Use a policy name of letters, digits, _, - and ., for example name: perIp.',
         'rateLimiting' => 'rateLimiting is a map, for example rateLimiting: {storage: redis, redis: @redis}.',
         'rateLimiting.prefix' => 'Use a string, for example prefix: myapp:rate-limit:.',
+        'pagination' => 'pagination is a map, for example pagination: {defaultLimit: 20, maxLimit: 100, cursorSecret: %env.API_CURSOR_SECRET%}.',
+        'pagination.defaultLimit' => 'Use a whole number from 1, for example defaultLimit: 20.',
+        'pagination.maxLimit' => 'Use a whole number not lower than defaultLimit, for example maxLimit: 100.',
+        'pagination.cursorSecret' => 'Use a secret of at least 16 characters, for example cursorSecret: %env.API_CURSOR_SECRET%.',
+        'pagination.keys' => 'keys is a map, for example keys: {data: items, meta: meta, links: links}.',
+        'pagination.keys.data' => 'Use a key name, for example data: items.',
+        'pagination.keys.meta' => 'Use a key name, for example meta: meta.',
+        'pagination.keys.links' => 'Use a key name, for example links: links.',
         'defaults' => 'defaults is a map, for example defaults: {authorization: bearer}.',
         'openapi' => 'openapi is a map, for example openapi: {export: %appDir%/../openapi.yaml}.',
         'openapi.export' => 'Use a file path, for example export: %appDir%/../openapi.yaml.',
