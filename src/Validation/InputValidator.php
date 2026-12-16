@@ -12,7 +12,6 @@ final class InputValidator
 {
     /**
      * Validate expected type of the input value.
-     * @param InputType|string|null $expectedType
      */
     public function validate(mixed $value, InputType|string|null $expectedType = null): ValidationResultInterface
     {
@@ -65,7 +64,6 @@ final class InputValidator
 
     /**
      * Transform the input value to the expected type if possible.
-     * @param InputType|string|null $expectedType
      */
     public function transformType(mixed $value, InputType|string|null $expectedType = null, bool $isRequired = false): mixed
     {
