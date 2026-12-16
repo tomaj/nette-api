@@ -38,7 +38,7 @@ class TextApiResponse implements ResponseInterface
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
         if ($this->contentType !== null) {
-            $httpResponse->setHeader('Content-Type', $this->contentType);
+            $httpResponse->setContentType($this->contentType);
         }
 
         if ($this->data instanceof ITemplate) {
