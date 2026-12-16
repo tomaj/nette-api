@@ -152,7 +152,11 @@ while true; do
   if [[ "$status" -eq 0 ]]; then
     break
   fi
-  mapfile -t codes < <(grep -oE '\[[0-9]{3}\]' /tmp/docs-linkinator.txt | tr -d '[]' | sort -u)
+  # No mapfile: macOS ships bash 3.2, which does not have it.
+  codes=()
+  while IFS= read -r code; do
+    codes+=("$code")
+  done < <(grep -oE '\[[0-9]{3}\]' /tmp/docs-linkinator.txt | tr -d '[]' | sort -u)
   if [[ ${#codes[@]} -eq 0 ]]; then
     exit "$status"
   fi

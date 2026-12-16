@@ -76,6 +76,7 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 ### Changed
 * Dev tools: PHPUnit ^12 || ^13, PHPStan ^2.1 (level max, no baseline), Rector ^2.2, PHP_CodeSniffer ^4.0, Infection; `symfony/yaml` ^7.4.12 || ^8.0.12.
 * `vendor/bin/phpunit` no longer requires `XDEBUG_MODE=coverage`; coverage reports are opt-in via `composer coverage`.
+* Docs tools: `npm run diagrams` writes the same files on Linux and macOS, so `npm run docs:links` also passes on a Mac.
 
 ### Deprecated
 * `RateLimit\RateLimitInterface` and its `check()`: it still works through `LegacyRateLimitAdapter` with an `E_USER_DEPRECATED` notice and is removed in 5.0. Implement `RateLimiterInterface` or use a built-in limiter (#195).
