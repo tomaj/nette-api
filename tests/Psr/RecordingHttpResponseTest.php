@@ -119,7 +119,6 @@ final class RecordingHttpResponseTest extends TestCase
             ['d', '1', null, null, null, false, false],
             ['e', '1', null, null, null, null, null, 'Strict'],
             ['f', '1', null, null, null, null, null, 'None'],
-            ['g', '1', null, null, null, null, null, null, true],
         ];
 
         $before = count(xdebug_get_headers());
@@ -149,6 +148,28 @@ final class RecordingHttpResponseTest extends TestCase
         $before = count(xdebug_get_headers());
         $nette->setCookie('h', '1', null, null, null, null, null, SameSite::Strict);
         $recording->setCookie('h', '1', null, null, null, null, null, SameSite::Strict);
+
+        $this->assertSame(
+            substr(xdebug_get_headers()[$before], strlen('Set-Cookie: ')),
+            $recording->recordedHeaders()['Set-Cookie'][0],
+        );
+    }
+
+    /**
+     * The partitioned argument exists only from a newer nette/http than the lowest one the package allows.
+     */
+    #[RequiresFunction('xdebug_get_headers')]
+    public function testAPartitionedCookieIsSentLikeInNette(): void
+    {
+        $nette = new Response();
+        if (!array_key_exists('partitioned', array_column((new \ReflectionMethod($nette, 'setCookie'))->getParameters(), null, 'name'))) {
+            $this->markTestSkipped('This nette/http cannot send partitioned cookies.');
+        }
+        $recording = new RecordingHttpResponse($nette);
+
+        $before = count(xdebug_get_headers());
+        $nette->setCookie('g', '1', null, null, null, null, null, null, true);
+        $recording->setCookie('g', '1', null, null, null, null, null, null, true);
 
         $this->assertSame(
             substr(xdebug_get_headers()[$before], strlen('Set-Cookie: ')),
