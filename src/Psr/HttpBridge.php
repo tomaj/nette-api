@@ -115,7 +115,8 @@ final class HttpBridge
         } catch (\InvalidArgumentException) {
             // the client chose the Host header, for example a port above 65535, which no URI holds
             $url = $http->getUrl();
-            return $this->factory->createServerRequest($http->getMethod(), $url->getPath() . ($url->getQuery() === '' ? '' : '?' . $url->getQuery()), $serverParams);
+            // built from its parts: a path such as /api/users:8080 is not a string a URI parser accepts
+            return $this->factory->createServerRequest($http->getMethod(), $this->factory->createUri()->withPath($url->getPath())->withQuery($url->getQuery()), $serverParams);
         }
     }
 

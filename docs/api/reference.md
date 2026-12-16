@@ -110,7 +110,7 @@ The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`
 
 | Class | What it does | Guide |
 | --- | --- | --- |
-| `Middleware\CorsMiddleware` | the CORS headers and the preflight answer, registered first by `ApiPresenter` | [CORS](/guide/cors) |
+| `Middleware\CorsMiddleware` | the CORS headers of every response, registered first by `ApiPresenter` | [CORS](/guide/cors) |
 | `Middleware\LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` | [Logging](/guide/logging) |
 | `Middleware\RateLimitMiddleware` | one of the two rate limit steps, `BeforeAuthorization` or `AfterAuthorization` | [Rate limiting](/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | answers an exception of a middleware after it as Problem Details | [Middlewares](/guide/middlewares) |

@@ -110,7 +110,7 @@ Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `Lo
 
 | Trieda | Čo robí | Návod |
 | --- | --- | --- |
-| `Middleware\CorsMiddleware` | CORS hlavičky a odpoveď na preflight, `ApiPresenter` ho registruje ako prvý | [CORS](/sk/guide/cors) |
+| `Middleware\CorsMiddleware` | CORS hlavičky každej odpovede, `ApiPresenter` ho registruje ako prvý | [CORS](/sk/guide/cors) |
 | `Middleware\LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` | [Logovanie](/sk/guide/logging) |
 | `Middleware\RateLimitMiddleware` | jeden z dvoch krokov obmedzenia požiadaviek, `BeforeAuthorization` alebo `AfterAuthorization` | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | výnimku middlewaru za ním odpovie ako Problem Details | [Middlewary](/sk/guide/middlewares) |

@@ -23,7 +23,7 @@ final readonly class EndpointLookup implements RequestHandlerInterface
      * @param \Closure(ServerRequestInterface): Api $lookup
      * @param list<MiddlewareInterface> $globalMiddlewares
      * @param \Closure(string): list<MiddlewareInterface> $versionMiddlewares
-     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, log
+     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, input errors, log
      */
     public function __construct(
         private \Closure $lookup,

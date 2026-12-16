@@ -17,7 +17,7 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 | 4. Načítanie parametrov | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
 | 5. Autorizácia | `AuthorizationMiddleware` | `401` alebo `500`, neloguje sa |
 | 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera, logované; `400`, nelogované |
-| 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | výnimka: `500` |
+| 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | výnimka: `500`; `InvalidPaginationException`: `400`, zalogované |
 | 8. Kontrola výstupu | `$output->validate($response)` | bez zhody: `500` |
 | 9. Logger | `LoggingMiddleware` | |
 
@@ -74,7 +74,7 @@ Keď `ConfiguratorInterface::validateSchema()` vráti true, odpoveď sa porovná
 
 ## 9. Logovanie
 
-Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a `400` z kroku 6 už skončili, takže `429`, `401` a `400` sa nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
+Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a 6 už skončili, takže `429`, `401` a `400` zo zlého vstupu sa nelogujú; `400` z chyby stránkovania prichádza z kroku 7 a loguje sa. Pozrite si [Logovanie](/sk/guide/logging).
 
 ## Nastavenie presentera
 

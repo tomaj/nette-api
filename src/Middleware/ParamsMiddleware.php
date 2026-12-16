@@ -23,7 +23,7 @@ use Tomaj\NetteApi\Params\ParamsProcessor;
  * Reads the params of the handler and keeps the result for the later stages. It answers nothing: the authorization comes
  * first, so a client without access learns nothing about the endpoint. A body in a media type the typed handler does not
  * accept (415), an exception while the params are read (for example from the constructor of a nested DTO or a caster)
- * and invalid values (400) are answered by ApiRequestHandler.
+ * are answered by ApiRequestHandler; invalid values (400) by InputErrorMiddleware.
  *
  * @internal
  */

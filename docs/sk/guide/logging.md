@@ -419,6 +419,7 @@ Bez rozšírenia `setLogMasking(App\Api\LengthMasker())` v `setup:`.
 | `500` z výnimky alebo zlyhanej kontroly výstupu | áno |
 | `404 Unknown api endpoint` | áno |
 | `400` zlý vstup, `401`, `429`, `500` z výnimky v `authorized()` | nie, presenter skončí pred loggerom |
+| `400` z `InvalidPaginationException` v handleri | áno |
 
 ## Časté otázky
 

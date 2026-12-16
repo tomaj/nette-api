@@ -14,6 +14,7 @@ use Tomaj\NetteApi\Handlers\DefaultHandler;
 use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
 use Tomaj\NetteApi\Input\UnsupportedMediaTypeException;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
+use Tomaj\NetteApi\Pagination\InvalidPaginationException;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\Psr\HttpBridge;
 
@@ -79,6 +80,9 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             }
 
             return $bridge->response($response);
+        } catch (InvalidPaginationException $exception) {
+            // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
+            return $bridge->response($this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]));
         } catch (Throwable $throwable) {
             return $bridge->response($this->errorHandler->handle($throwable, $params));
         }

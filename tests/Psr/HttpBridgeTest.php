@@ -328,7 +328,7 @@ final class HttpBridgeTest extends TestCase
 
     public function testAHostPortThatNoUriHoldsGivesTheRelativeUri(): void
     {
-        foreach (['/api/v1/users?page=2&tags=a' => 'api/v1/users?page=2&tags=a', '/api/v1/users' => 'api/v1/users'] as $expected => $path) {
+        foreach (['/api/v1/users?page=2&tags=a' => 'api/v1/users?page=2&tags=a', '/api/v1/users' => 'api/v1/users', '/api/v1/users:8080' => 'api/v1/users:8080'] as $expected => $path) {
             $url = new Url('https://api.example.com/' . $path)->setPort(99999);
 
             $psr = new HttpBridge(new Request(new UrlScript($url, '/')))->request();
