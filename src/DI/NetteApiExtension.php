@@ -332,10 +332,10 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         foreach ($config->endpoints as $index => $endpoint) {
-            $this->assertVersionIsNotDecimal($endpoint->version, sprintf('api.endpoints[%d].version', $index));
+            $version = $this->checkedVersion($endpoint->version, sprintf('api.endpoints[%d].version', $index));
             $this->addEndpoint(new EndpointDefinition(
                 $endpoint->method,
-                $endpoint->version,
+                $version,
                 $endpoint->package,
                 $endpoint->action,
                 $endpoint->handler,
@@ -370,7 +370,9 @@ final class NetteApiExtension extends CompilerExtension
     {
         $builder = $this->getContainerBuilder();
 
-        $this->assertVersionIsNotDecimal($openapi->version, 'api.openapi.version');
+        if ($openapi->version !== null) {
+            $this->checkedVersion($openapi->version, 'api.openapi.version');
+        }
 
         if ($openapi->export === null) {
             $unused = array_keys(array_filter([
@@ -428,7 +430,7 @@ final class NetteApiExtension extends CompilerExtension
             if ($version === null) {
                 throw new InvalidConfigurationException(sprintf('The documentation page needs a version for its URL. Set api.openapi.ui.version or api.openapi.version, for example ui: {type: %s, spec: %s, version: 1}.', $ui->type, $ui->spec));
             }
-            $this->assertVersionIsNotDecimal($ui->version, 'api.openapi.ui.version');
+            $version = $this->checkedVersion($version, 'api.openapi.ui.version');
             // the page is public like the spec it shows: a default authorization or rate limit would also block a browser opening it
             $this->addEndpoint(new EndpointDefinition(
                 'GET',
@@ -478,7 +480,7 @@ final class NetteApiExtension extends CompilerExtension
     /**
      * neon reads 1.10 as the number 1.1, and a version written like that is a typo
      */
-    private function assertVersionIsNotDecimal(string|int|float|null $version, string $key): void
+    private function checkedVersion(string|int|float $version, string $key): string|int
     {
         if (is_float($version)) {
             throw new InvalidConfigurationException(sprintf(
@@ -488,6 +490,8 @@ final class NetteApiExtension extends CompilerExtension
                 $version,
             ));
         }
+
+        return $version;
     }
 
     /**
