@@ -17,7 +17,7 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 | 4. Read params | `new ParamsProcessor($handler->params())` | |
 | 5. Authorization | `checkAuth($authorization, $params)` | `401` or `500`, not logged |
 | 6. Param errors | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` of a typed handler, logged; `400`, not logged |
-| 7. Handler | `$handler->handle($params)` | exception: `500` |
+| 7. Handler | `$handler->handle($params)` | exception: `500`; `InvalidPaginationException`: `400`, logged |
 | 8. Output check | `$output->validate($response)` | no match: `500` |
 | 9. Logger | `logRequest()` | |
 
@@ -66,15 +66,15 @@ Only now, after authorization, a wrong input answers `400`:
 
 ## 7. The handler
 
-`handle($params)` runs inside `try`. Any `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy and answers `500`. See [Error handling](/guide/errors).
+`handle($params)` runs inside `try`. An `InvalidPaginationException` (a wrong `page`, `limit` or `cursor`, see [Pagination](/guide/pagination)) goes to `ErrorHandlerInterface::handleInputParams()` and answers `400`. Any other `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy and answers `500`. See [Error handling](/guide/errors).
 
 ## 8. Output check
 
-When `ConfiguratorInterface::validateSchema()` is true, the response is compared with each of `outputs()`; **the first match is enough**. No match goes to `handleSchema()` and `500`. An empty `outputs()` is not checked. Every code your handler returns needs an output, which the [pagination example](/examples/pagination) shows for `400` and `404`. See [Outputs](/guide/outputs).
+When `ConfiguratorInterface::validateSchema()` is true, the response is compared with each of `outputs()`; **the first match is enough**. No match goes to `handleSchema()` and `500`. An empty `outputs()` is not checked. Every code your handler returns needs an output, so a handler that returns `404` lists it. See [Outputs](/guide/outputs).
 
 ## 9. Logging
 
-If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and `400` are not logged. See [Logging](/guide/logging).
+If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and 6 returned already, so `429`, `401` and the `400` of wrong input are not logged; the `400` of a pagination mistake comes from step 7 and is. See [Logging](/guide/logging).
 
 ## Configuring the presenter
 

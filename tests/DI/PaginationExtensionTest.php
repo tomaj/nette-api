@@ -66,4 +66,22 @@ final class PaginationExtensionTest extends TestCase
             $this->assertStringContainsString($message, str_replace("\u{a0}", ' ', $exception->getMessage()));
         }
     }
+
+    public function testTheSecretCanComeFromADynamicEnvParameter(): void
+    {
+        $neon = "api:\n    pagination: {cursorSecret: %env.API_CURSOR_SECRET%}";
+
+        $config = ContainerFactory::create($neon, dynamic: ['env' => ['API_CURSOR_SECRET' => 'a-secret-of-32-characters-or-more']])->getByType(PaginationConfig::class);
+
+        $this->assertSame('a-secret-of-32-characters-or-more', $config->cursorSecret);
+    }
+
+    public function testAShortSecretFromEnvFailsWhenTheServiceIsCreated(): void
+    {
+        $container = ContainerFactory::create("api:\n    pagination: {cursorSecret: %env.API_CURSOR_SECRET%}", dynamic: ['env' => ['API_CURSOR_SECRET' => 'short']]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('at least 16 characters');
+        $container->getByType(PaginationConfig::class);
+    }
 }

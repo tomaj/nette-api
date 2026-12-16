@@ -22,7 +22,7 @@ final class PaginatedOutput extends JsonOutput
             'total' => ['type' => 'integer', 'minimum' => 0],
             'page' => ['type' => 'integer', 'minimum' => 1],
             'pages' => ['type' => 'integer', 'minimum' => 1],
-        ]);
+        ], ['first', 'prev', 'next', 'last']);
     }
 
     /**
@@ -34,14 +34,15 @@ final class PaginatedOutput extends JsonOutput
             'limit' => ['type' => 'integer', 'minimum' => 1],
             'next_cursor' => ['type' => ['string', 'null']],
             'prev_cursor' => ['type' => ['string', 'null']],
-        ]);
+        ], ['first', 'prev', 'next']);
     }
 
     /**
      * @param array<string, mixed>|string $itemSchema
      * @param array<string, array<string, mixed>> $meta
+     * @param list<string> $rels the links the response can have: a cursor list has no last page
      */
-    private static function wrapper(array|string $itemSchema, PaginationKeys $keys, string $description, array $meta): self
+    private static function wrapper(array|string $itemSchema, PaginationKeys $keys, string $description, array $meta, array $rels): self
     {
         $item = is_string($itemSchema) ? json_decode($itemSchema, true, flags: JSON_THROW_ON_ERROR) : $itemSchema;
         $link = ['type' => 'string'];
@@ -54,7 +55,7 @@ final class PaginatedOutput extends JsonOutput
                 $keys->meta => ['type' => 'object', 'required' => array_keys($meta), 'properties' => $meta],
                 $keys->links => [
                     'type' => 'object',
-                    'properties' => ['first' => $link, 'prev' => $link, 'next' => $link, 'last' => $link],
+                    'properties' => array_fill_keys($rels, $link),
                 ],
             ],
         ], JSON_UNESCAPED_SLASHES), $description);

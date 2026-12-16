@@ -23,6 +23,11 @@ final readonly class CursorPagination
 
     private const int MAX_CURSOR_LENGTH = 2048;
 
+    // json_decode counts the value inside the innermost array as a level, json_encode does not
+    private const int MAX_DEPTH = 16;
+
+    private const int MAX_NESTING = self::MAX_DEPTH - 1;
+
     private const string ALGORITHM = 'sha256';
 
     /**
@@ -84,11 +89,20 @@ final readonly class CursorPagination
      * The cursor to put in a link or in meta
      *
      * @param mixed $value a JSON value, for example the id of the last item of the page
+     * @throws LogicException when the cursor is longer or nested deeper than a request may carry, because decode() would refuse it
      */
     public function encode(mixed $value): string
     {
-        $payload = self::base64Url(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        return $payload . '.' . self::base64Url(hash_hmac(self::ALGORITHM, $payload, $this->secret, true));
+        try {
+            $payload = self::base64Url(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES, self::MAX_NESTING));
+        } catch (JsonException $exception) {
+            throw new LogicException(sprintf('A cursor can nest arrays at most %d levels deep.', self::MAX_NESTING), 0, $exception);
+        }
+        $cursor = $payload . '.' . self::base64Url(hash_hmac(self::ALGORITHM, $payload, $this->secret, true));
+        if (strlen($cursor) > self::MAX_CURSOR_LENGTH) {
+            throw new LogicException(sprintf('A cursor can have at most %d characters, got %d. Put a short key of the last item in it, not the item.', self::MAX_CURSOR_LENGTH, strlen($cursor)));
+        }
+        return $cursor;
     }
 
     private function decode(mixed $cursor): mixed
@@ -108,7 +122,7 @@ final readonly class CursorPagination
         }
         $json = base64_decode(strtr($payload, '-_', '+/'), true);
         try {
-            return json_decode($json === false ? '' : $json, true, 16, JSON_THROW_ON_ERROR);
+            return json_decode($json === false ? '' : $json, true, self::MAX_DEPTH, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             // signed by this API, so only a cursor made with another format reaches this
             throw $invalid;

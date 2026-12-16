@@ -12,7 +12,7 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 | Metóda | Volá sa, keď | DefaultErrorHandler odpovie |
 | --- | --- | --- |
 | `handle(Throwable, array $params)` | `handle()` vyhodil výnimku | `500 Internal server error`, loguje do Tracy |
-| `handleInputParams(array $errors)` | parametre sú neplatné | `400 wrong input` |
+| `handleInputParams(array $errors)` | parametre sú neplatné alebo handler vyhodí `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema(array $errors, array $params)` | kontrola výstupu zlyhala | `500 Internal server error`, loguje do Tracy |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` je false | `401` s `getErrorMessage()` |
 | `handleAuthorizationException(Throwable, array $params)` | `authorized()` vyhodil výnimku | `500 Internal server error`, loguje do Tracy |

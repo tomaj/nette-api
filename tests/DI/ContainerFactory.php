@@ -19,9 +19,13 @@ final class ContainerFactory
 {
     private static int $counter = 0;
 
-    public static function compile(string $neon, ?NetteApiExtension $extension = null, bool $application = false): string
+    /**
+     * @param array<string, mixed> $dynamic parameters known only when the container starts, like env in an application
+     */
+    public static function compile(string $neon, ?NetteApiExtension $extension = null, bool $application = false, array $dynamic = []): string
     {
         $compiler = new Compiler();
+        $compiler->setDynamicParameterNames(array_keys($dynamic));
         $compiler->addExtension('http', new HttpExtension());
         $compiler->addExtension('inject', new InjectExtension());
         if ($application) {
@@ -40,13 +44,16 @@ final class ContainerFactory
         return $compiler->compile();
     }
 
-    public static function create(string $neon, ?NetteApiExtension $extension = null, bool $application = false): Container
+    /**
+     * @param array<string, mixed> $dynamic
+     */
+    public static function create(string $neon, ?NetteApiExtension $extension = null, bool $application = false, array $dynamic = []): Container
     {
-        $code = self::compile($neon, $extension, $application);
+        $code = self::compile($neon, $extension, $application, $dynamic);
         preg_match('~class (ApiTestContainer\w+)~', $code, $m);
         eval($code);
         $class = $m[1];
-        $container = new $class();
+        $container = new $class($dynamic);
         assert($container instanceof Container);
         return $container;
     }

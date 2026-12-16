@@ -180,4 +180,51 @@ final class CursorPaginationTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         CursorPagination::params(50, 10);
     }
+
+    public function testACursorOfTheLongestLengthIsSignedAndReadBack(): void
+    {
+        $pagination = new CursorPagination(null, 20, self::SECRET);
+        $cursor = $pagination->encode(str_repeat('a', 1501));
+
+        $this->assertSame(2048, strlen($cursor));
+        $this->assertSame(str_repeat('a', 1501), CursorPagination::fromParams(['cursor' => $cursor], self::SECRET)->cursor);
+    }
+
+    public function testACursorThatWouldBeLongerThanARequestMayCarryIsNotSigned(): void
+    {
+        $pagination = new CursorPagination(null, 20, self::SECRET);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('at most 2048 characters, got 2050');
+        $pagination->encode(str_repeat('a', 1502));
+    }
+
+    public function testAValueNestedFifteenLevelsDeepIsSignedAndReadBack(): void
+    {
+        $pagination = new CursorPagination(null, 20, self::SECRET);
+        $value = self::nested(15);
+
+        $this->assertSame($value, CursorPagination::fromParams(['cursor' => $pagination->encode($value)], self::SECRET)->cursor);
+    }
+
+    public function testAValueNestedDeeperThanTheyAreReadIsNotSigned(): void
+    {
+        $pagination = new CursorPagination(null, 20, self::SECRET);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('nest arrays at most 15 levels deep');
+        $pagination->encode(self::nested(16));
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private static function nested(int $levels): array
+    {
+        $value = [1];
+        for ($i = 1; $i < $levels; $i++) {
+            $value = [$value];
+        }
+        return $value;
+    }
 }

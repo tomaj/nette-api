@@ -99,7 +99,7 @@ use Tracy\ILogger;
  * @phpstan-type RateLimitValue string|Statement|list<string>|RateLimitDefinition
  * @phpstan-type EndpointValue string|Statement|false|null
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
- * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: string|null, keys: object{data: string, meta: string, links: string}}
+ * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
  * @phpstan-type Config object{
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
@@ -237,7 +237,7 @@ final class NetteApiExtension extends CompilerExtension
             'pagination' => Expect::structure([
                 'defaultLimit' => Expect::int(OffsetPagination::DEFAULT_LIMIT),
                 'maxLimit' => Expect::int(OffsetPagination::MAX_LIMIT),
-                'cursorSecret' => Expect::string()->nullable()->default(null),
+                'cursorSecret' => Expect::string()->nullable()->dynamic()->default(null),
                 'keys' => Expect::structure([
                     'data' => Expect::string('data'),
                     'meta' => Expect::string('meta'),
@@ -528,9 +528,11 @@ final class NetteApiExtension extends CompilerExtension
     private function addPagination(object $pagination): void
     {
         // the values are checked here, not when the first request reads them
+        // a secret read from env is a dynamic parameter: only the container knows it, so PaginationConfig checks it at runtime
+        $secret = is_string($pagination->cursorSecret) || $pagination->cursorSecret === null ? $pagination->cursorSecret : str_repeat('x', 16);
         try {
             $keys = new PaginationKeys($pagination->keys->data, $pagination->keys->meta, $pagination->keys->links);
-            new PaginationConfig($pagination->defaultLimit, $pagination->maxLimit, $pagination->cursorSecret, $keys);
+            new PaginationConfig($pagination->defaultLimit, $pagination->maxLimit, $secret, $keys);
         } catch (\InvalidArgumentException $exception) {
             throw new InvalidConfigurationException('api.pagination: ' . $exception->getMessage() . ' Example: pagination: {defaultLimit: 20, maxLimit: 100, cursorSecret: %env.API_CURSOR_SECRET%}.', previous: $exception);
         }

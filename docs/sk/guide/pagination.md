@@ -25,7 +25,12 @@ api:
 		maxLimit: 100                           # najväčší limit, ktorý môže požiadavka žiadať, predvolene 100
 		cursorSecret: %env.API_CURSOR_SECRET%   # podpisuje kurzory, aspoň 16 znakov, treba ho len pri stránkovaní kurzorom
 		keys: {data: data, meta: meta, links: links}   # názvy troch kľúčov odpovede
+
+services:
+	apiLink: Tomaj\NetteApi\Link\ApiLink      # handlery nižšie ho preberajú na tvorbu odkazov
 ```
+
+Rozšírenie `ApiLink` neregistruje, takže ho pridajte ako vyššie, keď handler tvorí odkazy. Pozrite si [Odkazy](/sk/guide/links).
 
 Kontajner sa neskompiluje, keď je `defaultLimit` menší ako 1, `maxLimit` menší ako `defaultLimit`, tajomstvo kratšie ako 16 znakov alebo majú dva kľúče rovnaký názov.
 
@@ -93,7 +98,7 @@ public function params(): array
 public function handle(array $params): ResponseInterface
 {
     $page = $this->pagination->cursorFromParams($params);
-    $afterId = $page->cursor ?? 0;                          // null na prvej stránke
+    $afterId = is_int($page->cursor) ? $page->cursor : 0;   // null na prvej stránke, skontrolujte typ kurzora
     $items = $repository->findAfter($afterId, $page->limit + 1);
 
     $hasMore = count($items) > $page->limit;
@@ -121,6 +126,8 @@ public function handle(array $params): ResponseInterface
 ```
 
 Kurzor sa prenáša v tvare `base64url(json).base64url(hmac)`. Podpis sa overí skôr, ako sa prečíta obsah. Kurzor, ktorý sa zmenil, je podpísaný iným tajomstvom, je dlhší ako 2048 znakov alebo nie je reťazec, sa odmietne. Zmena tajomstva zneplatní všetky kurzory v obehu, takže klienti začnú znova od prvej stránky.
+
+Podpis pokrýva len hodnotu, nie endpoint. Dva endpointy s rovnakým tajomstvom prijmú kurzory toho druhého, preto handler kontroluje typ hodnoty, ktorú číta, ako to robí ukážka cez `is_int()`. Príliš dlhá alebo príliš zanorená hodnota (2048 znakov, 16 úrovní pri požiadavke) sa nepodpíše: `encode()` vyhodí `LogicException`, keď váš kód takýto kurzor vytvorí, preto do neho dajte krátky kľúč poslednej položky, nie celú položku.
 
 ## Zlé hodnoty odpovedajú 400
 

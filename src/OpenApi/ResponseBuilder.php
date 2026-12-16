@@ -127,7 +127,7 @@ class ResponseBuilder implements ResponseBuilderInterface
                     ];
                     if ($output instanceof PaginatedOutput) {
                         $responses[$output->getCode()]['headers'] = ['Link' => [
-                            'description' => 'Links to the first, previous, next and last page, RFC 8288',
+                            'description' => 'Links to the first, previous and next page, and to the last page of a list with page numbers, RFC 8288',
                             'schema' => ['type' => 'string'],
                         ]];
                     }
