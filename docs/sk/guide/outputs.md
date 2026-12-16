@@ -15,6 +15,7 @@ description: Vracanie JSON, textu, XML alebo presmerovaní z handlerov Nette API
 | `TextApiResponse` | `(int $code, $data)` | reťazec tak, ako je, alebo vykreslí Latte šablónu; typ obsahu nenastavuje |
 | `XmlApiResponse` | `(int $code, string $data, $expiration = null)` | XML reťazec ako `text/xml` s `Content-Length` |
 | `RedirectResponse` | `(string $url, int $httpCode = 302)` | presmerovanie |
+| `HtmlApiResponse` | `(int $code, string $html)` | HTML reťazec ako `text/html; charset=utf-8` s `Content-Length` (4.0.0) |
 
 Stavový kód, ktorý odovzdáte, dostane klient.
 

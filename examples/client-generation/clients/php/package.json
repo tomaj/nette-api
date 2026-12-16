@@ -1,0 +1,10 @@
+{
+  "name": "bookshelf-php-client",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-generator-cli generate -i ../../openapi.yaml -g php -o generated --additional-properties=invokerPackage=BookshelfClient,composerPackageName=acme/bookshelf-client,artifactVersion=1.0.0"
+  },
+  "devDependencies": {
+    "@openapitools/openapi-generator-cli": "2.44.1"
+  }
+}

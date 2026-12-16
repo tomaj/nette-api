@@ -1,0 +1,13 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$container = App\Bootstrap::boot()->createContainer();
+
+// api.openapi.export in config/common.neon registers the command as the service api.openapi.command
+$application = new Symfony\Component\Console\Application('Bookshelf API');
+$application->addCommand($container->getService('api.openapi.command'));
+$application->run();

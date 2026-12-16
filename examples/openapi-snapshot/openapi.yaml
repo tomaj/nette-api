@@ -1,0 +1,231 @@
+openapi: 3.0.0
+info:
+  version: '1'
+  title: 'Bookshelf API'
+  description: 'Example API with a committed OpenAPI snapshot'
+servers:
+  -
+    url: 'https://api.example.com'
+components:
+  securitySchemes:
+    Bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorWrongInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - error
+        message:
+          type: string
+      required:
+        - status
+        - message
+    ErrorUnauthorized:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - error
+        message:
+          type: string
+          enum:
+            - 'Authorization header HTTP_Authorization is not set'
+            - 'Authorization header contains invalid structure'
+            - "Authorization header doesn't contain bearer token"
+            - 'API key is not set'
+      required:
+        - status
+        - message
+    InternalServerError:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - error
+        message:
+          type: string
+          enum:
+            - 'Internal server error'
+      required:
+        - status
+        - message
+paths:
+  /api/v1/books:
+    get:
+      summary: 'List books'
+      description: 'Returns books published in the given year or later.'
+      tags:
+        - books
+      parameters:
+        -
+          name: since
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 'Earliest publication year'
+          example: 1980
+      responses:
+        400:
+          description: 'Bad request'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/ErrorWrongInput'
+        500:
+          description: 'Internal server error'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/InternalServerError'
+        200:
+          description: Books
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        title:
+                          type: string
+                        year:
+                          type: integer
+                      required:
+                        - id
+                        - title
+                        - year
+                required:
+                  - books
+              example:
+                books:
+                  -
+                    id: 1
+                    title: Dune
+                    year: 1965
+                  -
+                    id: 2
+                    title: Neuromancer
+                    year: 1984
+    post:
+      summary: 'Add a book'
+      description: ''
+      tags:
+        - books
+      requestBody:
+        description: ''
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                year:
+                  type: integer
+              required:
+                - title
+              example:
+                title: Foundation
+                year: 1951
+      security:
+        -
+          Bearer: []
+      responses:
+        400:
+          description: 'Bad request'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/ErrorWrongInput'
+        401:
+          description: 'Operation forbidden'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/ErrorUnauthorized'
+        500:
+          description: 'Internal server error'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/InternalServerError'
+        201:
+          description: 'The new book'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                type: object
+                properties:
+                  book:
+                    type: object
+                required:
+                  - book
+  /api/v1/openapi:
+    get:
+      summary: ''
+      description: 'Open API'
+      tags:
+        - openapi
+      parameters:
+        -
+          name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - json
+              - yaml
+          description: 'Response format'
+      responses:
+        400:
+          description: 'Bad request'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/ErrorWrongInput'
+        500:
+          description: 'Internal server error'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/InternalServerError'
+  /api/v1/redoc:
+    get:
+      summary: 'API documentation'
+      description: 'API documentation with Redoc'
+      tags:
+        - openapi
+      responses:
+        500:
+          description: 'Internal server error'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/InternalServerError'
+  /api/v1/docs:
+    get:
+      summary: 'API documentation'
+      description: 'API documentation with Scalar'
+      tags:
+        - openapi
+      responses:
+        500:
+          description: 'Internal server error'
+          content:
+            'application/json; charset=utf-8':
+              schema:
+                $ref: '#/components/schemas/InternalServerError'

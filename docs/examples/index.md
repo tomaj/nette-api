@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: 'Seventeen runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, authorization, rate limit, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints.'
+description: 'Nineteen runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, authorization, rate limit, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints, OpenAPI snapshot, client generation.'
 ---
 
 # Examples
@@ -16,7 +16,7 @@ composer install
 
 ## Library version
 
-Ten examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Six examples need 4.0, which is not released yet: [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes) and [Rate limit](/examples/rate-limit). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
+Ten examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Nine examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes) and [Rate limit](/examples/rate-limit). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
@@ -30,6 +30,8 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'Problem Details', text: 'RFC 9457 errors for 400, 401, 404, 409, 429 and 500, Accept negotiation, OpenAPI schema (needs 4.0.0).', link: '/examples/problem-details' },
   { title: 'DI extension', text: 'The whole API in one api: neon section, default token, rate limit, CORS (needs 4.0.0).', link: '/examples/di-extension' },
   { title: 'Attribute endpoints', text: '#[Get], #[Post], #[Authorization] and #[RateLimit] on the handler classes, found by the DI extension (needs 4.0.0).', link: '/examples/attributes' },
+  { title: 'OpenAPI snapshot', text: 'api:openapi:export --check fails when the API changes without the committed spec, Scalar and Redoc pages (needs 4.0.0).', link: '/examples/openapi-snapshot' },
+  { title: 'Client generation', text: 'TypeScript and PHP clients generated from the exported spec, each calls the API (needs 4.0.0).', link: '/examples/client-generation' },
   { title: 'Custom authorization', text: 'Your own ApiAuthorizationInterface with roles, the user in the handler, token or API key.', link: '/examples/custom-authorization' },
   { title: 'JSON and raw body', text: 'A JSON body checked by a schema, and a CSV body.', link: '/examples/json-body' },
   { title: 'File upload', text: 'One file and many files, size and real type checked.', link: '/examples/file-upload' },
@@ -62,4 +64,4 @@ Yes, the config, the router and the bootstrap are a complete application. Read [
 
 ### Which ports do they use?
 
-8081 to 8087 and 8090 to 8098, one per example (logging and errors uses two), so they can run side by side.
+8081 to 8087, 8090 to 8098, 8101 and 8102, one per example (logging and errors uses two), so they can run side by side.

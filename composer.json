@@ -39,11 +39,14 @@
         "phpstan/phpstan": "^2.1",
         "rector/rector": "^2.2",
         "infection/infection": "^0.31 || ^0.35",
-        "predis/predis": "^2.2 || ^3.0"
+        "predis/predis": "^2.2 || ^3.0",
+        "symfony/console": "^7.4 || ^8.0"
     },
     "suggest": {
         "ext-redis": "Atomic rate limits in Redis with RedisStorage and PhpRedisClient",
-        "predis/predis": "Atomic rate limits in Redis with RedisStorage and PredisClient, without the redis extension"
+        "predis/predis": "Atomic rate limits in Redis with RedisStorage and PredisClient, without the redis extension",
+        "symfony/console": "The api:openapi:export command that writes the OpenAPI spec to a file or checks it against a snapshot",
+        "symfony/yaml": "YAML output of OpenApiHandler and of api:openapi:export"
     },
     "conflict": {
         "marc-mabe/php-enum": "<4.4"

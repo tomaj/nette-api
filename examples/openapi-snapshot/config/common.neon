@@ -1,0 +1,37 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	apiTokens:
+		secret-token: '*'
+	# the document title and description, for the endpoint and for the export command
+	spec:
+		info:
+			title: Bookshelf API
+			description: Example API with a committed OpenAPI snapshot
+
+services:
+	router: App\RouterFactory::create
+	# OpenApiHandler needs it to build the links of the document
+	apiLink: Tomaj\NetteApi\Link\ApiLink
+
+api:
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+
+	openapi:
+		# api:openapi:export writes this file, and with --check compares the current spec with it
+		export: %rootDir%/openapi.yaml
+		# the command has no request, so servers[].url comes from here
+		baseUrl: https://api.example.com
+		version: 1
+		initData: %spec%
+		# GET /api/v1/docs, a Scalar page that loads the spec from GET /api/v1/openapi
+		ui: {type: scalar, spec: /api/v1/openapi, title: Bookshelf API}
+
+	endpoints:
+		- {method: GET, version: 1, package: books, handler: App\Api\BookListHandler, authorization: false}
+		- {method: POST, version: 1, package: books, handler: App\Api\BookCreateHandler, authorization: token}
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler(initData: %spec%), authorization: false}
+		# a second page of the same spec with Redoc, registered as a plain handler
+		- {method: GET, version: 1, package: redoc, handler: Tomaj\NetteApi\Handlers\RedocHandler(/api/v1/openapi, Bookshelf API), authorization: false}

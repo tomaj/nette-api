@@ -321,6 +321,23 @@ api:
 	defaults:
 		authorization: null    # a name | Class | Class(args) | @service
 		rateLimit: null        # a name | a list of names | {limit, interval, ...} | Class | Class(args) | @service
+	openapi:
+		export: null           # the snapshot file, registers the api:openapi:export command (needs symfony/console)
+		format: null           # json | yaml
+		version: null          # the version to export, also the default of ui.version
+		baseUrl: null          # URL the API is served from, for servers in the exported document, default http://localhost
+		initData: []           # merged into the exported document
+		allowedEndpoints: []   # the allowedEndpoints of OpenApiHandler
+		specBuilder: null      # Class | Class(args) | @service implementing SpecBuilderInterface
+		ui:
+			type: null         # scalar | redoc, registers the documentation page
+			spec: null         # the address of the spec, required with type
+			title: API documentation
+			version: null      # default openapi.version
+			package: docs      # the page is GET /api/v{version}/{package}[/{action}]
+			action: null
+			scriptUrl: null    # the viewer script, default a pinned CDN build
+			scriptIntegrity: null
 	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit}
 ```
 
@@ -359,6 +376,9 @@ Every mistake in the `api:` section stops the container compilation with a `Nett
 | `logging:` key and `ApiPresenter` setup change the same thing | `maskHeaders: false` and `- addMaskedLogHeader(X-A)` in `services:` | that the extension would replace the setup, and how to move the call into the key |
 | Discovery path is missing or is a file | `paths: [%appDir%/Api/UsersHandler.php]` | to use a directory |
 | `discovery.namespace` without `paths`, or matching no class | `discovery: {namespace: App}` | to add the paths, or the namespaces that were found |
+| `api.openapi` settings of the command without `export`, or of the page without `ui.type` | `openapi: {baseUrl: https://example.com}`, `ui: {title: Books}` | which keys have nothing to configure, and to add `export` or `type`, or to remove them |
+| `export` without `symfony/console` | `openapi: {export: openapi.yaml}` | to run `composer require symfony/console`, or to remove `export` |
+| `ui.type` without `ui.spec` or a version | `ui: {type: scalar}` | the address of the spec and the version to add, with an example |
 | Option and your own service of the same type | `logger: ...` and a logger in `services:` | to remove one of them |
 
 ## Moving from services
@@ -402,12 +422,12 @@ api.errors is set, but service 'errorHandler' of type Tomaj\NetteApi\Error\Error
 
 Deliberate limits of the extension. Each one has a backlog issue with the pros, the cons and when it would be added.
 
-### No `openapi:` option
+### `openapi:` does not register the spec endpoint
 
-The OpenAPI endpoint is registered like any other one, in `api: endpoints:` with the arguments of the handler.
+[`api: openapi:`](/guide/openapi-export#configuration) configures the export command and the [documentation page](/guide/api-docs-ui). The endpoint that serves the spec is still registered like any other one, in `api: endpoints:` with the arguments of `OpenApiHandler`.
 
-- **Why:** the handler has several options (`initData` with info, servers and security, `allowedEndpoints`, `specBuilder`). Copying them into the extension adds a second way to do the same thing.
-- **Why not:** more schema and docs to keep in sync, and it is less obvious where the endpoint comes from.
+- **Why:** the handler has several options (`initData` with info, servers and security, `allowedEndpoints`, `specBuilder`), and a second way to register the same endpoint adds schema and documentation to keep in sync. The command has no endpoint, so a section is the only place for its settings.
+- **Cost:** `initData` and `allowedEndpoints` are written twice when you want the same values in the command and in the served document. Put them in one neon parameter, as [the example](/examples/openapi-snapshot) does.
 - **When it would make sense:** most projects copy the same block, or the extension can fill in useful defaults, such as security schemes from `api: authorizations:`. See [#230](https://github.com/tomaj/nette-api/issues/230).
 
 Decisions about [attribute endpoints](/guide/attributes#design-decisions) are on their page.

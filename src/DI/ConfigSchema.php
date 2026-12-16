@@ -18,7 +18,7 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'authorizations', 'rateLimits', 'rateLimiting', 'defaults', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'authorizations', 'rateLimits', 'rateLimiting', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
@@ -30,6 +30,8 @@ final readonly class ConfigSchema implements Schema
         'defaults' => ['authorization', 'rateLimit'],
         'defaults.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
         'endpoints.*.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
+        'openapi' => ['export', 'format', 'version', 'baseUrl', 'initData', 'allowedEndpoints', 'specBuilder', 'ui'],
+        'openapi.ui' => ['type', 'spec', 'title', 'version', 'package', 'action', 'scriptUrl', 'scriptIntegrity'],
         'discovery' => ['paths', 'namespace'],
         'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'rateLimit'],
     ];
@@ -47,6 +49,7 @@ final readonly class ConfigSchema implements Schema
         'rateLimiting.redis' => 'a Redis client (\Redis, \RedisCluster, Predis\ClientInterface or Tomaj\NetteApi\RateLimit\Redis\RedisClientInterface)',
         'rateLimiting.clock' => 'a class implementing Psr\Clock\ClockInterface',
         'rateLimiting.logger' => 'a class implementing Tracy\ILogger',
+        'openapi.specBuilder' => 'a class implementing Tomaj\NetteApi\OpenApi\SpecBuilderInterface',
         'defaults.authorization' => 'a name from api.authorizations (leave it out for no default), a class implementing Tomaj\NetteApi\Authorization\ApiAuthorizationInterface',
         'defaults.rateLimit' => 'a name from api.rateLimits (leave it out for no default), a list of names like [perIp, perUser], {limit: 60, interval: 1 minute}, a class implementing Tomaj\NetteApi\RateLimit\RateLimiterInterface',
         'endpoints.*.handler' => 'a handler class name',
@@ -88,6 +91,22 @@ final readonly class ConfigSchema implements Schema
         'rateLimiting' => 'rateLimiting is a map, for example rateLimiting: {storage: redis, redis: @redis}.',
         'rateLimiting.prefix' => 'Use a string, for example prefix: myapp:rate-limit:.',
         'defaults' => 'defaults is a map, for example defaults: {authorization: bearer}.',
+        'openapi' => 'openapi is a map, for example openapi: {export: %appDir%/../openapi.yaml}.',
+        'openapi.export' => 'Use a file path, for example export: %appDir%/../openapi.yaml.',
+        'openapi.format' => "Use 'json' or 'yaml'.",
+        'openapi.version' => "Use the version of the endpoints to export, for example version: 1, or in quotes version: '1.10'.",
+        'openapi.baseUrl' => 'Use the URL the API is served from, it is the base of the servers item in the spec, for example baseUrl: https://api.example.com, or https://example.com/app for an API in a subdirectory.',
+        'openapi.initData' => 'Use a map merged into the spec, for example initData: {info: {title: My API}}.',
+        'openapi.allowedEndpoints' => "Use a list or a map, for example allowedEndpoints: ['users/list' => get].",
+        'openapi.ui' => 'ui is a map, for example ui: {type: scalar, spec: /api/v1/openapi}.',
+        'openapi.ui.type' => "Use 'scalar' or 'redoc'.",
+        'openapi.ui.spec' => 'Use the address of the spec, for example spec: /api/v1/openapi.',
+        'openapi.ui.title' => 'Use a string, for example title: My API.',
+        'openapi.ui.version' => "Use the version of the page endpoint, for example version: 1, or in quotes version: '1.10'.",
+        'openapi.ui.package' => 'Use one URL segment, for example package: docs.',
+        'openapi.ui.action' => 'Use one URL segment, for example action: reference.',
+        'openapi.ui.scriptUrl' => 'Use the address of the viewer script, for example scriptUrl: /assets/scalar.js.',
+        'openapi.ui.scriptIntegrity' => 'Use an integrity value, for example scriptIntegrity: sha384-....',
         'discovery' => 'discovery is a map, for example discovery: {paths: [%appDir%/Api]}.',
         'discovery.paths' => 'Use a list of directories, for example paths: [%appDir%/Api].',
         'discovery.namespace' => 'Use a namespace, for example namespace: App\Api.',
@@ -186,6 +205,9 @@ final readonly class ConfigSchema implements Schema
         }
         if ($message->code === Message::MissingItem && str_starts_with(self::rateLimitKey(self::key($path)), 'rateLimits.*.')) {
             return 'A rate limit needs limit and interval, for example {limit: 60, interval: 1 minute}.';
+        }
+        if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'openapi.')) {
+            return self::VALUES[self::key(array_slice($path, 0, -1))] ?? null;
         }
         if ($message->code === Message::MissingItem) {
             return 'Every endpoint needs method, version, package and handler, for example - ' . self::ENDPOINT . '.';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\DI;
 
 use Nette\Application\IPresenterFactory;
+use Nette\Application\LinkGenerator;
 use Nette\Caching\Storage as CacheStorage;
 use Nette\DI\CompilerExtension;
 use Nette\DI\ContainerBuilder;
@@ -13,6 +14,8 @@ use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
 use Nette\DI\Extensions\InjectExtension;
 use Nette\DI\InvalidConfigurationException;
+use Nette\Http\UrlScript;
+use Nette\Routing\Router;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Predis\ClientInterface as PredisClientInterface;
@@ -21,6 +24,7 @@ use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Console\OpenApiExportCommand;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
@@ -33,6 +37,9 @@ use Tomaj\NetteApi\Input\DtoCompiler;
 use Tomaj\NetteApi\Input\DtoMetadataRegistry;
 use Tomaj\NetteApi\Input\EndpointTemplate;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
+use Tomaj\NetteApi\Handlers\RedocHandler;
+use Tomaj\NetteApi\Handlers\ScalarHandler;
+use Tomaj\NetteApi\Link\ApiLink;
 use Tomaj\NetteApi\Logger\ApiLoggerInterface;
 use Tomaj\NetteApi\Logger\LogMaskMode;
 use Tomaj\NetteApi\Logger\LogValueMasker;
@@ -44,6 +51,8 @@ use Tomaj\NetteApi\Misc\IpDetectorInterface;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
 use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
+use Tomaj\NetteApi\OpenApi\OpenApiExporter;
+use Tomaj\NetteApi\OpenApi\SpecBuilderInterface;
 use Tomaj\NetteApi\Output\Configurator\QueryConfigurator;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Presenters\CorsMode;
@@ -69,6 +78,7 @@ use Nette\PhpGenerator\ClassType;
 use Nette\PhpGenerator\Literal;
 use Tomaj\NetteApi\RateLimit\Redis\RedisClientInterface;
 use Tomaj\NetteApi\RateLimit\TokenBucketLimiter;
+use Symfony\Component\Console\Command\Command;
 use Tracy\ILogger;
 
 /**
@@ -85,6 +95,7 @@ use Tracy\ILogger;
  * @phpstan-type RateLimitDefinition array{algorithm: string, limit: int, interval: int|string, key: string|list<string>, name: string|null}
  * @phpstan-type RateLimitValue string|Statement|list<string>|RateLimitDefinition
  * @phpstan-type EndpointValue string|Statement|false|null
+ * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
  * @phpstan-type Config object{
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
@@ -96,6 +107,7 @@ use Tracy\ILogger;
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
  *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
+ *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
  *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, rateLimit: RateLimitValue|false|null}>
  * }
@@ -118,6 +130,11 @@ final class NetteApiExtension extends CompilerExtension
 
     /** not under rateLimit., where the policies from api.rateLimits are */
     private const string RATE_LIMIT_STORAGE = 'rateLimiting.storage';
+
+    private const array OPENAPI_UI_HANDLERS = [
+        'scalar' => ScalarHandler::class,
+        'redoc' => RedocHandler::class,
+    ];
 
     private const array OUTPUT_CONFIGURATORS = [
         'env' => EnvConfigurator::class,
@@ -216,6 +233,25 @@ final class NetteApiExtension extends CompilerExtension
                 'authorization' => $service()->nullable()->default(null),
                 'rateLimit' => $rateLimit()->nullable()->default(null),
             ]),
+            'openapi' => Expect::structure([
+                'export' => Expect::string()->nullable()->default(null),
+                'format' => Expect::anyOf(...OpenApiExporter::FORMATS)->nullable()->default(null),
+                'version' => Expect::anyOf(Expect::string(), Expect::int(), Expect::float())->nullable()->default(null),
+                'baseUrl' => Expect::string()->nullable()->default(null),
+                'initData' => Expect::array(),
+                'allowedEndpoints' => Expect::array(),
+                'specBuilder' => $service()->nullable()->default(null),
+                'ui' => Expect::structure([
+                    'type' => Expect::anyOf(...array_keys(self::OPENAPI_UI_HANDLERS))->nullable()->default(null),
+                    'spec' => Expect::string()->nullable()->default(null),
+                    'title' => Expect::string('API documentation'),
+                    'version' => Expect::anyOf(Expect::string(), Expect::int(), Expect::float())->nullable()->default(null),
+                    'package' => Expect::string('docs'),
+                    'action' => Expect::string()->nullable()->default(null),
+                    'scriptUrl' => Expect::string()->nullable()->default(null),
+                    'scriptIntegrity' => Expect::string()->nullable()->default(null),
+                ]),
+            ]),
             'discovery' => Expect::structure([
                 'paths' => Expect::listOf('string'),
                 'namespace' => Expect::string()->nullable()->default(null),
@@ -304,17 +340,10 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         foreach ($config->endpoints as $index => $endpoint) {
-            if (is_float($endpoint->version)) {
-                throw new InvalidConfigurationException(sprintf(
-                    "api.endpoints[%d].version: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.",
-                    $index,
-                    $endpoint->version,
-                    $endpoint->version,
-                ));
-            }
+            $version = $this->checkedVersion($endpoint->version, sprintf('api.endpoints[%d].version', $index));
             $this->addEndpoint(new EndpointDefinition(
                 $endpoint->method,
-                $endpoint->version,
+                $version,
                 $endpoint->package,
                 $endpoint->action,
                 $endpoint->handler,
@@ -323,6 +352,8 @@ final class NetteApiExtension extends CompilerExtension
                 sprintf('api.endpoints[%d]', $index),
             ));
         }
+
+        $this->loadOpenApi($config->openapi);
 
         if ($config->discovery->namespace !== null && $config->discovery->paths === []) {
             throw new InvalidConfigurationException(sprintf(
@@ -336,6 +367,140 @@ final class NetteApiExtension extends CompilerExtension
             $this->discovered = AttributeDiscovery::scan($config->discovery->paths, $config->discovery->namespace);
             $this->compiler->addDependencies(AttributeDiscovery::dependencies($config->discovery->paths));
         }
+    }
+
+    /**
+     * api.openapi: the documentation page is an endpoint, the export command is a service of the console.
+     *
+     * @param OpenApiConfig $openapi
+     */
+    private function loadOpenApi(object $openapi): void
+    {
+        $builder = $this->getContainerBuilder();
+
+        if ($openapi->version !== null) {
+            $this->checkedVersion($openapi->version, 'api.openapi.version');
+        }
+
+        if ($openapi->export === null) {
+            $unused = array_keys(array_filter([
+                'format' => $openapi->format !== null,
+                'baseUrl' => $openapi->baseUrl !== null,
+                'initData' => $openapi->initData !== [],
+                'allowedEndpoints' => $openapi->allowedEndpoints !== [],
+                'specBuilder' => $openapi->specBuilder !== null,
+            ]));
+            if ($unused !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    "api.openapi.%s %s set, but api.openapi.export is not, and %s used only by the api:openapi:export command. Add the snapshot file, for example export: %%rootDir%%/openapi.yaml, or remove %s.",
+                    implode(', api.openapi.', $unused),
+                    count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it is' : 'they are',
+                    count($unused) === 1 ? 'it' : 'them',
+                ));
+            }
+        }
+
+        $ui = $openapi->ui;
+        if ($ui->type === null && $ui->spec !== null) {
+            throw new InvalidConfigurationException(sprintf(
+                "api.openapi.ui.spec is set to '%s', but api.openapi.ui.type is not. Add the viewer, for example ui: {type: scalar, spec: %s}, or remove the ui section.",
+                $ui->spec,
+                $ui->spec,
+            ));
+        }
+        if ($ui->type === null) {
+            $unused = array_keys(array_filter([
+                'title' => $ui->title !== 'API documentation',
+                'version' => $ui->version !== null,
+                'package' => $ui->package !== 'docs',
+                'action' => $ui->action !== null,
+                'scriptUrl' => $ui->scriptUrl !== null,
+                'scriptIntegrity' => $ui->scriptIntegrity !== null,
+            ]));
+            if ($unused !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    'api.openapi.ui.%s %s set, but api.openapi.ui.type is not, so no page is registered. Add the viewer, for example ui: {type: scalar, spec: /api/v1/openapi}, or remove %s.',
+                    implode(', api.openapi.ui.', $unused),
+                    count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it' : 'them',
+                ));
+            }
+        }
+        if ($ui->type !== null) {
+            if ($ui->spec === null) {
+                throw new InvalidConfigurationException(sprintf(
+                    'api.openapi.ui.type is %s, but api.openapi.ui.spec is not set. The page loads the spec from this address, use the endpoint of OpenApiHandler, for example ui: {type: %s, spec: /api/v1/openapi}.',
+                    $ui->type,
+                    $ui->type,
+                ));
+            }
+            $version = $ui->version ?? $openapi->version;
+            if ($version === null) {
+                throw new InvalidConfigurationException(sprintf('The documentation page needs a version for its URL. Set api.openapi.ui.version or api.openapi.version, for example ui: {type: %s, spec: %s, version: 1}.', $ui->type, $ui->spec));
+            }
+            $version = $this->checkedVersion($version, 'api.openapi.ui.version');
+            // the page is public like the spec it shows: a default authorization or rate limit would also block a browser opening it
+            $this->addEndpoint(new EndpointDefinition(
+                'GET',
+                $version,
+                $ui->package,
+                $ui->action,
+                new Statement(self::OPENAPI_UI_HANDLERS[$ui->type], [$ui->spec, $ui->title, $ui->scriptUrl, $ui->scriptIntegrity]),
+                false,
+                false,
+                'api.openapi.ui',
+            ));
+        }
+
+        if ($openapi->export === null) {
+            return;
+        }
+        if (!class_exists(Command::class)) {
+            throw new InvalidConfigurationException("api.openapi.export needs the api:openapi:export command, which needs symfony/console. Run 'composer require symfony/console', or remove api.openapi.export.");
+        }
+
+        $baseUrl = $openapi->baseUrl ?? 'http://localhost';
+        // a command has no request, so the links come from the router with the configured URL as the reference URL;
+        // UrlScript drops the last path segment unless it ends with a slash, which would lose /app of https://example.com/app
+        $apiLink = new Statement(ApiLink::class, [new Statement(LinkGenerator::class, [
+            new Reference(Router::class),
+            new Statement(UrlScript::class, [rtrim($baseUrl, '/') . '/']),
+            new Reference(IPresenterFactory::class),
+        ])]);
+        $arguments = [
+            'apiLink' => $apiLink,
+            'baseUrl' => $baseUrl,
+            'version' => $openapi->version === null ? null : (string) $openapi->version,
+            'initData' => $openapi->initData,
+            'allowedEndpoints' => $openapi->allowedEndpoints,
+        ];
+        if ($openapi->specBuilder !== null) {
+            $arguments['specBuilder'] = $this->service($openapi->specBuilder, [], 'api.openapi.specBuilder', SpecBuilderInterface::class);
+        }
+        $builder->addDefinition($this->prefix('openapi.exporter'))
+            ->setFactory(OpenApiExporter::class, $arguments)
+            ->setAutowired(false);
+        $builder->addDefinition($this->prefix('openapi.command'))
+            ->setFactory(OpenApiExportCommand::class, [new Reference($this->prefix('openapi.exporter')), $openapi->export, $openapi->format])
+            ->addTag('console.command', 'api:openapi:export');
+    }
+
+    /**
+     * neon reads 1.10 as the number 1.1, and a version written like that is a typo
+     */
+    private function checkedVersion(string|int|float $version, string $key): string|int
+    {
+        if (is_float($version)) {
+            throw new InvalidConfigurationException(sprintf(
+                "%s: %s is read by neon as a decimal number, so for example 1.10 would become 1.1. Write the version in quotes: version: '%s'.",
+                $key,
+                $version,
+                $version,
+            ));
+        }
+
+        return $version;
     }
 
     /**

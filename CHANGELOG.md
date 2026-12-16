@@ -35,6 +35,9 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
   * `#[Consumes]` limits the body media types; any other one is a `415`.
   * For typed handlers, strings must be valid UTF-8, a JSON body that names another charset is a `400`, and so are a multipart body sent with `PUT` or `PATCH` and a form with more fields than `max_input_vars` (a multipart form that reaches the limit, as PHP gives no way to count it again). `BodyInputParam` in `params()` reads the body the same way.
 * `BearerTokenAuthorization` also reads the token from `REDIRECT_HTTP_AUTHORIZATION`, which Apache with CGI or FastCGI sets after a rewrite (#240).
+* `api:openapi:export` command (needs the suggested `symfony/console`): writes the OpenAPI spec as JSON or YAML to a file or stdout (`--format`, `--output`, `--api-version`), and with `--check` compares it with a committed snapshot, prints a diff and exits with 1 when it changed. The DI extension registers it from `api: openapi: export` and takes `format`, `version`, `baseUrl`, `initData`, `allowedEndpoints` and `specBuilder` there (#206).
+* `ScalarHandler` and `RedocHandler`: an HTML page that shows an OpenAPI spec in Scalar or Redoc. The viewer script comes from a pinned CDN build with an integrity hash, or from your own `scriptUrl`. `api: openapi: ui` registers a page as a public endpoint (#206).
+* Examples `openapi-snapshot` and `client-generation`, with guides in English and Slovak: the snapshot check in CI, the docs pages, and a TypeScript and a PHP client generated from the exported spec, each calling the API in CI (#206).
 
 ### Changed (BC breaks)
 * Renamed the unsafe CORS mode `'auto'` (any website can make credentialed requests) to `'reflect-unsafe'` (`CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer`: `setCorsHeader('auto')` throws and `api: cors: mode: auto` fails the compilation, both with the allowlist to use instead and the new name (#186).

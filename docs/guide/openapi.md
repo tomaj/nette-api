@@ -13,6 +13,10 @@ description: Publish an OpenAPI 3.0 document of your Nette API with OpenApiHandl
 
 `OpenApiHandler` needs `ApiDecider`, which in turn holds the handlers, so register it by class name in `addApi()`. It is created only when its endpoint is called.
 
+::: tip Since 4.0.0
+Write the document to a file and fail CI when it changes with [`api:openapi:export`](/guide/openapi-export), show it in a modern page with [`ScalarHandler` and `RedocHandler`](/guide/api-docs-ui), and [generate clients](/guide/client-generation) from it.
+:::
+
 ## What goes into the document
 
 | From | Into |

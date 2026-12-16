@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [ hello-world, params-validation, auth, cors, openapi-console, logging-errors, custom-authorization, json-body, file-upload, pagination, versions, rate-limit, testing, problem-details, di-extension, attributes, typed-input ]
+        example: [ hello-world, params-validation, auth, cors, openapi-console, logging-errors, custom-authorization, json-body, file-upload, pagination, versions, rate-limit, testing, problem-details, di-extension, attributes, typed-input, openapi-snapshot, client-generation ]
 
     name: Example ${{ matrix.example }}
 
@@ -28,6 +28,20 @@ jobs:
         with:
           php-version: '8.4'
           tools: composer
+
+      # client-generation generates a TypeScript and a PHP client, the PHP generator is a Java program
+      - name: Setup Node.js
+        if: matrix.example == 'client-generation'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Setup Java
+        if: matrix.example == 'client-generation'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
 
       - name: Run the example against this checkout
         run: examples/ci/example.sh ${{ matrix.example }}
