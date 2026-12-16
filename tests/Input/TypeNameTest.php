@@ -9,6 +9,7 @@ use Tomaj\NetteApi\Test\Input\Fixtures\Dependency\DependencyDefaults;
 use FooEval\Bar;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Test\Input\Fixtures\Dependency\DependencyParentInput;
+use Tomaj\NetteApi\Test\Input\Fixtures\Dependency\DependencySpaced;
 use Tomaj\NetteApi\Test\Input\Fixtures\Dependency\DependencyTrait;
 use Tomaj\NetteApi\Input\Body;
 use Tomaj\NetteApi\Input\File;
@@ -84,6 +85,23 @@ final class TypeNameTest extends TestCase
             DependencyDefaults::class,
         ], TypeName::constantClasses(new \ReflectionClass(DependencyParentInput::class)));
         $this->assertSame(['Tomaj\\NetteApi\\Test\\Input\\Fixtures\\Dependency\\self'], TypeName::constantClasses(new \ReflectionClass(DependencyTrait::class)), 'a static call is left out, self is dropped by the caller');
+    }
+
+    public function testConstantClassesReadsNamesSeparatedByWhitespaceAndComments(): void
+    {
+        $this->assertSame([
+            DependencyLimits::class,
+            DependencyDefaults::class,
+        ], TypeName::constantClasses(new \ReflectionClass(DependencySpaced::class)));
+    }
+
+    public function testAClassWithoutAFileHasNoConstantClasses(): void
+    {
+        if (!class_exists('FooEvalNoFile\\Quiet', false)) {
+            eval('namespace FooEvalNoFile { class Quiet { public const A = Other::B; } }');
+        }
+
+        $this->assertSame([], TypeName::constantClasses(new \ReflectionClass('FooEvalNoFile\\Quiet')));
     }
 
     public function testInheritedListDocblockResolvesInTheDeclaringClass(): void

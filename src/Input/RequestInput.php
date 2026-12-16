@@ -297,7 +297,10 @@ final class RequestInput
     private static function bodyless(): bool
     {
         // PHP moves a multipart body into $_POST and $_FILES, so php://input is empty for it
-        return $_POST === [] && $_FILES === [] && in_array(self::rawBody(), ['', false], true);
+        $raw = self::rawBody();
+
+        // an unreadable php://input is an empty body
+        return $_POST === [] && $_FILES === [] && (!is_string($raw) || $raw === '');
     }
 
     /**

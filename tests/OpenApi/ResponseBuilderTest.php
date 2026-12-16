@@ -16,6 +16,8 @@ use Tomaj\NetteApi\Output\RedirectOutput;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\ConfigurableHandler;
 use Tomaj\NetteApi\Handlers\EchoHandler;
 use Tomaj\NetteApi\Params\BodyInputParam;
+use Tomaj\NetteApi\Params\PostInputParam;
+use Tomaj\NetteApi\Test\Input\Fixtures\FilesHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\ManyIdsHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\FormHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\SplitHandler;
@@ -172,6 +174,12 @@ final class ResponseBuilderTest extends TestCase
 
         $plainBody = new ResponseBuilder()->build(new ConfigurableHandler([new BodyInputParam('name')]), new NoAuthorization(), true, new SchemaRegistry());
         $this->assertSame([400, 415, 500], array_keys($plainBody), 'a BodyInputParam of params() refuses other media types too');
+
+        $upload = new ResponseBuilder()->build(new FilesHandler(), new NoAuthorization(), true, new SchemaRegistry());
+        $this->assertSame([400, 415, 500], array_keys($upload), 'a typed #[File] field reads a body in its media types');
+
+        $queryWithMediaTypes = new ResponseBuilder()->build(new ConfigurableHandler([(new PostInputParam('name'))->setContentTypes(['application/json'])]), new NoAuthorization(), true, new SchemaRegistry());
+        $this->assertSame([400, 500], array_keys($queryWithMediaTypes), 'media types on a param that is neither typed nor a body do not make the endpoint refuse a body');
     }
 
     public function testTheUnsupportedMediaTypeResponseDescribesItsDetail(): void
