@@ -105,6 +105,25 @@ final class PathHeaderBodyParamTest extends TestCase
         $this->assertSame('none', $param->getValue());
     }
 
+    public function testAFormThatPhpDidParseIsNotTooLargeWhateverItsContentLength(): void
+    {
+        $limit = ini_parse_quantity((string) ini_get('post_max_size'));
+        if ($limit === 0) {
+            $this->markTestSkipped('post_max_size is unlimited');
+        }
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
+        $_SERVER['CONTENT_LENGTH'] = (string) ($limit + 1);
+
+        $_POST = ['name' => 'Ada'];
+        $this->assertTrue(new BodyInputParam('name')->validate()->isOk(), 'fields in $_POST mean PHP read the body');
+
+        RequestInput::reset();
+        $_POST = [];
+        $_FILES = ['upload' => ['name' => 'a.txt', 'type' => 'text/plain', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0]];
+        $this->assertTrue(new BodyInputParam('name')->setDefault('none')->validate()->isOk(), 'files in $_FILES mean PHP read the body');
+    }
+
     public function testMalformedJsonIsAnErrorOfTheBodyParam(): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
