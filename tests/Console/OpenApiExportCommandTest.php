@@ -84,6 +84,26 @@ final class OpenApiExportCommandTest extends TestCase
         $this->assertSame((string) file_get_contents(__DIR__ . '/../OpenApi/snapshots/v1-json.json'), file_get_contents($file));
     }
 
+    public function testTheExtensionBeatsTheDefaultFormat(): void
+    {
+        $file = $this->dir . '/openapi.json';
+        $tester = new CommandTester(self::command(defaultFormat: 'yaml'));
+
+        $tester->execute(['--api-version' => '1', '--output' => $file]);
+
+        $this->assertSame((string) file_get_contents(__DIR__ . '/../OpenApi/snapshots/v1-json.json'), file_get_contents($file));
+    }
+
+    public function testAnEmptyOutputIsNoOutput(): void
+    {
+        $file = $this->dir . '/openapi.json';
+        $tester = new CommandTester(self::command(defaultOutput: $file));
+
+        $tester->execute(['--api-version' => '1', '--output' => '']);
+
+        $this->assertFileExists($file);
+    }
+
     public function testDefaultFormatIsUsedForAFileWithoutKnownExtension(): void
     {
         $file = $this->dir . '/openapi.spec';

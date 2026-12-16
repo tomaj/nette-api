@@ -58,6 +58,11 @@ final class LineDiffTest extends TestCase
             "b\nb\nb\nd\na\na\n",
             "--- old\n+++ new\n@@ -1,2 +1,6 @@\n-a\n+b\n+b\n+b\n d\n+a\n+a\n",
         ];
+        yield 'a removal comes before the additions it is shortest with' => [
+            "b\na\nb\n",
+            "a\nc\nb\na\n",
+            "--- old\n+++ new\n@@ -1,3 +1,4 @@\n-b\n a\n+c\n b\n+a\n",
+        ];
         yield 'a missing final newline is not a change' => [
             "a\nb",
             "a\nc\n",

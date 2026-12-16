@@ -47,7 +47,7 @@ final class OpenApiExportCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $checking = $input->hasParameterOption('--check', true);
+        $checking = $input->hasParameterOption('--check');
         $check = $this->stringOption($input, 'check');
         $file = $checking && $check !== null ? $check : ($this->stringOption($input, 'output') ?? $this->defaultOutput);
         if ($file === '-') {
