@@ -41,13 +41,18 @@ final class HttpBridgeTest extends TestCase
         unlink($this->upload);
     }
 
+    private function avatar(): FileUpload
+    {
+        return new FileUpload(['name' => 'users.csv', 'type' => 'text/csv', 'size' => 14, 'tmp_name' => $this->upload, 'error' => UPLOAD_ERR_OK]);
+    }
+
     private function request(): Request
     {
         return new Request(
             new UrlScript('https://api.example.com:8443/api/v1/users/detail?page=2&tags[]=a&tags[]=b', '/'),
             ['name' => 'Tom'],
             [
-                'avatar' => new FileUpload(['name' => 'users.csv', 'type' => 'text/csv', 'size' => 14, 'tmp_name' => $this->upload, 'error' => UPLOAD_ERR_OK]),
+                'avatar' => $this->avatar(),
                 'docs' => [new FileUpload(['name' => 'missing.txt', 'size' => 0, 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE])],
             ],
             ['sid' => 'abc 123', 'theme' => 'dark'],
@@ -91,7 +96,8 @@ final class HttpBridgeTest extends TestCase
 
         $avatar = $files['avatar'];
         $this->assertSame('users.csv', $avatar->getClientFilename());
-        $this->assertSame('text/csv', $avatar->getClientMediaType());
+        // Nette detects the type from the content, and what a detector calls a CSV file differs between systems
+        $this->assertSame($this->avatar()->getContentType(), $avatar->getClientMediaType());
         $this->assertSame(14, $avatar->getSize());
         $this->assertSame(UPLOAD_ERR_OK, $avatar->getError());
         $this->assertSame("id,name\n1,Tom\n", (string) $avatar->getStream());
@@ -199,7 +205,6 @@ final class HttpBridgeTest extends TestCase
         $this->assertSame($original, $back);
     }
 
-    #[RequiresFunction('xdebug_get_headers')]
     public function testAHeaderAddedByAMiddlewareIsSentAndTheResponseStaysTheSame(): void
     {
         $bridge = new HttpBridge($this->request());
@@ -207,11 +212,11 @@ final class HttpBridgeTest extends TestCase
         $original = new JsonApiResponse(200, ['ok' => true]);
         $psr = $bridge->response($original)->withHeader('X-Trace', 't-1')->withAddedHeader('X-Trace', 't-2');
 
-        $before = count(xdebug_get_headers());
-        $back = $bridge->toNette($psr, new Response());
+        $http = new RecordingHttpResponse();
+        $back = $bridge->toNette($psr, $http);
 
         $this->assertSame($original, $back);
-        $this->assertSame(['X-Trace: t-1', 'X-Trace: t-2'], array_slice(xdebug_get_headers(), $before), 'only what the stage added is sent, the response sends its own headers itself');
+        $this->assertSame(['X-Trace' => ['t-1', 't-2']], $http->recordedHeaders(), 'only what the stage added is sent, the response sends its own headers itself');
     }
 
     /**
@@ -246,44 +251,42 @@ final class HttpBridgeTest extends TestCase
         $this->assertNotNull($http->getHeader('Cache-Control'));
     }
 
-    #[RequiresFunction('xdebug_get_headers')]
     public function testAResponseOfAMiddlewareIsSentWithItsHeadersBodyAndLength(): void
     {
         $factory = new Psr17Factory();
         $psr = $factory->createResponse(202)->withHeader('X-Own', 'yes')->withBody($factory->createStream('{"queued":true}'));
 
-        $before = count(xdebug_get_headers());
-        $back = new HttpBridge($this->request())->toNette($psr, new Response());
+        $http = new RecordingHttpResponse();
+        $back = new HttpBridge($this->request())->toNette($psr, $http);
 
         $this->assertInstanceOf(PsrApiResponse::class, $back);
         $this->assertSame(202, $back->getCode());
-        $this->assertSame(['X-Own: yes', 'Content-Length: 15'], array_slice(xdebug_get_headers(), $before));
+        $this->assertSame(['X-Own' => ['yes'], 'Content-Length' => ['15']], $http->recordedHeaders());
         ob_start();
         $back->send($this->request(), new Response());
         $this->assertSame('{"queued":true}', ob_get_clean());
     }
 
-    #[RequiresFunction('xdebug_get_headers')]
     public function testAContentLengthOfAMiddlewareIsNotReplacedByTheSizeOfTheBody(): void
     {
         $factory = new Psr17Factory();
         $psr = $factory->createResponse(200)->withHeader('Content-Length', '3')->withBody($factory->createStream('abc'));
 
-        $before = count(xdebug_get_headers());
-        new HttpBridge($this->request())->toNette($psr, new Response());
+        $http = new RecordingHttpResponse();
+        new HttpBridge($this->request())->toNette($psr, $http);
 
-        $this->assertSame(['Content-Length: 3'], array_slice(xdebug_get_headers(), $before));
+        $this->assertSame(['Content-Length' => ['3']], $http->recordedHeaders());
     }
 
-    #[RequiresFunction('xdebug_get_headers')]
     public function testAHeaderOfAPsrAnswerTakesThePlaceOfTheOneNetteSentAtStartAndVaryAddsUp(): void
     {
-        $http = new Response();
+        $http = new RecordingHttpResponse();
         $http->setHeader('Content-Type', 'text/html; charset=utf-8');
         $http->setHeader('X-Frame-Options', 'SAMEORIGIN');
         $http->addHeader('Vary', 'Accept');
         $factory = new Psr17Factory();
         $psr = $factory->createResponse(200)
+            ->withHeader('X-Multi', ['1', '2'])
             ->withHeader('Content-Type', 'application/json')
             ->withHeader('X-Frame-Options', 'DENY')
             ->withHeader('Vary', 'Origin')
@@ -292,11 +295,16 @@ final class HttpBridgeTest extends TestCase
 
         new HttpBridge($this->request())->toNette($psr, $http);
 
-        $sent = xdebug_get_headers();
-        $this->assertSame(['Content-Type: application/json'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Content-Type:'))));
-        $this->assertSame(['X-Frame-Options: DENY'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'X-Frame-Options:'))));
-        $this->assertSame(['Vary: Accept', 'Vary: Origin'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Vary:'))));
-        $this->assertSame(['Set-Cookie: a=1', 'Set-Cookie: b=2'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Set-Cookie:'))));
+        $sent = $http->recordedHeaders();
+        ksort($sent);
+        $this->assertSame([
+            'Content-Length' => ['2'],
+            'Content-Type' => ['application/json'],
+            'Set-Cookie' => ['a=1', 'b=2'],
+            'Vary' => ['Accept', 'Origin'],
+            'X-Frame-Options' => ['DENY'],
+            'X-Multi' => ['1', '2'],
+        ], $sent);
     }
 
     public function testAnAnswerWithoutABodyGetsNoContentLength(): void
@@ -422,6 +430,29 @@ final class HttpBridgeTest extends TestCase
         $this->assertSame($level, ob_get_level());
     }
 
+    public function testAResponseErasedWithObCleanIsNotInTheBody(): void
+    {
+        $response = new class implements ResponseInterface {
+            public function getCode(): int
+            {
+                return 200;
+            }
+
+            public function send(IRequest $httpRequest, IResponse $httpResponse): void
+            {
+                echo 'erased';
+                ob_clean();
+                echo 'kept ';
+                ob_flush();
+                echo 'too';
+            }
+        };
+
+        $psr = new HttpBridge($this->request())->response($response);
+
+        $this->assertSame('kept too', (string) $psr->getBody());
+    }
+
     #[RequiresFunction('xdebug_get_headers')]
     public function testRateLimitHeadersAreSentPolicyByPolicy(): void
     {
@@ -429,12 +460,32 @@ final class HttpBridgeTest extends TestCase
         $bridge->passThrough(true);
         $psr = $bridge->response(new JsonApiResponse(200, []))
             ->withHeader('RateLimit-Policy', ['"a";q=1', '"b";q=2'])
-            ->withHeader('RateLimit', ['"a";r=0', '"b";r=1']);
+            ->withHeader('RateLimit', ['"a";r=0', '"b";r=1'])
+            ->withHeader('X-After', 'yes');
 
         $before = count(xdebug_get_headers());
         $bridge->toNette($psr, new Response());
 
-        $this->assertSame(['RateLimit-Policy: "a";q=1', 'RateLimit: "a";r=0', 'RateLimit-Policy: "b";q=2', 'RateLimit: "b";r=1'], array_slice(xdebug_get_headers(), $before));
+        $this->assertSame(['RateLimit-Policy: "a";q=1', 'RateLimit: "a";r=0', 'RateLimit-Policy: "b";q=2', 'RateLimit: "b";r=1', 'X-After: yes'], array_slice(xdebug_get_headers(), $before));
+    }
+
+    public function testHeadersAfterTheRateLimitPairAreKept(): void
+    {
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $psr = $bridge->response(new JsonApiResponse(200, []))
+            ->withHeader('RateLimit-Policy', ['"a";q=1', '"b";q=2'])
+            ->withHeader('RateLimit', ['"a";r=0', '"b";r=1'])
+            ->withHeader('X-After', 'yes');
+
+        $http = new RecordingHttpResponse();
+        $bridge->toNette($psr, $http);
+
+        $this->assertSame([
+            'RateLimit-Policy' => ['"a";q=1', '"b";q=2'],
+            'RateLimit' => ['"a";r=0', '"b";r=1'],
+            'X-After' => ['yes'],
+        ], $http->recordedHeaders());
     }
 
     public function testRateLimitHeadersOfDifferentCountsAreNotPaired(): void

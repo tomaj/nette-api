@@ -160,12 +160,19 @@ final class HttpBridge
 
         $recording = new RecordingHttpResponse($this->httpResponse);
         $recording->setCode($code);
-        ob_start();
+        $body = '';
+        // the handler returns nothing, so the output stays in $body and never reaches the client;
+        // PHP also passes the text ob_clean() throws away, which is not part of the answer
+        ob_start(static function (string $chunk, int $phase) use (&$body): string {
+            if (($phase & PHP_OUTPUT_HANDLER_CLEAN) === 0) {
+                $body .= $chunk;
+            }
+            return '';
+        });
         try {
             $response->send($this->httpRequest, $recording);
-            $body = (string) ob_get_contents();
         } finally {
-            ob_end_clean();
+            ob_end_flush();
         }
 
         $headers = $recording->recordedHeaders();
@@ -192,13 +199,13 @@ final class HttpBridge
         $seen = [];
         foreach (self::lines(self::headerMap($response)) as [$name, $value]) {
             $key = strtolower($name);
-            if ($origin !== null || isset($seen[$key]) || in_array($key, self::ACCUMULATING, true)) {
+            if ($origin !== null || array_key_exists($key, $seen) || in_array($key, self::ACCUMULATING, true)) {
                 // the headers of the stages of the library are added to the ones of the response, as 3.x does
                 $http->addHeader($name, $value);
             } else {
                 // a whole PSR-7 answer replaces what Nette has already sent at the start, for example Content-Type: text/html and X-Frame-Options
                 $http->setHeader($name, $value);
-                $seen[$key] = true;
+                $seen[$key] = null;
             }
         }
 

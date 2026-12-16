@@ -198,11 +198,19 @@ final class RecordingHttpResponseTest extends TestCase
         $this->assertStringContainsString('Max-Age=999999999;', $response->recordedHeaders()['Set-Cookie'][1]);
     }
 
+    public function testASameSiteNoneCookieIsSecureLikeInNette(): void
+    {
+        $response = new RecordingHttpResponse();
+        $response->setCookie('a', '1', null, null, null, false, null, 'None');
+
+        $this->assertStringContainsString('; secure;', $response->recordedHeaders()['Set-Cookie'][0]);
+    }
+
     public function testAnInvalidCookieIsRefusedLikeInNette(): void
     {
         $response = new RecordingHttpResponse();
 
-        foreach ([['a b', 'x', null], ['', 'x', null], ['a', 'x', null, '/a;b'], ['a', 'x', null, null, null, null, null, 'La x']] as $cookie) {
+        foreach ([['a b', 'x', null], ['', 'x', null], ['a', 'x', null, '/a;b'], ['a', 'x', null, null, 'example.com,other.com'], ['a', 'x', null, null, null, null, null, 'La x']] as $cookie) {
             try {
                 $response->setCookie(...$cookie);
                 $this->fail('an invalid cookie is accepted');
@@ -222,7 +230,11 @@ final class RecordingHttpResponseTest extends TestCase
         ob_start();
         $response->redirect('mailto:tom@example.com');
         $mail = ob_get_clean();
+        ob_start();
+        $response->redirect('MAILTO:tom@example.com');
+        $capitals = ob_get_clean();
 
+        $this->assertSame('', $capitals, 'the scheme of a URL is the same in capitals');
         $this->assertSame('<h1>Redirect</h1>' . "\n\n" . '<p><a href="/a?b=&quot;c&quot;">Please click here to continue</a>.</p>', $body);
         $this->assertSame('', $mail, 'Nette writes no body for a URL with a scheme that is not http');
         $this->assertSame(302, $response->getCode());

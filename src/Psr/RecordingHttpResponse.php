@@ -153,7 +153,7 @@ final class RecordingHttpResponse implements IResponse
         \BackedEnum|string|null $sameSite = null,
         bool $partitioned = false,
     ): static {
-        $sameSite = $sameSite instanceof \BackedEnum ? (string) $sameSite->value : $sameSite;
+        $sameSite = ($sameSite instanceof \BackedEnum ? $sameSite->value : $sameSite) ?? 'Lax';
         [$path, $domain] = [
             $path ?? ($domain === null ? $this->cookiePath : '/'),
             $domain ?? ($path === null ? $this->cookieDomain : ''),
@@ -161,12 +161,13 @@ final class RecordingHttpResponse implements IResponse
         if ($name === '' || preg_match('#[=,; \t\r\n\x0B\x0C]#', $name) === 1) {
             throw new InvalidArgumentException("Cookie name must not be empty or contain '=', ',', ';', whitespace or control characters, '$name' given.");
         }
-        if (preg_match('#[,; \t\r\n\x0B\x0C]#', $path . $domain . $sameSite) === 1) {
-            throw new InvalidArgumentException("Cookie path, domain and sameSite must not contain ',', ';', whitespace or control characters.");
+        foreach ([$path, $domain, $sameSite] as $part) {
+            if (preg_match('#[,; \t\r\n\x0B\x0C]#', (string) $part) === 1) {
+                throw new InvalidArgumentException("Cookie path, domain and sameSite must not contain ',', ';', whitespace or control characters.");
+            }
         }
 
         $seconds = self::seconds($expire === 0 ? null : $expire);
-        $sameSite ??= 'Lax';
         $secure = $sameSite === 'None' || $partitioned || ($secure ?? $this->cookieSecure);
 
         return $this->addHeader('Set-Cookie', $name . '=' . rawurlencode($value)

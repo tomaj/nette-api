@@ -9,7 +9,11 @@ use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\EndpointIdentifier;
+use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
+use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
+use Tomaj\NetteApi\Error\ErrorHandlerInterface;
+use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Middleware\RateLimitMiddleware;
 use Tomaj\NetteApi\Middleware\RequestAttributes;
@@ -112,6 +116,105 @@ final class RateLimitMiddlewareTest extends TestCase
         $this->assertSame(['"own";q=0;w=60'], $response->getHeader('RateLimit-Policy'));
         $this->assertSame(['"own";r=0;t=0'], $response->getHeader('RateLimit'));
         $this->assertSame(['0'], $response->getHeader('Retry-After'));
+    }
+
+    /**
+     * @param list<RateLimitResult> $results
+     * @return list<RateLimitResponse> what the error handler was asked to answer
+     */
+    private function asked(array $results): array
+    {
+        $asked = [];
+        $handler = new class (new DefaultErrorHandler(new StaticConfigurator(true)), $asked) implements ErrorHandlerInterface {
+            /**
+             * @param list<RateLimitResponse> $asked
+             */
+            public function __construct(private readonly DefaultErrorHandler $inner, private array &$asked)
+            {
+            }
+
+            public function handle(\Throwable $exception, array $params): ResponseInterface
+            {
+                return $this->inner->handle($exception, $params);
+            }
+
+            public function handleInputParams(array $errors): ResponseInterface
+            {
+                return $this->inner->handleInputParams($errors);
+            }
+
+            public function handleSchema(array $errors, array $params): ResponseInterface
+            {
+                return $this->inner->handleSchema($errors, $params);
+            }
+
+            public function handleAuthorization(ApiAuthorizationInterface $auth, array $params): ResponseInterface
+            {
+                return $this->inner->handleAuthorization($auth, $params);
+            }
+
+            public function handleAuthorizationException(\Throwable $exception, array $params): ResponseInterface
+            {
+                return $this->inner->handleAuthorizationException($exception, $params);
+            }
+
+            public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
+            {
+                return $this->inner->handleNotFound($endpoint);
+            }
+
+            public function handleRateLimit(RateLimitResponse $rateLimit): ResponseInterface
+            {
+                $this->asked[] = $rateLimit;
+                return $this->inner->handleRateLimit($rateLimit);
+            }
+
+            public function handleUnsupportedMediaType(string $detail): ResponseInterface
+            {
+                return $this->inner->handleUnsupportedMediaType($detail);
+            }
+        };
+
+        new RateLimitMiddleware($handler, $this->limiter($results))
+            ->process(Support::request()->withAttribute(RequestAttributes::API, $this->api()), Support::handler());
+
+        return $asked;
+    }
+
+    /**
+     * @param list<RateLimitResponse> $asked
+     * @return list<array{int, int, int|null}>
+     */
+    private static function numbers(array $asked): array
+    {
+        return array_map(static fn (RateLimitResponse $r): array => [$r->getLimit(), $r->getRemaining(), $r->getRetryAfter()], $asked);
+    }
+
+    public function testTheErrorHandlerGetsTheNumbersOfTheRejectionThatWaitsLongest(): void
+    {
+        $asked = $this->asked([
+            new RateLimitResult(false, 5, 0, 60, 30, 30, 'short'),
+            new RateLimitResult(false, 50, 7, 3600, 900, 900, 'long'),
+            new RateLimitResult(false, 500, 1, 3600, 100, 100, 'shorter'),
+        ]);
+
+        $this->assertSame([[50, 7, 900]], self::numbers($asked));
+    }
+
+    public function testOfRejectionsWaitingEquallyLongTheFirstIsAnswered(): void
+    {
+        $asked = $this->asked([
+            new RateLimitResult(false, 5, 0, 60, 30, 30, 'first'),
+            new RateLimitResult(false, 50, 7, 3600, 30, 30, 'second'),
+        ]);
+
+        $this->assertSame([[5, 0, 30]], self::numbers($asked));
+    }
+
+    public function testTheErrorHandlerGetsZeroForNegativeNumbersAndForZero(): void
+    {
+        $this->assertSame([[0, 0, 0]], self::numbers($this->asked([new RateLimitResult(false, -1, -2, 60, null, -4, 'own')])));
+        $this->assertSame([[0, 0, 0]], self::numbers($this->asked([new RateLimitResult(false, 0, 0, 60, null, 0, 'own')])));
     }
 
     public function testARejectionWithoutRetryAfterSendsNone(): void

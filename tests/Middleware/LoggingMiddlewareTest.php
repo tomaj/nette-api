@@ -93,6 +93,7 @@ final class LoggingMiddlewareTest extends TestCase
         $response = $this->middleware(null, [], static fn (): never => throw new \LogicException('not read'))->process(Support::request(), Support::handler());
 
         $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('', $this->logged('exception'));
     }
 
     public function testAFailingLoggerKeepsTheAnswerAndIsWrittenToTheTracyLog(): void
