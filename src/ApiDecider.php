@@ -13,6 +13,10 @@ use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandlerInterface;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
+use Tomaj\NetteApi\Handlers\TypedHandler;
+use Tomaj\NetteApi\Input\DtoMetadataRegistry;
+use Tomaj\NetteApi\Input\EndpointTemplate;
+use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\RateLimit\AutowiredRateLimit;
 use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitInterface;
@@ -33,6 +37,9 @@ class ApiDecider
      * Get api handler that match input method, version, package and apiAction.
      * If decider cannot find handler for given handler, returns defaults.
      *
+     * An endpoint with {name} segments is found here only by its literal URL, for example by the API console;
+     * a request with the values in the path is matched by matchPath().
+     *
      * @param string   $apiAction
      *
      * @return Api
@@ -41,6 +48,7 @@ class ApiDecider
     {
         $method = strtoupper($method);
         $apiAction = $apiAction === '' ? null : $apiAction;
+        PathValues::reset();
 
         foreach ($this->apis as $api) {
             $identifier = $api->getEndpoint();
@@ -59,6 +67,32 @@ class ApiDecider
         return new Api(new EndpointIdentifier($method, $version, $package, $apiAction), new DefaultHandler(), new NoAuthorization());
     }
 
+    /**
+     * Finds an endpoint whose URL has {name} segments, for example users/{id}/detail, and stores the matched values
+     * for the path params. Takes the values the router parsed: $params are the segments after the action
+     * (the <params> of the route). Null when no template matches.
+     */
+    public function matchPath(string $method, string $version, string $package, ?string $apiAction, ?string $params = null): ?Api
+    {
+        $method = strtoupper($method);
+        $apiAction = $apiAction === '' ? null : $apiAction;
+        $path = implode('/', array_filter([$package, $apiAction, $params], static fn (?string $part): bool => $part !== null && $part !== ''));
+        $matched = $this->matchTemplate($method, $version, $path);
+        if ($matched !== null) {
+            [$api, $captured] = $matched;
+            PathValues::set($captured);
+            $handler = $this->getHandler($api);
+            $handler->setEndpointIdentifier($api->getEndpoint());
+            return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit());
+        }
+
+        if ($method === 'OPTIONS' && $this->globalPreflightHandler && $this->matchTemplate('', $version, $path) !== null) {
+            return new Api(new EndpointIdentifier('OPTIONS', $version, $package, $apiAction), $this->globalPreflightHandler, new NoAuthorization());
+        }
+
+        return null;
+    }
+
     public function enableGlobalPreflight(?CorsPreflightHandlerInterface $corsHandler = null): void
     {
         if (!$corsHandler && !$this->globalPreflightHandler) {
@@ -75,7 +109,8 @@ class ApiDecider
      *
      * @param RateLimiterInterface|RateLimitInterface|null $rateLimit a RateLimitInterface (deprecated) still works through LegacyRateLimitAdapter.
      *        Left out, the autowired RateLimitInterface service is used like in 3.x; null means no rate limit.
-     * @throws \LogicException when it is left out and the container has more autowired RateLimitInterface services
+     * @throws \LogicException when it is left out and the container has more autowired RateLimitInterface services,
+     *         or when the URL has a malformed {name} segment or can match the same request as another URL template
      */
     public function addApi(EndpointInterface $endpointIdentifier, ApiHandlerInterface|string $handler, ApiAuthorizationInterface $apiAuthorization, RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit()): self
     {
@@ -90,6 +125,15 @@ class ApiDecider
                     $endpointIdentifier->getUrl(),
                     implode(', ', $this->container->findByType(RateLimitInterface::class)),
                 ), previous: $e);
+            }
+        }
+        $url = $endpointIdentifier->getUrl();
+        if (str_contains($url, '{')) {
+            EndpointTemplate::assertSyntax($url, sprintf('%s %s', $endpointIdentifier->getMethod(), $url));
+            foreach ($this->apis as $api) {
+                if ($api->getEndpoint()->getMethod() === $endpointIdentifier->getMethod()) {
+                    EndpointTemplate::assertDisjoint([$endpointIdentifier->getMethod() => [$api->getEndpoint()->getUrl(), $url]]);
+                }
             }
         }
         $this->apis[] = new ApiHolder($endpointIdentifier, $handler, $apiAuthorization, $rateLimit);
@@ -125,23 +169,47 @@ class ApiDecider
     private function getHandler(ApiHolder $api): ApiHandlerInterface
     {
         $handler = $api->getHandler();
-        if (!is_string($handler)) {
-            return $handler;
+        if (is_string($handler)) {
+            if (str_starts_with($handler, '@')) {
+                /**
+                 * @var ApiHandlerInterface $resolved
+                 */
+                $resolved = $this->container->getByName(substr($handler, 1));
+            } else {
+                /**
+                 * @var ApiHandlerInterface $resolved
+                 * @var class-string<object> $handler
+                 */
+                $resolved = $this->container->getByType($handler);
+            }
+            $handler = $resolved;
         }
 
-        if (str_starts_with($handler, '@')) {
-            /**
-             * @var ApiHandlerInterface $apiHandler
-             */
-            $apiHandler = $this->container->getByName(substr($handler, 1));
-            return $apiHandler;
+        if ($handler instanceof TypedHandler) {
+            // from the compiled metadata, without building every param and its OpenAPI schema; the presenter checks
+            // a plain handler with the params it reads anyway, so params() runs once per request
+            EndpointTemplate::assert($api->getEndpoint()->getUrl(), DtoMetadataRegistry::forHandler($handler::class)->pathNames(), $handler::class);
+        }
+        return $handler;
+    }
+
+    /**
+     * @return array{0: ApiHolder, 1: array<string, string>}|null
+     */
+    private function matchTemplate(string $method, string $version, string $path): ?array
+    {
+        foreach ($this->apis as $api) {
+            $identifier = $api->getEndpoint();
+            if (($method !== '' && $method !== $identifier->getMethod()) || $identifier->getVersion() !== $version || !str_contains($identifier->getUrl(), '{')) {
+                continue;
+            }
+            // addApi() refuses two templates that can match one request, so the first match is the only one
+            $captured = EndpointTemplate::match(sprintf('%s/%s', $identifier->getPackage(), $identifier->getApiAction() ?? ''), $path);
+            if ($captured !== null) {
+                return [$api, $captured];
+            }
         }
 
-        /**
-         * @var ApiHandlerInterface $apiHandler
-         * @var class-string<object> $handler
-         */
-        $apiHandler = $this->container->getByType($handler);
-        return $apiHandler;
+        return null;
     }
 }

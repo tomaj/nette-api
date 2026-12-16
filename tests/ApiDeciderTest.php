@@ -12,6 +12,7 @@ use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\AlwaysOkHandler;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
+use Tomaj\NetteApi\Params\PathInputParam;
 
 final class ApiDeciderTest extends TestCase
 {
@@ -32,6 +33,48 @@ final class ApiDeciderTest extends TestCase
         $this->assertInstanceOf(EndpointIdentifier::class, $result->getEndpoint());
         $this->assertInstanceOf(NoAuthorization::class, $result->getAuthorization());
         $this->assertInstanceOf(DefaultHandler::class, $result->getHandler());
+    }
+
+    public function testLookingUpAPlainHandlerDoesNotReadItsParams(): void
+    {
+        $handler = new class extends AlwaysOkHandler {
+            public int $calls = 0;
+
+            public function params(): array
+            {
+                $this->calls++;
+                return parent::params();
+            }
+        };
+        $apiDecider = new ApiDecider($this->container);
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'users', 'list'), $handler, new NoAuthorization());
+
+        $this->assertSame($handler, $apiDecider->getApi('GET', '1', 'users', 'list')->getHandler());
+        $this->assertSame(0, $handler->calls, 'the presenter reads params() once, a lookup must not read it again');
+    }
+
+    public function testAMalformedTemplateIsRefusedWhenItIsAdded(): void
+    {
+        $apiDecider = new ApiDecider($this->container);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage("GET v1/users/{id: '{id' is not a path parameter in the endpoint URL 'v1/users/{id'.");
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'users', '{id'), AlwaysOkHandler::class, new NoAuthorization());
+    }
+
+    public function testAnEndpointWithATemplateIsFoundByItsLiteralUrl(): void
+    {
+        $handler = new class extends AlwaysOkHandler {
+            public function params(): array
+            {
+                return [new PathInputParam('id')];
+            }
+        };
+        $apiDecider = new ApiDecider($this->container);
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'users', '{id}/detail'), $handler, new NoAuthorization());
+
+        // the API console opens the endpoint like this
+        $this->assertSame($handler, $apiDecider->getApi('GET', '1', 'users', '{id}/detail')->getHandler());
     }
 
     public function testFindRightHandler(): void
