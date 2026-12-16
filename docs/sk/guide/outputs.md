@@ -12,7 +12,7 @@ description: Vracanie JSON, textu, XML alebo presmerovaní z handlerov Nette API
 | Trieda | Konštruktor | Posiela |
 | --- | --- | --- |
 | `JsonApiResponse` | `(int $code, array\|JsonSerializable $payload, string $contentType = 'application/json', string $charset = 'utf-8', $expiration = null)` | JSON s `Content-Length` |
-| `TextApiResponse` | `(int $code, $data)` | reťazec tak, ako je, alebo vykreslí Latte šablónu; content type nenastavuje |
+| `TextApiResponse` | `(int $code, $data, ?string $contentType = null)` | reťazec tak, ako je, alebo vykreslí Latte šablónu; content type sa dá voliteľne nastaviť |
 | `XmlApiResponse` | `(int $code, string $data, $expiration = null)` | XML reťazec ako `text/xml` s `Content-Length` |
 | `RedirectResponse` | `(string $url, int $httpCode = 302)` | presmerovanie |
 
@@ -30,12 +30,12 @@ use Tomaj\NetteApi\Response\XmlApiResponse;
 // XML, posiela sa ako text/xml s Content-Length
 return new XmlApiResponse(IResponse::S200_OK, '<?xml version="1.0"?><user><id>7</id><name>Ann</name></user>');
 
-// Obyčajný text alebo Latte šablóna, vypíše sa tak, ako je
-return new TextApiResponse(IResponse::S200_OK, "id,name\n7,Ann\n");
+// CSV, vypíše sa tak, ako je, s nastaveným content type
+return new TextApiResponse(IResponse::S200_OK, "id,name\n7,Ann\n", 'text/csv');
 ```
 
 - `XmlApiResponse` berie hotový XML reťazec; zostavte ho cez `SimpleXMLElement`, `DOMDocument` alebo šablónu.
-- `TextApiResponse` nenastavuje content type, takže platí predvolený (PHP `default_mimetype`, zvyčajne `text/html`). Pre CSV, YAML alebo súbory si ho nastavte vo vlastnej triede. Vstavaný `OpenApiHandler` posiela cez `TextApiResponse` svoj YAML výstup.
+- `TextApiResponse` nastaví content type iba vtedy, ak odovzdáte voliteľný tretí argument. Inak platí predvolený (PHP `default_mimetype`, zvyčajne `text/html`). Vstavaný `OpenApiHandler` nastavuje pre YAML výstup `application/yaml`.
 - Pre ľubovoľný iný formát napíšte triedu, ktorá implementuje `ResponseInterface`: Nette `IResponse` s `getCode()`.
 - Triedu výstupu majú iba `JsonApiResponse` a `RedirectResponse`. So zapnutou validáciou musí endpoint s neprázdnym `outputs()` vrátiť jednu z nich, takže pri XML alebo textových endpointoch nechajte `outputs()` prázdne.
 
