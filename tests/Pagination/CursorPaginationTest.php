@@ -175,6 +175,14 @@ final class CursorPaginationTest extends TestCase
         $this->assertSame(100, $limit->getOpenApiSchema()['maximum']);
     }
 
+    public function testTheLimitsAreCheckedBeforeTheValues(): void
+    {
+        // a limit of 7 is over the max of 5 as a value, but the settings themselves are wrong and are named first
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The max limit 5 cannot be lower than the default limit 10.');
+        CursorPagination::fromValues(null, 7, self::SECRET, 10, 5);
+    }
+
     public function testLimitsThatCannotWorkAreRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
