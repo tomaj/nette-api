@@ -22,12 +22,11 @@ Poradie je to, ktoré mala jediná metóda `run()` v 3.x, teraz ako middlewary. 
 | 5. `ParamsMiddleware` | načíta a overí parametre |
 | 6. `AuthorizationMiddleware` | `401` alebo `500`; nastaví atribút `identity` |
 | 7. `RateLimitMiddleware` | obmedzenie, ktoré potrebuje identitu, po autorizácii |
-| 8. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
-| 9. handler | na chybný vstup odpovie `400`, zavolá handler, skontroluje výstup voči `outputs()` |
+| 8. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
+| 9. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
+| 10. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
 
 Vaše middlewary bežia po nájdení endpointu a pred obmedzením požiadaviek, parametrami a autorizáciou. Požiadavku vidia prvé a odpoveď posledné. Middleware môže odpovedať sám, napríklad `429` alebo `503`, a kroky za ním sa nespustia.
-
-Log teraz obsahuje aj odpovede `400` na chybný vstup, lebo logovanie obaľuje posledný krok. V 3.x sa nelogovali.
 
 ## Registrácia middlewaru
 
@@ -95,7 +94,7 @@ final class CacheControlMiddleware implements MiddlewareInterface
 }
 ```
 
-Hlavička pridaná takto sa pošle spolu s odpoveďou. Telo odpovede frameworku ostane, ako bolo, zapíšu sa len hlavičky, ktoré ste zmenili.
+Hlavička nastavená takto nahradí hlavičku s rovnakým názvom, ktorú odpoveď alebo Nette už mali, napríklad `Content-Type`; `Vary` a `Set-Cookie` sa pridávajú k existujúcim. Keď beží váš middleware, knižnica vykreslí odpoveď handlera raz do PSR-7, takže vidíte hotové hlavičky a telo a klient dostane to, čo vrátite. Bez vlastného middlewaru sa nič nevykresľuje a Nette odpoveď pošle ako v 3.x.
 
 ## Atribúty požiadavky
 
@@ -182,4 +181,4 @@ Beží pred autorizáciou, pozrite poradie vyššie. Identita je pre handler a k
 
 ### Je poradie hlavičiek odpovede rovnaké ako v 3.x?
 
-Najprv CORS, potom hlavičky obmedzenia požiadaviek, potom hlavičky handlera. Hlavička, ktorú váš middleware nastaví cez `withHeader()`, nahradí hlavičku s rovnakým názvom.
+Najprv CORS, potom hlavičky obmedzenia požiadaviek, potom hlavičky handlera. Hlavička, ktorú váš middleware nastaví cez `withHeader()`, nahradí hlavičku s rovnakým názvom, aj takú, ktorú Nette posiela predvolene (`Content-Type`, `X-Frame-Options`); `Vary` a `Set-Cookie` sa pridávajú.

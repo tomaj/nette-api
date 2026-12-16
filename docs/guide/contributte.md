@@ -56,8 +56,10 @@ final class DoublePassAdapter implements MiddlewareInterface
 ```neon
 api:
 	middlewares:
-		- App\Api\Middleware\DoublePassAdapter(Contributte\Middlewares\MethodOverrideMiddleware())
+		- App\Api\Middleware\DoublePassAdapter(Contributte\Middlewares\EnforceHttpsMiddleware())
 ```
+
+`EnforceHttpsMiddleware` answers a request over plain HTTP with `400` and passes an HTTPS request on. Choose a middleware that does not change the route or the method: the endpoint is looked up before your middlewares run, so a method override would come too late.
 
 The empty response passed as the second argument is only a placeholder for middlewares that write to it, the answer of the API comes from the next step. A middleware that needs the real response before the API ran will not work this way.
 

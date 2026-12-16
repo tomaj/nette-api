@@ -418,8 +418,7 @@ Bez rozšírenia `setLogMasking(App\Api\LengthMasker())` v `setup:`.
 | výsledok handlera, ľubovoľný kód | áno |
 | `500` z výnimky alebo zlyhanej kontroly výstupu | áno |
 | `404 Unknown api endpoint` | áno |
-| `400` zlý vstup (nové v 4.0, v 3.x sa nelogovalo) | áno |
-| `401`, `429`, `500` z výnimky v `authorized()` | nie, pipeline skončí pred loggerom |
+| `400` zlý vstup, `401`, `429`, `500` z výnimky v `authorized()` | nie, presenter skončí pred loggerom |
 
 ## Časté otázky
 

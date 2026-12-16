@@ -16,7 +16,7 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 | 3. Rate limit | `RateLimitMiddleware` | `429`, not logged |
 | 4. Read params | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
 | 5. Authorization | `AuthorizationMiddleware` | `401` or `500`, not logged |
-| 6. Param errors | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` of a typed handler and `400`, both logged |
+| 6. Param errors | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` of a typed handler, logged; `400`, not logged |
 | 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | exception: `500` |
 | 8. Output check | `$output->validate($response)` | no match: `500` |
 | 9. Logger | `LoggingMiddleware` | |
@@ -74,7 +74,7 @@ When `ConfiguratorInterface::validateSchema()` is true, the response is compared
 
 ## 9. Logging
 
-If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3 and 5 returned already, so `429` and `401` are not logged; the logger wraps steps 6 to 8, so `400`, `415` and `500` are. In 3.x a `400` was not logged. See [Logging](/guide/logging).
+If the container has an `ApiLoggerInterface`, the request is logged with its final code and time. Secret headers and query parameters are masked first, by default as `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, see [the methods](/guide/logging#presenter-methods)). Steps 3, 5 and the `400` of step 6 returned already, so `429`, `401` and `400` are not logged. See [Logging](/guide/logging).
 
 ## Configuring the presenter
 

@@ -22,12 +22,11 @@ The order is the one the single `run()` method had in 3.x, now as middlewares. T
 | 5. `ParamsMiddleware` | reads and validates the params |
 | 6. `AuthorizationMiddleware` | `401` or `500`; sets the `identity` attribute |
 | 7. `RateLimitMiddleware` | the limit that needs the identity, after the authorization |
-| 8. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
-| 9. the handler | answers an input error with `400`, calls the handler, checks the output against `outputs()` |
+| 8. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
+| 9. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
+| 10. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
 
 Your middlewares run after the endpoint lookup and before the rate limit, the params and the authorization. They see the request first and the response last. A middleware can answer by itself, for example with `429` or `503`, and the steps after it do not run.
-
-The log now also contains the `400` answers of invalid input, because logging wraps the last step. In 3.x those were not logged.
 
 ## Register a middleware
 
@@ -95,7 +94,7 @@ final class CacheControlMiddleware implements MiddlewareInterface
 }
 ```
 
-A header you add this way is sent with the response. The body of a response of the framework is kept as it was, only the headers that you changed are written.
+A header you set this way replaces the header of the same name that the response or Nette already had, for example `Content-Type`; `Vary` and `Set-Cookie` add to the ones that are there. When a middleware of yours runs, the library renders the response of the handler once into PSR-7, so you see its finished headers and body, and what you return is what the client gets. Without a middleware of your own nothing is rendered and Nette sends the response as in 3.x.
 
 ## Request attributes
 
@@ -182,4 +181,4 @@ It runs before the authorization, see the order above. The identity is for the h
 
 ### Is the order of the response headers the same as in 3.x?
 
-CORS first, then the rate limit headers, then the ones of the handler. A header that your middleware sets with `withHeader()` replaces one of the same name.
+CORS first, then the rate limit headers, then the ones of the handler. A header that your middleware sets with `withHeader()` replaces one of the same name, also one that Nette sends by default (`Content-Type`, `X-Frame-Options`); `Vary` and `Set-Cookie` add up.

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Psr;
 
+use Nette\InvalidArgumentException;
+use Nette\Http\Response;
+use Nette\Http\SameSite;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 
@@ -42,7 +46,9 @@ final class RecordingHttpResponseTest extends TestCase
     public function testRedirectSetsTheCodeAndLocation(): void
     {
         $response = new RecordingHttpResponse();
+        ob_start();
         $response->redirect('/next', 307);
+        ob_end_clean();
 
         $this->assertSame(307, $response->getCode());
         $this->assertSame('/next', $response->getHeader('Location'));
@@ -84,14 +90,107 @@ final class RecordingHttpResponseTest extends TestCase
         $after = time();
 
         $cookies = $response->recordedHeaders()['Set-Cookie'];
-        $this->assertSame('a=x%20y; path=/; HttpOnly', $cookies[0]);
-        $this->assertMatchesRegularExpression('~^b=1; expires=[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT; Max-Age=3[56]\d\d; path=/api; domain=example.com; secure$~', $cookies[1]);
-        $this->assertMatchesRegularExpression('~^c=1; expires=.*; Max-Age=3[56]\d\d; path=/; HttpOnly$~', $cookies[2]);
-        $this->assertMatchesRegularExpression('~^d=1; expires=.*; Max-Age=7[12]\d\d; path=/; HttpOnly$~', $cookies[3]);
-        $this->assertSame('e=1; path=/; HttpOnly', $cookies[4]);
-        $this->assertMatchesRegularExpression('~^f=; expires=.*; Max-Age=0; path=/api; HttpOnly$~', $cookies[5]);
+        $this->assertSame('a=x%20y; path=/; HttpOnly; SameSite=Lax', $cookies[0]);
+        $this->assertMatchesRegularExpression('~^b=1; expires=[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT; Max-Age=3[56]\d\d; path=/api; domain=example.com; secure; SameSite=Lax$~', $cookies[1]);
+        $this->assertMatchesRegularExpression('~^c=1; expires=.*; Max-Age=3[56]\d\d; path=/; HttpOnly; SameSite=Lax$~', $cookies[2]);
+        $this->assertMatchesRegularExpression('~^d=1; expires=.*; Max-Age=7[12]\d\d; path=/; HttpOnly; SameSite=Lax$~', $cookies[3]);
+        $this->assertSame('e=1; path=/; HttpOnly; SameSite=Lax', $cookies[4]);
+        $this->assertMatchesRegularExpression('~^f=; expires=.*; Max-Age=0; path=/api; HttpOnly; SameSite=Lax$~', $cookies[5]);
         preg_match('~expires=([^;]+);~', $cookies[5], $expires);
         $this->assertGreaterThanOrEqual($before - 1, strtotime($expires[1]));
         $this->assertLessThanOrEqual($after - 1, strtotime($expires[1]), 'a deleted cookie expired one second ago');
+    }
+
+    /**
+     * The expected strings are those of Nette\Http\Response itself, sent to the PHP header list.
+     */
+    #[RequiresFunction('xdebug_get_headers')]
+    public function testCookiesAreTheOnesNetteSends(): void
+    {
+        $nette = new Response();
+        $nette->cookiePath = '/app';
+        $nette->cookieDomain = 'example.com';
+        $nette->cookieSecure = true;
+        $recording = new RecordingHttpResponse($nette);
+        $cookies = [
+            ['a', 'x y', null],
+            ['b', '1', null, '/api'],
+            ['c', '1', null, null, 'other.com'],
+            ['d', '1', null, null, null, false, false],
+            ['e', '1', null, null, null, null, null, 'Strict'],
+            ['f', '1', null, null, null, null, null, 'None'],
+            ['g', '1', null, null, null, null, null, null, true],
+            ['h', '1', null, null, null, null, null, SameSite::Strict],
+        ];
+
+        $before = count(xdebug_get_headers());
+        foreach ($cookies as $cookie) {
+            $nette->setCookie(...$cookie);
+            $recording->setCookie(...$cookie);
+        }
+
+        $this->assertSame(
+            array_map(static fn (string $line): string => substr($line, strlen('Set-Cookie: ')), array_slice(xdebug_get_headers(), $before)),
+            $recording->recordedHeaders()['Set-Cookie'],
+        );
+    }
+
+    public function testACookieWithAnAbsoluteTimestampOrADateExpiresLikeInNette(): void
+    {
+        $response = new RecordingHttpResponse();
+        $response->setCookie('a', '1', time() + 7200);
+        $response->setCookie('b', '1', '7200');
+
+        foreach ($response->recordedHeaders()['Set-Cookie'] as $cookie) {
+            $this->assertMatchesRegularExpression('~Max-Age=7[12]\d\d;~', $cookie);
+        }
+    }
+
+    public function testANumberFromOneBillionIsATimestamp(): void
+    {
+        $response = new RecordingHttpResponse();
+        $response->setCookie('a', '1', 1_000_000_000);
+        $response->setCookie('b', '1', 999_999_999);
+
+        $this->assertStringContainsString('Max-Age=0;', $response->recordedHeaders()['Set-Cookie'][0], 'a timestamp in the past expires the cookie');
+        $this->assertStringContainsString('Max-Age=999999999;', $response->recordedHeaders()['Set-Cookie'][1]);
+    }
+
+    public function testAnInvalidCookieIsRefusedLikeInNette(): void
+    {
+        $response = new RecordingHttpResponse();
+
+        foreach ([['a b', 'x', null], ['', 'x', null], ['a', 'x', null, '/a;b'], ['a', 'x', null, null, null, null, null, 'La x']] as $cookie) {
+            try {
+                $response->setCookie(...$cookie);
+                $this->fail('an invalid cookie is accepted');
+            } catch (InvalidArgumentException) {
+                $this->assertArrayNotHasKey('Set-Cookie', $response->recordedHeaders());
+            }
+        }
+    }
+
+    public function testRedirectKeepsTheBodyOfNette(): void
+    {
+        $response = new RecordingHttpResponse();
+
+        ob_start();
+        $response->redirect('/a?b="c"', 301);
+        $body = ob_get_clean();
+        ob_start();
+        $response->redirect('mailto:tom@example.com');
+        $mail = ob_get_clean();
+
+        $this->assertSame('<h1>Redirect</h1>' . "\n\n" . '<p><a href="/a?b=&quot;c&quot;">Please click here to continue</a>.</p>', $body);
+        $this->assertSame('', $mail, 'Nette writes no body for a URL with a scheme that is not http');
+        $this->assertSame(302, $response->getCode());
+    }
+
+    public function testSendAsFileSetsTheDispositionOfNette(): void
+    {
+        $response = new RecordingHttpResponse();
+        $response->sendAsFile('my "report".csv');
+
+        $this->assertSame('attachment; filename="my report.csv"; filename*=utf-8\'\'my%20%22report%22.csv', $response->getHeader('Content-Disposition'));
     }
 }

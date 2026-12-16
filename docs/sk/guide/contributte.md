@@ -56,8 +56,10 @@ final class DoublePassAdapter implements MiddlewareInterface
 ```neon
 api:
 	middlewares:
-		- App\Api\Middleware\DoublePassAdapter(Contributte\Middlewares\MethodOverrideMiddleware())
+		- App\Api\Middleware\DoublePassAdapter(Contributte\Middlewares\EnforceHttpsMiddleware())
 ```
+
+`EnforceHttpsMiddleware` odpovie na požiadavku cez obyčajné HTTP kódom `400` a požiadavku cez HTTPS pošle ďalej. Vyberte middleware, ktorý nemení routu ani metódu: endpoint sa hľadá pred spustením vašich middlewarov, takže prepísanie metódy by prišlo neskoro.
 
 Prázdna odpoveď v druhom argumente je len zástupný objekt pre middlewary, ktoré do nej píšu, odpoveď API príde z ďalšieho kroku. Middleware, ktorý potrebuje skutočnú odpoveď ešte pred behom API, takto nefunguje.
 

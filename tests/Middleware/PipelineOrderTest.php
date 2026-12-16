@@ -97,7 +97,10 @@ final class PipelineOrderTest extends TestCase
         ], $pipeline->events);
     }
 
-    public function testInvalidInputIsAnsweredAfterTheAuthorizationAndBothRateLimits(): void
+    /**
+     * 3.x does not log the 400 of invalid input, a request that never reached the handler (docs/guide/logging.md).
+     */
+    public function testInvalidInputIsAnsweredAfterTheAuthorizationAndBothRateLimitsAndIsNotLogged(): void
     {
         $pipeline = new Pipeline();
 
@@ -110,7 +113,6 @@ final class PipelineOrderTest extends TestCase
             'params',
             'authorization',
             'rate limit AfterAuthorization',
-            'log 400',
             'endpoint out 400', 'version 1 out 400', 'global 2 out 400', 'global 1 out 400',
         ], $pipeline->events);
     }

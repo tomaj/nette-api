@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi\Test\Middleware;
 use Nette\Application\IResponse;
 use Nette\Application\Request;
 use Nette\DI\Container;
+use Nette\Http\IRequest;
 use Nette\Http\Response as HttpResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -43,7 +44,12 @@ final class Pipeline
 
     public ApiDecider $decider;
 
-    public function __construct(bool $authorized = true, ?string $identity = null, bool $validOutput = true, bool $withLogger = true)
+    public ?IRequest $httpRequest = null;
+
+    /** the times the handler's response was sent into a PSR-7 recording or to the client */
+    public int $sends = 0;
+
+    public function __construct(bool $authorized = true, ?string $identity = null, bool $validOutput = true, bool $withLogger = true, bool $withMiddlewares = true)
     {
         $events = &$this->events;
         $logger = new readonly class ($this) implements ApiLoggerInterface {
@@ -57,8 +63,8 @@ final class Pipeline
                 return true;
             }
         };
-        $container = new class ($logger, $withLogger) extends Container {
-            public function __construct(private readonly ApiLoggerInterface $logger, private readonly bool $withLogger)
+        $container = new class ($logger, $withLogger, $this) extends Container {
+            public function __construct(private readonly ApiLoggerInterface $logger, private readonly bool $withLogger, private readonly Pipeline $pipeline)
             {
                 parent::__construct();
             }
@@ -70,6 +76,9 @@ final class Pipeline
 
             public function getByType(string $type, bool $throw = true): ?object
             {
+                if ($type === IRequest::class) {
+                    return $this->pipeline->httpRequest;
+                }
                 return $type === ApiLoggerInterface::class ? $this->logger : new StaticIpDetector('127.0.0.1');
             }
         };
@@ -112,7 +121,18 @@ final class Pipeline
             public function handle(array $params): ApiResponse
             {
                 $this->pipeline->events[] = 'handler';
-                return new JsonApiResponse(200, ['n' => $params['n']]);
+                return new class (200, ['n' => $params['n']], $this->pipeline) extends JsonApiResponse {
+                    public function __construct(int $code, array $payload, private readonly Pipeline $pipeline)
+                    {
+                        parent::__construct($code, $payload);
+                    }
+
+                    public function send(IRequest $httpRequest, \Nette\Http\IResponse $httpResponse): void
+                    {
+                        $this->pipeline->sends++;
+                        parent::send($httpRequest, $httpResponse);
+                    }
+                };
             }
         };
 
@@ -150,12 +170,14 @@ final class Pipeline
             }
         };
 
-        $this->decider->addApi(new EndpointIdentifier('GET', '1', 'users', 'list'), $handler, $authorization, $limiter, [$this->middleware('endpoint')]);
+        $this->decider->addApi(new EndpointIdentifier('GET', '1', 'users', 'list'), $handler, $authorization, $limiter, $withMiddlewares ? [$this->middleware('endpoint')] : []);
         $this->decider->addApi(new EndpointIdentifier('GET', '2', 'users', 'list'), $handler, $authorization, $limiter);
-        $this->decider->addVersionMiddleware(1, $this->middleware('version 1'));
-        $this->decider->addVersionMiddleware(2, $this->middleware('version 2'));
-        $this->presenter->addMiddleware($this->middleware('global 1'));
-        $this->presenter->addMiddleware($this->middleware('global 2'));
+        if ($withMiddlewares) {
+            $this->decider->addVersionMiddleware(1, $this->middleware('version 1'));
+            $this->decider->addVersionMiddleware(2, $this->middleware('version 2'));
+            $this->presenter->addMiddleware($this->middleware('global 1'));
+            $this->presenter->addMiddleware($this->middleware('global 2'));
+        }
     }
 
     /**

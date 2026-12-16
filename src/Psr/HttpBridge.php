@@ -18,25 +18,48 @@ use Tomaj\NetteApi\Response\ResponseInterface;
 
 /**
  * Turns the Nette HTTP request into a PSR-7 request and the responses of this library into PSR-7 responses and back.
- * One instance serves one request: it remembers the responses it converted, so a response that no middleware changed
- * is given back as the very object the handler made (with its payload) and not as an opaque body.
+ * One instance serves one request.
+ *
+ * A response is rendered into PSR-7 only when a middleware of the project can read it. Without such a middleware the
+ * PSR-7 response only carries the status and the headers that the stages of the library add, and the response itself
+ * is sent by Nette, once, as in 3.x.
  */
 final class HttpBridge
 {
     private const string DEFAULT_PROTOCOL = '1.1';
 
+    /** lower-case names of the headers that add up, every other header takes its first value in place of the one Nette already sent */
+    private const array ACCUMULATING = ['vary', 'set-cookie'];
+
+    private const int FIRST_STATUS_WITH_BODY = 200;
+
+    private const int NO_CONTENT = 204;
+
+    private const int NOT_MODIFIED = 304;
+
     private readonly Psr17Factory $factory;
 
-    /** @var \WeakMap<StreamInterface, array{response: IResponse, code: int, headers: array<string, list<string>>}> by the body of the converted response */
-    private \WeakMap $converted;
+    private bool $passThrough = false;
+
+    /** @var \WeakMap<StreamInterface, array{response: IResponse, code: int}> by the body of the placeholder of an unrendered response */
+    private \WeakMap $unrendered;
 
     /** The attribute of the PSR-7 request that holds the bridge of the request */
     public const string ATTRIBUTE = 'nette-api.bridge';
 
-    public function __construct(private readonly IRequest $httpRequest)
+    public function __construct(private readonly IRequest $httpRequest, private readonly ?HttpResponse $httpResponse = null)
     {
         $this->factory = new Psr17Factory();
-        $this->converted = new \WeakMap();
+        $this->unrendered = new \WeakMap();
+    }
+
+    /**
+     * Whether the responses of the library are left unrendered: true when no middleware of the project runs, because the
+     * stages of the library need only the status and the headers they add themselves.
+     */
+    public function passThrough(bool $passThrough): void
+    {
+        $this->passThrough = $passThrough;
     }
 
     /**
@@ -54,16 +77,20 @@ final class HttpBridge
     public function request(array $serverParams = []): ServerRequestInterface
     {
         $http = $this->httpRequest;
-        // a web server sends text; a value of another type comes from a script that changed the globals
-        $headers = array_filter($http->getHeaders(), is_string(...));
 
         $protocol = is_string($serverParams['SERVER_PROTOCOL'] ?? null) && preg_match('~^HTTP/(\d(?:\.\d)?)$~', $serverParams['SERVER_PROTOCOL'], $m) === 1
             ? $m[1]
             : self::DEFAULT_PROTOCOL;
 
-        $request = $this->factory->createServerRequest($http->getMethod(), $http->getUrl()->getAbsoluteUrl(), $serverParams);
-        foreach ($headers as $name => $value) {
-            $request = $request->withHeader($name, $value);
+        $request = $this->createRequest($http, $serverParams);
+        // a web server sends text; a value of another type comes from a script that changed the globals.
+        // A client chooses the headers: the ones PSR-7 refuses (a control character in the value) are left out, the endpoint is answered
+        foreach (array_filter($http->getHeaders(), is_string(...)) as $name => $value) {
+            try {
+                $request = $request->withHeader((string) $name, $value);
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
         }
 
         $contentType = strtolower(explode(';', (string) $http->getHeader('Content-Type'))[0]);
@@ -71,11 +98,25 @@ final class HttpBridge
 
         return $request
             ->withProtocolVersion($protocol)
-            ->withBody($this->factory->createStream($http->getRawBody() ?? ''))
+            ->withBody(new LazyStream(fn (): StreamInterface => $this->factory->createStream($http->getRawBody() ?? '')))
             ->withCookieParams($http->getCookies())
             ->withQueryParams($http->getQuery())
             ->withParsedBody($parsedBody)
             ->withUploadedFiles($this->uploadedFiles($http->getFiles()));
+    }
+
+    /**
+     * @param array<mixed> $serverParams
+     */
+    private function createRequest(IRequest $http, array $serverParams): ServerRequestInterface
+    {
+        try {
+            return $this->factory->createServerRequest($http->getMethod(), $http->getUrl()->getAbsoluteUrl(), $serverParams);
+        } catch (\InvalidArgumentException) {
+            // the client chose the Host header, for example a port above 65535, which no URI holds
+            $url = $http->getUrl();
+            return $this->factory->createServerRequest($http->getMethod(), $url->getPath() . ($url->getQuery() === '' ? '' : '?' . $url->getQuery()), $serverParams);
+        }
     }
 
     /**
@@ -86,7 +127,11 @@ final class HttpBridge
     {
         $result = [];
         foreach ($files as $key => $file) {
-            $result[$key] = $file instanceof FileUpload ? $this->uploadedFile($file) : (is_array($file) ? $this->uploadedFiles($file) : $file);
+            if ($file instanceof FileUpload) {
+                $result[$key] = $this->uploadedFile($file);
+            } elseif (is_array($file)) {
+                $result[$key] = $this->uploadedFiles($file);
+            }
         }
         return $result;
     }
@@ -99,13 +144,21 @@ final class HttpBridge
     }
 
     /**
-     * Renders the response as Nette would send it and keeps the status (a response that is not one of this library has 200 unless $code says otherwise), the headers and the body.
-     * Content-Length is left out, because a middleware may change the body; PsrApiResponse and the web server set it.
+     * The PSR-7 response of a response of this library, with its status (a response that is not one of this library has 200 unless $code says otherwise).
+     * It has the headers, cookies and body the response sends when a middleware of the project runs; otherwise it is
+     * a placeholder that toNette() swaps for the response itself.
      */
     public function response(IResponse $response, ?int $code = null): PsrResponse
     {
-        $recording = new RecordingHttpResponse();
-        $recording->setCode($code ?? ($response instanceof ResponseInterface ? $response->getCode() : HttpResponse::S200_OK));
+        $code ??= $response instanceof ResponseInterface ? $response->getCode() : HttpResponse::S200_OK;
+        if ($this->passThrough) {
+            $placeholder = $this->factory->createResponse($code)->withBody($this->factory->createStream(''));
+            $this->unrendered[$placeholder->getBody()] = ['response' => $response, 'code' => $code];
+            return $placeholder;
+        }
+
+        $recording = new RecordingHttpResponse($this->httpResponse);
+        $recording->setCode($code);
         ob_start();
         try {
             $response->send($this->httpRequest, $recording);
@@ -120,42 +173,32 @@ final class HttpBridge
         foreach ($headers as $name => $values) {
             $psr = $psr->withHeader($name, $values);
         }
-        $psr = $psr->withBody($this->factory->createStream($body));
-        $this->converted[$psr->getBody()] = ['response' => $response, 'code' => $psr->getStatusCode(), 'headers' => self::headerMap($psr)];
 
-        return $psr;
+        return $psr->withBody($this->factory->createStream($body));
     }
 
     /**
-     * Sets the headers of a PSR-7 response on the Nette response and returns what Nette sends as its body.
-     *
-     * A response that is still the converted response of this library, with the same status and body, is given back as it
-     * was and only the headers that a middleware added or changed are set. Any other response is sent as a PsrApiResponse.
+     * Sets the headers of a PSR-7 response on the Nette response and returns what Nette sends as its body: the response
+     * itself when response() left it unrendered and nothing changed its status, otherwise a PsrApiResponse.
      */
     public function toNette(PsrResponse $response, HttpResponse|RecordingHttpResponse $http): IResponse
     {
-        $origin = $this->converted[$response->getBody()] ?? null;
+        $origin = $this->unrendered[$response->getBody()] ?? null;
         if ($origin !== null && $origin['code'] !== $response->getStatusCode()) {
             $origin = null;
         }
 
-        $current = self::headerMap($response);
-        if ($origin !== null && self::changesHeaderOfOrigin($origin['headers'], $current)) {
-            // the original response writes this header again when it is sent (Cache-Control of JsonApiResponse, for example) and
-            // would undo the change of the middleware, so the whole response is sent as the PSR-7 one
-            $origin = null;
-        }
-
-        $known = $origin['headers'] ?? [];
-        $changed = [];
-        foreach ($current as $name => $values) {
-            if (($known[$name] ?? null) !== $values) {
-                $changed[$name] = $values;
+        $seen = [];
+        foreach (self::lines(self::headerMap($response)) as [$name, $value]) {
+            $key = strtolower($name);
+            if ($origin !== null || isset($seen[$key]) || in_array($key, self::ACCUMULATING, true)) {
+                // the headers of the stages of the library are added to the ones of the response, as 3.x does
+                $http->addHeader($name, $value);
+            } else {
+                // a whole PSR-7 answer replaces what Nette has already sent at the start, for example Content-Type: text/html and X-Frame-Options
+                $http->setHeader($name, $value);
+                $seen[$key] = true;
             }
-        }
-        // added, not set: a handler or an error handler of 3.x writes to the Nette response itself, for example Vary: Accept
-        foreach (self::lines($changed) as [$name, $value]) {
-            $http->addHeader($name, $value);
         }
 
         if ($origin !== null) {
@@ -163,19 +206,11 @@ final class HttpBridge
         }
 
         $size = $response->getBody()->getSize();
-        if ($size !== null && !$response->hasHeader('Content-Length')) {
+        $bodyless = $response->getStatusCode() < self::FIRST_STATUS_WITH_BODY || in_array($response->getStatusCode(), [self::NO_CONTENT, self::NOT_MODIFIED], true);
+        if ($size !== null && !$bodyless && !$response->hasHeader('Content-Length')) {
             $http->setHeader('Content-Length', (string) $size);
         }
         return new PsrApiResponse($response);
-    }
-
-    /**
-     * @param array<string, list<string>> $known the headers the original response sends
-     * @param array<string, list<string>> $current
-     */
-    private static function changesHeaderOfOrigin(array $known, array $current): bool
-    {
-        return array_any($known, fn(array $values, $name): bool => ($current[$name] ?? null) !== $values);
     }
 
     /**

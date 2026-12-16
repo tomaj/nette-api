@@ -18,8 +18,8 @@ use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\Psr\HttpBridge;
 
 /**
- * The end of the pipeline: answers invalid input, calls the handler of the endpoint and checks its output against outputs().
- * The params and the authorization are already done by the stages before it.
+ * The end of the pipeline: answers a params error that is not invalid input (415, 500), calls the handler of the endpoint and checks its output against outputs().
+ * The params, the authorization and the answer to invalid input (400) are already done by the stages before it.
  *
  * @internal
  */
@@ -47,9 +47,6 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             return $bridge->response($input instanceof UnsupportedMediaTypeException
                 ? $this->errorHandler->handleUnsupportedMediaType($input->getMessage())
                 : $this->errorHandler->handle($input, $params));
-        }
-        if ($input->isError()) {
-            return $bridge->response($this->errorHandler->handleInputParams($input->getErrors()));
         }
 
         $handler = $api->getHandler();

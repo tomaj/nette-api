@@ -99,6 +99,19 @@ final class DispatcherTest extends TestCase
         $this->assertSame(['Vary', 'X-New', 'X-Own'], array_keys($result->getHeaders()));
     }
 
+    /**
+     * PHP turns the name of a header that is a number into an integer key, a middleware of the project may set one.
+     */
+    public function testPrependKeepsAHeaderWhoseNameIsANumber(): void
+    {
+        $response = new Response(200, ['123' => 'x']);
+
+        $result = Headers::prepend($response, ['X-New' => ['1']]);
+
+        $this->assertSame(['x'], $result->getHeader('123'));
+        $this->assertSame(['1'], $result->getHeader('X-New'));
+    }
+
     public function testPrependWithNothingToAddReturnsTheSameResponse(): void
     {
         $response = new Response(200);

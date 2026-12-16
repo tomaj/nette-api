@@ -15,7 +15,7 @@ use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Psr\HttpBridge;
 
 /**
- * Asks the authorization of the endpoint and answers 401 or 403 when it refuses. It adds the identity to the request.
+ * Asks the authorization of the endpoint and gives the answer of the error handler when it refuses (401 or 403 by default), or 500 when the authorization throws. It adds the identity to the request.
  *
  * @internal
  */

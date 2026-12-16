@@ -7,6 +7,17 @@ source ../ci/lib.sh
 rm -rf temp/cache log
 serve 8100
 
+# a PSR-7 answer goes out with the Content-Type Nette sends at the start replaced, never with two
+one_content_type() {
+    local count
+    count="$(printf '%s' "$HEADERS" | grep -ciE '^content-type:' || true)"
+    if [[ "$count" != "1" ]]; then
+        echo "fail: $1: expected exactly one Content-Type, got $count" >&2
+        printf '%s\n' "$HEADERS" >&2
+        exit 1
+    fi
+}
+
 request "$BASE/api/v1/notes"
 expect_status 200 "v1 notes"
 expect_header 'X-Response-Time:' "v1 notes"
@@ -20,6 +31,7 @@ expect_status 200 "v2 notes"
 expect_header 'X-Response-Time:' "v2 notes"
 expect_header 'X-Request-Id: abc-123' "v2 notes"
 expect_header 'Cache-Control: public, max-age=60' "v2 notes"
+one_content_type "v2 notes"
 no_header 'Sunset:' "v2 notes"
 ok "version 2 has no Sunset, its endpoint sends Cache-Control, the request id of the client is kept"
 
@@ -27,6 +39,7 @@ request "$BASE/api/v2/whoami"
 expect_status 200 "whoami"
 expect_body '"endpoint":"v2/whoami"' "the endpoint attribute"
 expect_body '"requestId":"' "the attribute of a middleware"
+one_content_type "whoami"
 ok "a handler with the PSR-7 request reads the attributes of the pipeline"
 
 request "$BASE/api/v2/unknown"

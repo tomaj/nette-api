@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Psr\HttpBridge;
 
 /**
  * Finds the endpoint of the request, adds it to the request and runs the middlewares of the project (global, of the version
@@ -44,12 +45,15 @@ final readonly class EndpointLookup implements RequestHandlerInterface
             ->withAttribute(RequestAttributes::ENDPOINT, $endpoint)
             ->withAttribute(RequestAttributes::HANDLER, $api->getHandler());
 
-        $middlewares = [
+        $own = [
             ...$this->globalMiddlewares,
             ...($this->versionMiddlewares)($endpoint->getVersion()),
             ...$api->getMiddlewares(),
-            ...$this->stages,
         ];
+        // no middleware of the project can read the response, so the library does not render it to PSR-7 and Nette sends it once
+        HttpBridge::of($request)->passThrough($own === []);
+
+        $middlewares = [...$own, ...$this->stages];
 
         return new Dispatcher($middlewares, $this->end)->handle($request);
     }

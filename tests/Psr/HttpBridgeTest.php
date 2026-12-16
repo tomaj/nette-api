@@ -10,6 +10,7 @@ use Nette\Http\FileUpload;
 use Nette\Http\IResponse;
 use Nette\Http\Request;
 use Nette\Http\Response;
+use Nette\Http\Url;
 use Nette\Http\UrlScript;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\RequiresFunction;
@@ -142,7 +143,41 @@ final class HttpBridgeTest extends TestCase
 
         $psr = new HttpBridge($this->request())->response($response);
 
-        $this->assertSame(['sid=a%20b; path=/api; secure; HttpOnly', 'theme=dark; path=/; HttpOnly'], $psr->getHeader('Set-Cookie'));
+        $this->assertSame(['sid=a%20b; path=/api; secure; HttpOnly; SameSite=Lax', 'theme=dark; path=/; HttpOnly; SameSite=Lax'], $psr->getHeader('Set-Cookie'));
+    }
+
+    /**
+     * 3.x sends the cookie settings of the Nette response and the SameSite and Partitioned attributes of the response that sets them.
+     */
+    public function testCookiesKeepTheSettingsOfTheNetteResponseAndTheirOwnAttributes(): void
+    {
+        $response = new class implements ResponseInterface {
+            public function getCode(): int
+            {
+                return 200;
+            }
+
+            public function send(IRequest $httpRequest, IResponse $httpResponse): void
+            {
+                $httpResponse->setCookie('a', '1', null);
+                $httpResponse->setCookie('b', '1', null, sameSite: 'Strict');
+                $httpResponse->setCookie('c', '1', null, sameSite: 'None', partitioned: true);
+                $httpResponse->sendAsFile('report "1".csv');
+            }
+        };
+        $http = new Response();
+        $http->cookiePath = '/api';
+        $http->cookieDomain = 'example.com';
+        $http->cookieSecure = true;
+
+        $psr = new HttpBridge($this->request(), $http)->response($response);
+
+        $this->assertSame([
+            'a=1; path=/api; domain=example.com; secure; HttpOnly; SameSite=Lax',
+            'b=1; path=/api; domain=example.com; secure; HttpOnly; SameSite=Strict',
+            'c=1; path=/api; domain=example.com; secure; HttpOnly; SameSite=None; Partitioned',
+        ], $psr->getHeader('Set-Cookie'));
+        $this->assertSame('attachment; filename="report 1.csv"; filename*=utf-8\'\'report%20%221%22.csv', $psr->getHeaderLine('Content-Disposition'));
     }
 
     public function testAResponseThatIsNotOfThisLibraryHasTheGivenStatus(): void
@@ -156,6 +191,7 @@ final class HttpBridgeTest extends TestCase
     public function testAnUnchangedResponseComesBackAsTheSameResponse(): void
     {
         $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
         $original = new JsonApiResponse(200, ['ok' => true]);
 
         $back = $bridge->toNette($bridge->response($original), new Response());
@@ -167,6 +203,7 @@ final class HttpBridgeTest extends TestCase
     public function testAHeaderAddedByAMiddlewareIsSentAndTheResponseStaysTheSame(): void
     {
         $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
         $original = new JsonApiResponse(200, ['ok' => true]);
         $psr = $bridge->response($original)->withHeader('X-Trace', 't-1')->withAddedHeader('X-Trace', 't-2');
 
@@ -174,7 +211,7 @@ final class HttpBridgeTest extends TestCase
         $back = $bridge->toNette($psr, new Response());
 
         $this->assertSame($original, $back);
-        $this->assertSame(['X-Trace: t-1', 'X-Trace: t-2'], array_slice(xdebug_get_headers(), $before), 'only what the middleware changed is sent, the response sends its own headers itself');
+        $this->assertSame(['X-Trace: t-1', 'X-Trace: t-2'], array_slice(xdebug_get_headers(), $before), 'only what the stage added is sent, the response sends its own headers itself');
     }
 
     /**
@@ -238,6 +275,102 @@ final class HttpBridgeTest extends TestCase
         $this->assertSame(['Content-Length: 3'], array_slice(xdebug_get_headers(), $before));
     }
 
+    #[RequiresFunction('xdebug_get_headers')]
+    public function testAHeaderOfAPsrAnswerTakesThePlaceOfTheOneNetteSentAtStartAndVaryAddsUp(): void
+    {
+        $http = new Response();
+        $http->setHeader('Content-Type', 'text/html; charset=utf-8');
+        $http->setHeader('X-Frame-Options', 'SAMEORIGIN');
+        $http->addHeader('Vary', 'Accept');
+        $factory = new Psr17Factory();
+        $psr = $factory->createResponse(200)
+            ->withHeader('Content-Type', 'application/json')
+            ->withHeader('X-Frame-Options', 'DENY')
+            ->withHeader('Vary', 'Origin')
+            ->withHeader('Set-Cookie', ['a=1', 'b=2'])
+            ->withBody($factory->createStream('{}'));
+
+        new HttpBridge($this->request())->toNette($psr, $http);
+
+        $sent = xdebug_get_headers();
+        $this->assertSame(['Content-Type: application/json'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Content-Type:'))));
+        $this->assertSame(['X-Frame-Options: DENY'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'X-Frame-Options:'))));
+        $this->assertSame(['Vary: Accept', 'Vary: Origin'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Vary:'))));
+        $this->assertSame(['Set-Cookie: a=1', 'Set-Cookie: b=2'], array_values(array_filter($sent, static fn (string $line): bool => str_starts_with($line, 'Set-Cookie:'))));
+    }
+
+    public function testAnAnswerWithoutABodyGetsNoContentLength(): void
+    {
+        $factory = new Psr17Factory();
+        $bridge = new HttpBridge($this->request());
+
+        foreach ([100 => null, 204 => null, 304 => null, 200 => '0'] as $status => $length) {
+            $http = new RecordingHttpResponse();
+            $bridge->toNette($factory->createResponse($status), $http);
+
+            $this->assertSame($length, $http->getHeader('Content-Length'), (string) $status);
+        }
+    }
+
+    /**
+     * A client chooses the headers and the host of its request; what PSR-7 refuses is left out and the rest is kept.
+     */
+    public function testARequestMadeUpByAClientKeepsWhatPsr7Accepts(): void
+    {
+        $http = new Request(new UrlScript('https://api.example.com/api/v1/users', '/'), headers: ['X-Bad' => "a\x01b", 123 => 'x', 'X-Fine' => 'y', 'X-Last' => 'z']);
+
+        $psr = new HttpBridge($http)->request();
+
+        $this->assertFalse($psr->hasHeader('X-Bad'));
+        $this->assertSame('y', $psr->getHeaderLine('X-Fine'));
+        $this->assertSame('z', $psr->getHeaderLine('X-Last'));
+    }
+
+    public function testAHostPortThatNoUriHoldsGivesTheRelativeUri(): void
+    {
+        foreach (['/api/v1/users?page=2&tags=a' => 'api/v1/users?page=2&tags=a', '/api/v1/users' => 'api/v1/users'] as $expected => $path) {
+            $url = new Url('https://api.example.com/' . $path)->setPort(99999);
+
+            $psr = new HttpBridge(new Request(new UrlScript($url, '/')))->request();
+
+            $this->assertSame($expected, (string) $psr->getUri());
+        }
+    }
+
+    public function testTheBodyOfTheRequestIsNotReadUntilAMiddlewareReadsIt(): void
+    {
+        $reads = 0;
+        $http = new Request(new UrlScript('http://localhost/', '/'), method: 'POST', rawBodyCallback: static function () use (&$reads): string {
+            $reads++;
+            return 'raw';
+        });
+
+        $psr = new HttpBridge($http)->request();
+
+        $this->assertSame(0, $reads);
+        $this->assertSame('raw', (string) $psr->getBody());
+        $this->assertSame(1, $reads);
+    }
+
+    public function testAFileFieldLeftEmptyIsNotAnUploadedFile(): void
+    {
+        $http = new Request(new UrlScript('http://localhost/', '/'), files: ['empty' => null, 'nested' => ['gap' => null]], method: 'POST');
+
+        $this->assertSame(['nested' => []], new HttpBridge($http)->request()->getUploadedFiles());
+    }
+
+    public function testAStatusThatAStageChangedIsNoLongerTheUnrenderedResponse(): void
+    {
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $psr = $bridge->response(new JsonApiResponse(200, ['ok' => true]))->withStatus(503);
+
+        $back = $bridge->toNette($psr, new RecordingHttpResponse());
+
+        $this->assertInstanceOf(PsrApiResponse::class, $back);
+        $this->assertSame(503, $back->getCode());
+    }
+
     public function testAnotherStatusOfAConvertedResponseIsNoLongerTheSameResponse(): void
     {
         $bridge = new HttpBridge($this->request());
@@ -293,6 +426,7 @@ final class HttpBridgeTest extends TestCase
     public function testRateLimitHeadersAreSentPolicyByPolicy(): void
     {
         $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
         $psr = $bridge->response(new JsonApiResponse(200, []))
             ->withHeader('RateLimit-Policy', ['"a";q=1', '"b";q=2'])
             ->withHeader('RateLimit', ['"a";r=0', '"b";r=1']);
@@ -306,6 +440,7 @@ final class HttpBridgeTest extends TestCase
     public function testRateLimitHeadersOfDifferentCountsAreNotPaired(): void
     {
         $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
         $http = new Response();
         $psr = $bridge->response(new JsonApiResponse(200, []))
             ->withHeader('RateLimit-Policy', ['"a";q=1'])

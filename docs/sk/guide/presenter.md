@@ -16,7 +16,7 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 | 3. Obmedzenie požiadaviek | `RateLimitMiddleware` | `429`, neloguje sa |
 | 4. Načítanie parametrov | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
 | 5. Autorizácia | `AuthorizationMiddleware` | `401` alebo `500`, neloguje sa |
-| 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera a `400`, obe sa logujú |
+| 6. Chyby parametrov | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` typovaného handlera, logované; `400`, nelogované |
 | 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | výnimka: `500` |
 | 8. Kontrola výstupu | `$output->validate($response)` | bez zhody: `500` |
 | 9. Logger | `LoggingMiddleware` | |
@@ -74,7 +74,7 @@ Keď `ConfiguratorInterface::validateSchema()` vráti true, odpoveď sa porovná
 
 ## 9. Logovanie
 
-Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3 a 5 už skončili, takže `429` a `401` sa nelogujú; logger obaľuje kroky 6 až 8, takže `400`, `415` a `500` sa logujú. V 3.x sa `400` nelogovalo. Pozrite si [Logovanie](/sk/guide/logging).
+Ak má kontajner `ApiLoggerInterface`, požiadavka sa zaloguje s konečným kódom a časom. Tajné hlavičky a query parametre sa predtým zamaskujú, predvolene na `***` (`setMaskedLogHeaders()`, `setMaskedLogQueryParams()`, `setLogMasking()`, pozrite [metódy](/sk/guide/logging#metody-presentera)). Kroky 3, 5 a `400` z kroku 6 už skončili, takže `429`, `401` a `400` sa nelogujú. Pozrite si [Logovanie](/sk/guide/logging).
 
 ## Nastavenie presentera
 

@@ -32,6 +32,7 @@ use Tomaj\NetteApi\Middleware\AuthorizationMiddleware;
 use Tomaj\NetteApi\Middleware\CorsMiddleware;
 use Tomaj\NetteApi\Middleware\Dispatcher;
 use Tomaj\NetteApi\Middleware\EndpointLookup;
+use Tomaj\NetteApi\Middleware\InputErrorMiddleware;
 use Tomaj\NetteApi\Middleware\LoggingMiddleware;
 use Tomaj\NetteApi\Middleware\ParamsMiddleware;
 use Tomaj\NetteApi\Middleware\RateLimitMiddleware;
@@ -307,7 +308,7 @@ final class ApiPresenter implements IPresenter
 
         $httpRequest = $this->context->getByType(IRequest::class, false);
         $httpRequest = $httpRequest instanceof IRequest ? $httpRequest : $this->requestFromGlobals($request);
-        $bridge = new HttpBridge($httpRequest);
+        $bridge = new HttpBridge($httpRequest, $this->response);
 
         // read only by a limiter that needs it, an error of the detector must not fail the others;
         // read once per request, both stages of the rate limits and the request log get the same address
@@ -349,7 +350,8 @@ final class ApiPresenter implements IPresenter
 
     /**
      * CORS, the endpoint lookup, the middlewares of the project, the rate limit before the authorization, the params,
-     * the authorization, the rate limit after it, the log, and last the answer to invalid input, the handler and the output check.
+     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, and last the answer to a params
+     * error (415, 500), the handler and the output check.
      */
     private function pipeline(Request $request): RequestHandlerInterface
     {
@@ -358,6 +360,7 @@ final class ApiPresenter implements IPresenter
             new ParamsMiddleware(),
             new AuthorizationMiddleware($this->errorHandler),
             new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::AfterAuthorization),
+            new InputErrorMiddleware($this->errorHandler),
             new LoggingMiddleware(
                 fn (): ?ApiLoggerInterface => $this->context->findByType(ApiLoggerInterface::class) ? $this->context->getByType(ApiLoggerInterface::class) : null,
                 $this->logMasking(),
