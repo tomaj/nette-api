@@ -120,7 +120,6 @@ final class RecordingHttpResponseTest extends TestCase
             ['e', '1', null, null, null, null, null, 'Strict'],
             ['f', '1', null, null, null, null, null, 'None'],
             ['g', '1', null, null, null, null, null, null, true],
-            ['h', '1', null, null, null, null, null, SameSite::Strict],
         ];
 
         $before = count(xdebug_get_headers());
@@ -132,6 +131,28 @@ final class RecordingHttpResponseTest extends TestCase
         $this->assertSame(
             array_map(static fn (string $line): string => substr($line, strlen('Set-Cookie: ')), array_slice(xdebug_get_headers(), $before)),
             $recording->recordedHeaders()['Set-Cookie'],
+        );
+    }
+
+    /**
+     * Nette\Http\SameSite exists only from a newer nette/http than the lowest one the package allows.
+     */
+    #[RequiresFunction('xdebug_get_headers')]
+    public function testASameSiteEnumGivesItsValueLikeInNette(): void
+    {
+        if (!enum_exists(SameSite::class)) {
+            $this->markTestSkipped('This nette/http has no SameSite enum.');
+        }
+        $nette = new Response();
+        $recording = new RecordingHttpResponse($nette);
+
+        $before = count(xdebug_get_headers());
+        $nette->setCookie('h', '1', null, null, null, null, null, SameSite::Strict);
+        $recording->setCookie('h', '1', null, null, null, null, null, SameSite::Strict);
+
+        $this->assertSame(
+            substr(xdebug_get_headers()[$before], strlen('Set-Cookie: ')),
+            $recording->recordedHeaders()['Set-Cookie'][0],
         );
     }
 
