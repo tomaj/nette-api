@@ -110,7 +110,7 @@ public function handle(array $params): ResponseInterface
 | Metóda | Kedy | Predvolená odpoveď |
 | --- | --- | --- |
 | `handle()` | handler vyhodil výnimku | `500`, mimo produkcie s `detail` |
-| `handleInputParams()` | zlé parametre | `400 wrong input` |
+| `handleInputParams()` | zlé parametre alebo `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema()` | výstup nezodpovedá | `500` |
 | `handleAuthorization()` | `authorized()` vrátil false | `401` so správou |
 | `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500 Internal server error`, správa len ako `detail` pri zapnutých detailoch chýb (3.x: `500` so správou) |

@@ -1,0 +1,125 @@
+{
+    "summary": "",
+    "description": "",
+    "tags": [],
+    "parameters": [
+        {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+                "type": "string",
+                "maxLength": 2048
+            },
+            "description": "Opaque cursor from the next or prev link of the previous response, leave it out for the first page"
+        },
+        {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "default": 10
+            },
+            "description": "Items per page"
+        }
+    ],
+    "responses": {
+        "400": {
+            "description": "Bad request",
+            "content": {
+                "application/json; charset=utf-8": {
+                    "schema": {
+                        "$ref": "#/components/schemas/ErrorWrongInput"
+                    }
+                }
+            }
+        },
+        "500": {
+            "description": "Internal server error",
+            "content": {
+                "application/json; charset=utf-8": {
+                    "schema": {
+                        "$ref": "#/components/schemas/InternalServerError"
+                    }
+                }
+            }
+        },
+        "200": {
+            "description": "A page of the list",
+            "content": {
+                "application/json; charset=utf-8": {
+                    "schema": {
+                        "type": "object",
+                        "required": [
+                            "items",
+                            "paging"
+                        ],
+                        "properties": {
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            },
+                            "paging": {
+                                "type": "object",
+                                "required": [
+                                    "limit",
+                                    "next_cursor",
+                                    "prev_cursor"
+                                ],
+                                "properties": {
+                                    "limit": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "next_cursor": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "prev_cursor": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                }
+                            },
+                            "urls": {
+                                "type": "object",
+                                "properties": {
+                                    "first": {
+                                        "type": "string"
+                                    },
+                                    "prev": {
+                                        "type": "string"
+                                    },
+                                    "next": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "headers": {
+                "Link": {
+                    "description": "Links to the first, previous and next page, and to the last page of a list with page numbers, RFC 8288",
+                    "schema": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}

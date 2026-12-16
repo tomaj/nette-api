@@ -9,7 +9,7 @@ type Labels = Record<string, string>
 const en: Labels = {
   guide: 'Guide', examples: 'Examples', reference: 'Reference', faq: 'FAQ', changelog: 'Changelog', version: '3.x',
   start: 'Getting started', basics: 'Basics', concepts: 'Concepts', security: 'Security and traffic', docs: 'Documentation tools', more: 'More',
-  'getting-started': 'Getting started', architecture: 'Architecture', handlers: 'Handlers', params: 'Input: params()', 'typed-input': 'Input: typed DTO', 'typed-input-body': 'Typed DTO: body and files', 'typed-input-conversion': 'Typed DTO: conversion and constraints', 'input-styles': 'params() and DTO side by side', outputs: 'Outputs and responses',
+  'getting-started': 'Getting started', architecture: 'Architecture', handlers: 'Handlers', params: 'Input: params()', 'typed-input': 'Input: typed DTO', 'typed-input-body': 'Typed DTO: body and files', 'typed-input-conversion': 'Typed DTO: conversion and constraints', 'input-styles': 'params() and DTO side by side', outputs: 'Outputs and responses', 'pagination-guide': 'Pagination',
   authorization: 'Authorization', 'rate-limit': 'Rate limiting', cors: 'CORS', logging: 'Logging', errors: 'Error handling', 'problem-details': 'Problem Details (RFC 9457)', 'di-extension': 'DI extension', attributes: 'Attribute endpoints',
   openapi: 'OpenAPI', 'openapi-export': 'OpenAPI export and CI check', 'api-docs-ui': 'API docs UI', 'client-generation': 'Generating clients', console: 'Web console', links: 'Links and versions', versioning: 'Versions of this documentation',
   upgrade: 'Upgrade guide', 'upgrade-4': 'Upgrade 3.x to 4.0', contributing: 'Contributing', overview: 'Overview',
@@ -20,7 +20,7 @@ const en: Labels = {
 const sk: Labels = {
   guide: 'Príručka', examples: 'Príklady', reference: 'Referencia', faq: 'Časté otázky', changelog: 'Changelog', version: '3.x',
   start: 'Začíname', basics: 'Základy', concepts: 'Koncepty', security: 'Bezpečnosť a prevádzka', docs: 'Dokumentačné nástroje', more: 'Ďalšie',
-  'getting-started': 'Začíname', architecture: 'Architektúra', handlers: 'Handlery', params: 'Vstup: params()', 'typed-input': 'Vstup: typované DTO', 'typed-input-body': 'Typované DTO: telo a súbory', 'typed-input-conversion': 'Typované DTO: konverzia a validačné obmedzenia', 'input-styles': 'params() a DTO vedľa seba', outputs: 'Výstupy a odpovede',
+  'getting-started': 'Začíname', architecture: 'Architektúra', handlers: 'Handlery', params: 'Vstup: params()', 'typed-input': 'Vstup: typované DTO', 'typed-input-body': 'Typované DTO: telo a súbory', 'typed-input-conversion': 'Typované DTO: konverzia a validačné obmedzenia', 'input-styles': 'params() a DTO vedľa seba', outputs: 'Výstupy a odpovede', 'pagination-guide': 'Stránkovanie',
   authorization: 'Autorizácia', 'rate-limit': 'Obmedzenie požiadaviek', cors: 'CORS', logging: 'Logovanie', errors: 'Spracovanie chýb', 'problem-details': 'Problem Details (RFC 9457)', 'di-extension': 'DI rozšírenie', attributes: 'Endpointy z atribútov',
   openapi: 'OpenAPI', 'openapi-export': 'Export OpenAPI a kontrola v CI', 'api-docs-ui': 'Stránka s dokumentáciou API', 'client-generation': 'Generovanie klientov', console: 'Webová konzola', links: 'Odkazy a verzie', versioning: 'Verzie tejto dokumentácie',
   upgrade: 'Návod na upgrade', 'upgrade-4': 'Upgrade 3.x na 4.0', contributing: 'Prispievanie', overview: 'Prehľad',
@@ -48,11 +48,11 @@ function nav(l: Labels, p: string): DefaultTheme.NavItem[] {
 }
 
 function sidebar(l: Labels, p: string): DefaultTheme.SidebarItem[] {
-  const g = (k: string) => ({ text: l[k], link: `${p}/guide/${k}` })
+  const g = (k: string, label = k) => ({ text: l[label], link: `${p}/guide/${k}` })
   const e = (k: string, label = k) => ({ text: l[label], link: `${p}/examples/${k}` })
   return [
     { text: l.start, items: [g('getting-started'), g('di-extension'), g('attributes')] },
-    { text: l.basics, items: [g('handlers'), g('params'), g('typed-input'), g('typed-input-body'), g('typed-input-conversion'), g('input-styles'), g('outputs'), g('errors'), g('problem-details')] },
+    { text: l.basics, items: [g('handlers'), g('params'), g('typed-input'), g('typed-input-body'), g('typed-input-conversion'), g('input-styles'), g('outputs'), g('pagination', 'pagination-guide'), g('errors'), g('problem-details')] },
     { text: l.concepts, items: [g('architecture'), g('layers'), g('api-decider'), g('presenter')] },
     { text: l.security, items: [g('authorization'), g('rate-limit'), g('cors'), g('logging')] },
     { text: l.docs, items: [g('openapi'), g('openapi-export'), g('api-docs-ui'), g('client-generation'), g('console'), g('links')] },

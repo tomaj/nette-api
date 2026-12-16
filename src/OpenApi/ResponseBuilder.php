@@ -11,6 +11,7 @@ use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Output\RedirectOutput;
+use Tomaj\NetteApi\Pagination\PaginatedOutput;
 use Tomaj\NetteApi\Params\InputParam;
 use Tomaj\NetteApi\Params\MappedInputParam;
 use Tomaj\NetteApi\Params\ParamInterface;
@@ -124,6 +125,12 @@ class ResponseBuilder implements ResponseBuilderInterface
                             ],
                         ],
                     ];
+                    if ($output instanceof PaginatedOutput) {
+                        $responses[$output->getCode()]['headers'] = ['Link' => [
+                            'description' => 'Links to the first, previous and next page, and to the last page of a list with page numbers, RFC 8288',
+                            'schema' => ['type' => 'string'],
+                        ]];
+                    }
                     if (!empty($examples = $output->getExamples())) {
                         if (count($examples) === 1) {
                             $example = is_string($output->getExample()) ? json_decode($output->getExample(), true) : $output->getExample();

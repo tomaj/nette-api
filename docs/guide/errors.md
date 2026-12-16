@@ -12,7 +12,7 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 | Method | Called when | DefaultErrorHandler answers |
 | --- | --- | --- |
 | `handle(Throwable, array $params)` | `handle()` threw | `500 Internal server error`, logs to Tracy |
-| `handleInputParams(array $errors)` | params are invalid | `400 wrong input` |
+| `handleInputParams(array $errors)` | params are invalid, or a handler throws `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema(array $errors, array $params)` | the output check failed | `500 Internal server error`, logs to Tracy |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` is false | `401` with `getErrorMessage()` |
 | `handleAuthorizationException(Throwable, array $params)` | `authorized()` threw | `500 Internal server error`, logs to Tracy |

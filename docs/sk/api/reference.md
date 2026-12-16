@@ -70,6 +70,9 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | kedy kontrolovať výstupy a zobrazovať detaily | [Výstupy](/sk/guide/outputs#kedy-sa-vystupy-validuju) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | chybové odpovede | [Spracovanie chýb](/sk/guide/errors) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | chyby podľa RFC 9457, 4.0.0 | [Problem Details](/sk/guide/problem-details) |
+| `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | parametre strán a kurzora, podpísané kurzory, nastavenia `api: pagination:`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
+| `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | odpoveď s `data`, `meta` a `links`, jej OpenAPI výstup, názvy kľúčov a hlavička `Link`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
+| `Pagination\InvalidPaginationException` | zlé `page`, `limit` alebo `cursor`, odpoveď `400`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
 
 ## Bezpečnosť
 
@@ -101,7 +104,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Misc\OpenApiTransform` | pomocné funkcie pre OpenAPI | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
 
-Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
+Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Časté otázky
 

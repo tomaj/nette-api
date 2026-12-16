@@ -1,29 +1,37 @@
 ---
 title: 'Example: pagination'
-description: 'Runnable Nette API example with typed page and per_page query params, defaults and allowed values, prev and next links, and an output schema for every status code.'
+description: 'Runnable Nette API example with offset and cursor pagination: page, limit and signed cursor params, data, meta and links in the body, the Link header, a tampered cursor answering 400, a typed input DTO and the OpenAPI wrapper schema.'
 ---
 
 # Example: pagination
 
-`GET /api/v1/products?page=2&per_page=5` returns one page of 23 products with links to the previous and next page.
+`GET /api/v1/products?page=2&limit=5` returns one page of 23 products by offset. `GET /api/v1/events?limit=5` returns 12 events by cursor, with a signed cursor in every link. Both answer `data`, `meta` and `links` and send the `Link` header.
 
-<ProjectSource name="pagination" :files="['config/common.neon', 'app/Api/ProductListHandler.php', 'e2e.sh']" />
-
-<Diagram name="examples-pagination-1" alt="page and per_page are read as integers with defaults; per_page outside 5, 10 or 20 answers 400; a page past the end answers 404; otherwise 200 with items and links" />
+<ProjectSource name="pagination" :files="['config/common.neon', 'app/Api/ProductListHandler.php', 'app/Api/EventListHandler.php', 'app/Api/Input/EventListInput.php', 'e2e.sh']" />
 
 | Request | Response |
 | --- | --- |
-| `/api/v1/products` | `200`, page 1, 10 items, `next` link |
-| `?page=3&per_page=10` | `200`, 3 items, no `next` |
-| `?per_page=7` | `400 Field contains not available value(s)` |
-| `?page=0` or `?page=abc` | `400` from the handler |
-| `?page=9` | `404`, last page is 3 |
+| `/api/v1/products` | `200`, page 1, 10 items, `next` and `last` links |
+| `?page=3&limit=10` | `200`, 3 items, a `prev` link and no `next` |
+| `?limit=21` or `?page=0` or `?page=abc` | `400`, the message names the param |
+| `?page=9` | `200` with an empty `data` |
+| `/api/v1/events?limit=5` | `200`, 5 events, a signed `next_cursor` |
+| `?cursor=` of a link, with one character changed | `400 cursor is not valid.` |
+| `/api/v1/openapi` | the params, the wrapper schema and the `Link` header |
 
-## The handler
+## The offset handler
 
 <<< @/../examples/pagination/app/Api/ProductListHandler.php
 
-## The services
+## The cursor handler and its DTO
+
+The cursor endpoint reads its input from a [typed DTO](/guide/typed-input) and passes the values to `cursorFromValues()`.
+
+<<< @/../examples/pagination/app/Api/EventListHandler.php
+
+<<< @/../examples/pagination/app/Api/Input/EventListInput.php
+
+## The settings
 
 <<< @/../examples/pagination/config/common.neon{yaml}
 
@@ -33,22 +41,22 @@ description: 'Runnable Nette API example with typed page and per_page query para
 
 ## FAQ
 
-### Why does page=abc reach the handler?
+### What does a cursor hold?
 
-A value that is not a number becomes `null` for an `INTEGER` param, and the default does not apply then. The handler checks it. See [Input params](/guide/params).
+Any JSON value. This example uses `{"after": 5}` and `{"before": 6}`, and the API signs it with `cursorSecret`. A client cannot read it as meaning or change it, see [Pagination](/guide/pagination).
 
-### Why does every status code have an output?
+### Why does page=abc answer 400?
 
-Output validation accepts a response only when an output matches its code and schema. Without the `400` and `404` outputs, those responses would turn into `500` in development. See [Outputs](/guide/outputs).
+The page and limit params have no value type, so `abc` reaches `OffsetPagination::fromParams()`, which throws `InvalidPaginationException`. `ApiPresenter` answers it with `400`.
 
-### Are the allowed values compared as numbers?
+### Why only a lower bound on the DTO?
 
-`setAvailableValues([5, 10, 20])` checks the value that arrived in the query, so `per_page=7` answers `400` before the handler runs.
+The maximum limit comes from `api: pagination: maxLimit`, and `cursorFromValues()` checks it. A number in an attribute would be a second copy of it.
 
-### Why links in the body and not a Link header?
+### Why does the secret sit in the neon file?
 
-Both work. A body is easier to read in the console; for a header, inject `Nette\Http\IResponse` as in the [versions example](/examples/versions).
+Only to keep the example runnable. In an application read it from the environment, for example `%env.API_CURSOR_SECRET%`.
 
 ### How do I paginate a database?
 
-Use `per_page` as `LIMIT` and `(page - 1) * per_page` as `OFFSET`, and one `COUNT(*)` for the total.
+For offset pagination use `$page->limit` as `LIMIT`, `$page->offset()` as `OFFSET` and one `COUNT(*)` for the total. For a cursor query `WHERE id > :cursor ORDER BY id LIMIT :limit + 1` and send a next cursor when the extra row exists.

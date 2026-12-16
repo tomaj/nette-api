@@ -1,17 +1,26 @@
-application:
-	mapping:
-		Api: Tomaj\NetteApi\Presenters\*Presenter
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
 
 services:
 	router: App\RouterFactory::create
-	apiPresenter:
-		factory: Tomaj\NetteApi\Presenters\ApiPresenter
-	# validates output schemas unless APP_ENV is production
-	- Tomaj\NetteApi\Output\Configurator\EnvConfigurator
-	- Tomaj\NetteApi\Error\DefaultErrorHandler
+	apiLink: Tomaj\NetteApi\Link\ApiLink
 
-	apiDecider:
-		factory: Tomaj\NetteApi\ApiDecider
-		setup:
-			# GET /api/v1/products?page=2&per_page=5
-			- addApi(Tomaj\NetteApi\EndpointIdentifier('GET', 1, 'products'), App\Api\ProductListHandler(), Tomaj\NetteApi\Authorization\NoAuthorization())
+api:
+	# validates output schemas unless APP_ENV is production
+	outputConfigurator: Tomaj\NetteApi\Output\Configurator\EnvConfigurator('APP_ENV', 'production')
+
+	pagination:
+		defaultLimit: 10
+		maxLimit: 20
+		# signs the cursors, so a client cannot change one. In production read it from the environment, for example %env.API_CURSOR_SECRET%
+		cursorSecret: example-secret-change-it-before-you-deploy
+		# the keys of the response, data, meta and links are the defaults
+		keys: {data: data, meta: meta, links: links}
+
+	# GET /api/v1/products?page=2&limit=5 and GET /api/v1/events?cursor=...
+	discovery:
+		paths: [%appDir%/Api]
+		namespace: App\Api
+
+	endpoints:
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler, authorization: false}

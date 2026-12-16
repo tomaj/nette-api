@@ -70,6 +70,9 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | when to check outputs and show details | [Outputs](/guide/outputs#when-outputs-are-validated) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | error responses | [Error handling](/guide/errors) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | RFC 9457 errors, 4.0.0 | [Problem Details](/guide/problem-details) |
+| `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | page and cursor params, signed cursors, the `api: pagination:` settings, 4.0.0 | [Pagination](/guide/pagination) |
+| `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | the `data`, `meta` and `links` response, its OpenAPI output, key names and `Link` header, 4.0.0 | [Pagination](/guide/pagination) |
+| `Pagination\InvalidPaginationException` | a wrong `page`, `limit` or `cursor`, answered with `400`, 4.0.0 | [Pagination](/guide/pagination) |
 
 ## Security
 
@@ -101,7 +104,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Misc\OpenApiTransform` | helpers for OpenAPI | [OpenAPI](/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
 
-The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
+The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 
 ## FAQ
 

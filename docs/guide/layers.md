@@ -110,7 +110,7 @@ public function handle(array $params): ResponseInterface
 | Method | When | Default answer |
 | --- | --- | --- |
 | `handle()` | the handler threw | `500`, with `detail` outside production |
-| `handleInputParams()` | wrong params | `400 wrong input` |
+| `handleInputParams()` | wrong params, or `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema()` | the output did not match | `500` |
 | `handleAuthorization()` | `authorized()` returned false | `401` with the message |
 | `handleAuthorizationException()` | `authorized()` threw | `500 Internal server error`, the message only as `detail` when error details are on (3.x: `500` with the message) |

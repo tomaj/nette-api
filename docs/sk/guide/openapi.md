@@ -24,6 +24,7 @@ Dokument zapíšete do súboru a CI zlyhá, keď sa zmení, cez [`api:openapi:ex
 | `summary()`, `description()`, `tags()`, `deprecated()` | operácie |
 | `params()` | `parameters` a `requestBody` pre parametre tela, ako JSON a raw vstup |
 | `outputs()` | `responses` s JSON schémami |
+| `PaginatedOutput` [stránkovania](/sk/guide/pagination) | odpoveď `200` s obalom `data`, `meta` a `links` a hlavičkou `Link` |
 | trieda autorizácie | `securitySchemes` a `security`: `Bearer`, `Basic` alebo `apiKey` v query, hlavičke či cookie |
 | parametre, autorizácia | `400`, keď sú parametre, `401`, ak nejde o `NoAuthorization`, a `500` vždy |
 

@@ -1,29 +1,37 @@
 ---
 title: 'Príklad: stránkovanie'
-description: 'Spustiteľný príklad Nette API s typovanými parametrami page a per_page, predvolenými a povolenými hodnotami, odkazmi prev a next a schémou pre každý kód.'
+description: 'Spustiteľný príklad Nette API so stránkovaním podľa offsetu a kurzora: parametre page, limit a podpísaný cursor, data, meta a links v tele, hlavička Link, zmenený kurzor s odpoveďou 400, typované vstupné DTO a obalová schéma OpenAPI.'
 ---
 
 # Príklad: stránkovanie
 
-`GET /api/v1/products?page=2&per_page=5` vráti jednu stránku z 23 produktov s odkazmi na predchádzajúcu a ďalšiu stránku.
+`GET /api/v1/products?page=2&limit=5` vráti jednu stránku z 23 produktov podľa offsetu. `GET /api/v1/events?limit=5` vráti 12 udalostí podľa kurzora, s podpísaným kurzorom v každom odkaze. Obe odpovedajú `data`, `meta` a `links` a posielajú hlavičku `Link`.
 
-<ProjectSource name="pagination" :files="['config/common.neon', 'app/Api/ProductListHandler.php', 'e2e.sh']" />
-
-<Diagram name="examples-pagination-1" alt="page a per_page sa čítajú ako celé čísla s predvolenými hodnotami; per_page mimo 5, 10 a 20 odpovie 400; stránka za koncom odpovie 404; inak 200 s položkami a odkazmi" />
+<ProjectSource name="pagination" :files="['config/common.neon', 'app/Api/ProductListHandler.php', 'app/Api/EventListHandler.php', 'app/Api/Input/EventListInput.php', 'e2e.sh']" />
 
 | Požiadavka | Odpoveď |
 | --- | --- |
-| `/api/v1/products` | `200`, stránka 1, 10 položiek, odkaz `next` |
-| `?page=3&per_page=10` | `200`, 3 položky, bez `next` |
-| `?per_page=7` | `400 Field contains not available value(s)` |
-| `?page=0` alebo `?page=abc` | `400` z handlera |
-| `?page=9` | `404`, posledná stránka je 3 |
+| `/api/v1/products` | `200`, stránka 1, 10 položiek, odkazy `next` a `last` |
+| `?page=3&limit=10` | `200`, 3 položky, odkaz `prev` a bez `next` |
+| `?limit=21` alebo `?page=0` alebo `?page=abc` | `400`, správa pomenuje parameter |
+| `?page=9` | `200` s prázdnym `data` |
+| `/api/v1/events?limit=5` | `200`, 5 udalostí, podpísaný `next_cursor` |
+| `?cursor=` z odkazu, s jedným zmeneným znakom | `400 cursor is not valid.` |
+| `/api/v1/openapi` | parametre, obalová schéma a hlavička `Link` |
 
-## Handler
+## Handler s offsetom
 
 <<< @/../examples/pagination/app/Api/ProductListHandler.php
 
-## Služby
+## Handler s kurzorom a jeho DTO
+
+Endpoint s kurzorom číta vstup z [typovaného DTO](/sk/guide/typed-input) a hodnoty odovzdá do `cursorFromValues()`.
+
+<<< @/../examples/pagination/app/Api/EventListHandler.php
+
+<<< @/../examples/pagination/app/Api/Input/EventListInput.php
+
+## Nastavenia
 
 <<< @/../examples/pagination/config/common.neon{yaml}
 
@@ -33,22 +41,22 @@ description: 'Spustiteľný príklad Nette API s typovanými parametrami page a 
 
 ## Časté otázky
 
-### Prečo sa page=abc dostane až do handlera?
+### Čo obsahuje kurzor?
 
-Hodnota, ktorá nie je číslo, sa pre parameter `INTEGER` zmení na `null` a predvolená hodnota sa vtedy nepoužije. Handler to overí. Pozrite si [Vstupné parametre](/sk/guide/params).
+Ľubovoľnú hodnotu JSON. Tento príklad používa `{"after": 5}` a `{"before": 6}` a API ju podpíše pomocou `cursorSecret`. Klient ju nemôže zmeniť, pozrite si [Stránkovanie](/sk/guide/pagination).
 
-### Prečo má každý stavový kód výstup?
+### Prečo page=abc odpovie 400?
 
-Validácia výstupov prijme odpoveď iba vtedy, keď jej kódu a schéme zodpovedá niektorý výstup. Bez výstupov pre `400` a `404` by sa tieto odpovede vo vývoji zmenili na `500`. Pozrite si [Výstupy](/sk/guide/outputs).
+Parametre page a limit nemajú typ hodnoty, takže `abc` sa dostane do `OffsetPagination::fromParams()`, ktorá vyhodí `InvalidPaginationException`. `ApiPresenter` na ňu odpovie `400`.
 
-### Porovnávajú sa povolené hodnoty ako čísla?
+### Prečo je na DTO len dolná hranica?
 
-`setAvailableValues([5, 10, 20])` overí hodnotu, ktorá prišla v query, takže `per_page=7` odpovie `400` ešte pred handlerom.
+Maximálny limit pochádza z `api: pagination: maxLimit` a `cursorFromValues()` ho kontroluje. Číslo v atribúte by bola druhá kópia.
 
-### Prečo odkazy v tele a nie hlavička Link?
+### Prečo je tajomstvo v súbore neon?
 
-Funguje oboje. Telo sa v konzole ľahšie číta; pre hlavičku si vložte `Nette\Http\IResponse` ako v [príklade verzií](/sk/examples/versions).
+Len aby bol príklad spustiteľný. V aplikácii ho čítajte z prostredia, napríklad `%env.API_CURSOR_SECRET%`.
 
 ### Ako stránkovať databázu?
 
-`per_page` použite ako `LIMIT`, `(page - 1) * per_page` ako `OFFSET` a jeden `COUNT(*)` pre celkový počet.
+Pri offsete použite `$page->limit` ako `LIMIT`, `$page->offset()` ako `OFFSET` a jeden `COUNT(*)` pre celkový počet. Pri kurzore pýtajte `WHERE id > :cursor ORDER BY id LIMIT :limit + 1` a ďalší kurzor pošlite, keď extra riadok existuje.

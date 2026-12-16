@@ -76,6 +76,9 @@ use Tomaj\NetteApi\RateLimit\Storage\LazyStorage;
 use Tomaj\NetteApi\RateLimit\Storage\RedisStorage;
 use Nette\PhpGenerator\ClassType;
 use Nette\PhpGenerator\Literal;
+use Tomaj\NetteApi\Pagination\OffsetPagination;
+use Tomaj\NetteApi\Pagination\PaginationConfig;
+use Tomaj\NetteApi\Pagination\PaginationKeys;
 use Tomaj\NetteApi\RateLimit\Redis\RedisClientInterface;
 use Tomaj\NetteApi\RateLimit\TokenBucketLimiter;
 use Symfony\Component\Console\Command\Command;
@@ -96,6 +99,7 @@ use Tracy\ILogger;
  * @phpstan-type RateLimitValue string|Statement|list<string>|RateLimitDefinition
  * @phpstan-type EndpointValue string|Statement|false|null
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
+ * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
  * @phpstan-type Config object{
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
@@ -106,6 +110,7 @@ use Tracy\ILogger;
  *     authorizations: array<string, ServiceValue>,
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
+ *     pagination: PaginationValue,
  *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
  *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
@@ -229,6 +234,16 @@ final class NetteApiExtension extends CompilerExtension
                 'clock' => $service()->nullable()->default(null),
                 'logger' => $service()->nullable()->default(null),
             ]),
+            'pagination' => Expect::structure([
+                'defaultLimit' => Expect::int(OffsetPagination::DEFAULT_LIMIT),
+                'maxLimit' => Expect::int(OffsetPagination::MAX_LIMIT),
+                'cursorSecret' => Expect::string()->nullable()->dynamic()->default(null),
+                'keys' => Expect::structure([
+                    'data' => Expect::string('data'),
+                    'meta' => Expect::string('meta'),
+                    'links' => Expect::string('links'),
+                ]),
+            ]),
             'defaults' => Expect::structure([
                 'authorization' => $service()->nullable()->default(null),
                 'rateLimit' => $rateLimit()->nullable()->default(null),
@@ -291,6 +306,8 @@ final class NetteApiExtension extends CompilerExtension
         if ($config->logger !== null) {
             $this->addOwnService('logger', ApiLoggerInterface::class, $this->service($config->logger, [], 'api.logger', ApiLoggerInterface::class));
         }
+
+        $this->addPagination($config->pagination);
 
         $policies = [];
         foreach (['authorizations' => $config->authorizations, 'rateLimits' => $config->rateLimits] as $section => $named) {
@@ -501,6 +518,32 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         return $version;
+    }
+
+    /**
+     * api.pagination: the limits, the keys and a secret written in the neon file are checked at compile time, the service holds them
+     * for the handlers. A secret read from env is checked when the service is created.
+     *
+     * @param PaginationValue $pagination
+     */
+    private function addPagination(object $pagination): void
+    {
+        // a secret read from env is a dynamic parameter that only the container knows: PaginationConfig checks it when it is created
+        $secret = is_string($pagination->cursorSecret) ? $pagination->cursorSecret : null;
+        try {
+            $keys = new PaginationKeys($pagination->keys->data, $pagination->keys->meta, $pagination->keys->links);
+            new PaginationConfig($pagination->defaultLimit, $pagination->maxLimit, $secret, $keys);
+        } catch (\InvalidArgumentException $exception) {
+            throw new InvalidConfigurationException('api.pagination: ' . $exception->getMessage() . ' Example: pagination: {defaultLimit: 20, maxLimit: 100, cursorSecret: %env.API_CURSOR_SECRET%}.', previous: $exception);
+        }
+
+        $this->getContainerBuilder()->addDefinition($this->prefix('pagination'))
+            ->setFactory(PaginationConfig::class, [
+                $pagination->defaultLimit,
+                $pagination->maxLimit,
+                $pagination->cursorSecret,
+                new Statement(PaginationKeys::class, [$pagination->keys->data, $pagination->keys->meta, $pagination->keys->links]),
+            ]);
     }
 
     /**

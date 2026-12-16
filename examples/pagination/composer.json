@@ -1,10 +1,10 @@
 {
     "name": "acme/pagination-api",
-    "description": "Paginated list with typed page params and an output JSON schema",
+    "description": "Offset and cursor pagination with signed cursors, a Link header and an OpenAPI wrapper schema",
     "type": "project",
     "require": {
-        "php": ">=8.3",
-        "tomaj/nette-api": "^3.6",
+        "php": ">=8.4",
+        "tomaj/nette-api": "^4.0",
         "nette/bootstrap": "^3.2"
     },
     "autoload": {

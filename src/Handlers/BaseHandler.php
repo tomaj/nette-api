@@ -11,6 +11,7 @@ use Nette\Application\UI\InvalidLinkException;
 use Nette\InvalidStateException;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Link\ApiLink;
+use Tomaj\NetteApi\Pagination\PaginationLinks;
 use Tomaj\NetteApi\Response\ResponseInterface;
 
 abstract class BaseHandler implements ApiHandlerInterface
@@ -136,6 +137,22 @@ abstract class BaseHandler implements ApiHandlerInterface
         }
 
         return new ApiLink($this->linkGenerator)->link($this->endpoint, $params);
+    }
+
+    /**
+     * The links to the other pages of this endpoint for a PaginatedResponse
+     *
+     * @param array<string,mixed> $query the other query params of the request, for example filters, kept in every link
+     *
+     * @throws InvalidStateException if the handler has no endpoint
+     */
+    final protected function paginationLinks(ApiLink $apiLink, array $query = []): PaginationLinks
+    {
+        if (!$this->endpoint) {
+            throw new InvalidStateException('The handler has no endpoint yet, paginationLinks() works in handle() of a registered handler.');
+        }
+
+        return new PaginationLinks($apiLink, $this->endpoint, $query);
     }
 
     /**

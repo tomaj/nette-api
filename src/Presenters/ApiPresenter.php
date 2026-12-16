@@ -47,6 +47,7 @@ use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\Input\UnsupportedMediaTypeException;
+use Tomaj\NetteApi\Pagination\InvalidPaginationException;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\RateLimit\RateLimitContext;
 use Tomaj\NetteApi\RateLimit\RateLimiterChain;
@@ -405,6 +406,10 @@ final class ApiPresenter implements IPresenter
                     $code = $response->getCode();
                 }
             }
+        } catch (InvalidPaginationException $exception) {
+            // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
+            $response = $this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]);
+            $code = $response->getCode();
         } catch (Throwable $throwable) {
             $response = $this->errorHandler->handle($throwable, $params);
             $code = $response->getCode();
