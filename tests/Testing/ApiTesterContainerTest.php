@@ -9,10 +9,12 @@ use Tomaj\NetteApi\Handlers\EchoHandler;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Nette\DI\Container;
 use Nette\Http\IRequest;
+use Nette\Http\Request as HttpRequest;
 use Nette\Security\SimpleIdentity;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Test\DI\ContainerFactory;
+use Tomaj\NetteApi\Test\Testing\Fixtures\BaseApiCase;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Testing\ApiTesting;
 use Tomaj\NetteApi\Testing\FakeTokenRepository;
@@ -123,6 +125,27 @@ final class ApiTesterContainerTest extends TestCase
         $this->assertSame($api->getHttpRequest(), $container->getByType(IRequest::class));
     }
 
+    public function testContainerWithoutARequestServiceGetsOne(): void
+    {
+        $container = new Container();
+
+        $api = ApiTester::fromContainer($container);
+
+        $this->assertSame($api->getHttpRequest(), $container->getService('http.request'));
+    }
+
+    public function testReplacedRequestServiceIsNotCreatedFirst(): void
+    {
+        $container = new Container();
+        $container->addService('http.request', function (): HttpRequest {
+            $this->fail('the request of the application was read from the globals of the test runner');
+        });
+
+        $api = ApiTester::fromContainer($container);
+
+        $this->assertSame($api->getHttpRequest(), $container->getService('http.request'));
+    }
+
     public function testPathOutsideTheRouterIsReadByItsVersion(): void
     {
         $this->tokens()->add('secret');
@@ -185,6 +208,18 @@ final class ApiTesterContainerTest extends TestCase
         $tester = ApiTester::fromApiDecider(new ApiDecider(new Container()));
         $class = $decider::class;
         $this->assertSame($tester, new $class($tester)->tester());
+    }
+
+    public function testTraitOfABaseTestCaseServesItsSubclasses(): void
+    {
+        $test = new class extends BaseApiCase {
+            public function tester(): ApiTester
+            {
+                return $this->api();
+            }
+        };
+
+        $this->assertInstanceOf(ApiTester::class, $test->tester());
     }
 
     private function tokens(): FakeTokenRepository

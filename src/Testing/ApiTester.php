@@ -98,7 +98,7 @@ final readonly class ApiTester
         ?ConfiguratorInterface $outputConfigurator = null,
     ): self {
         $httpRequest = new TestHttpRequest();
-        $container = new TestContainer($httpRequest);
+        $container = TestContainer::create($httpRequest);
         $outputConfigurator ??= new DebuggerConfigurator();
         $errorHandler ??= new DefaultErrorHandler($outputConfigurator);
         $presenter = static function () use ($apiDecider, $errorHandler, $outputConfigurator, $container): ApiPresenter {
@@ -357,10 +357,10 @@ final readonly class ApiTester
     {
         $files = $uploads = $lists = $uploadLists = [];
         foreach ($request->files() as ['field' => $field, 'path' => $path, 'name' => $name, 'contentType' => $contentType]) {
-            $copy = (string) tempnam(sys_get_temp_dir(), 'api-tester-');
+            $copy = tempnam(sys_get_temp_dir(), 'api-tester-') ?: '';
             $temporary[] = $copy;
             copy($path, $copy);
-            $file = ['name' => $name, 'full_path' => $name, 'type' => $contentType, 'tmp_name' => $copy, 'error' => UPLOAD_ERR_OK, 'size' => (int) filesize($copy)];
+            $file = ['name' => $name, 'full_path' => $name, 'type' => $contentType, 'tmp_name' => $copy, 'error' => UPLOAD_ERR_OK, 'size' => filesize($copy) ?: 0];
             if (str_ends_with($field, '[]')) {
                 $field = substr($field, 0, -2);
                 foreach ($file as $key => $value) {

@@ -17,10 +17,9 @@ class PostInputParam extends InputParam
             return $_POST[$this->key];
         }
 
+        $value = $this->isMulti() ? filter_input(INPUT_POST, $this->key, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY) : filter_input(INPUT_POST, $this->key);
         if (SapiInput::emulated()) {
             $value = SapiInput::read($_POST, $this->key, $this->isMulti());
-        } else {
-            $value = $this->isMulti() ? filter_input(INPUT_POST, $this->key, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY) : filter_input(INPUT_POST, $this->key);
         }
         $value = $value !== null && $value !== false ? $value : $this->default;
         $inputValidator = new InputValidator();

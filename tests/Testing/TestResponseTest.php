@@ -19,6 +19,10 @@ use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
 use Tomaj\NetteApi\Output\JsonOutput;
+use Tomaj\NetteApi\RateLimit\FixedWindowLimiter;
+use Tomaj\NetteApi\RateLimit\Key\IpKey;
+use Tomaj\NetteApi\Testing\FrozenClock;
+use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
 use Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Testing\TestResponse;
@@ -143,6 +147,19 @@ final class TestResponseTest extends TestCase
         $this->assertFails($response, 'assertProblem', [null, 'x'], "Unexpected 'type' of the problem.");
         $this->assertFails($response, 'assertProblem', [null, null, 'x'], "Unexpected 'title' of the problem.");
         $this->assertFails($response, 'assertProblem', [null, null, null, 'x'], "Unexpected 'detail' of the problem.");
+    }
+
+    public function testRateLimitedWithAnotherRetryAfterFails(): void
+    {
+        $decider = new ApiDecider(new Container());
+        $limiter = new FixedWindowLimiter('all', 1, '1 minute', new IpKey(), new InMemoryRateLimitStorage(), new FrozenClock('2026-01-01 00:00:00 UTC'));
+        $decider->addApi(new EndpointIdentifier('GET', 1, 'article'), new ArticleHandler(), new NoAuthorization(), $limiter);
+        $request = ApiTester::fromApiDecider($decider)->get('/v1/article?id=1');
+        $request->send()->assertOk();
+        $response = $request->send();
+
+        $this->assertSame($response, $response->assertRateLimited(60));
+        $this->assertFails($response, 'assertRateLimited', [30], 'Unexpected value of the header Retry-After.');
     }
 
     public function testValidationErrorWithoutAnyRefusedParam(): void

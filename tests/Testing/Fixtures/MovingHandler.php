@@ -38,6 +38,6 @@ final class MovingHandler extends BaseHandler
             $uploads[] = [$upload->getUntrustedName(), $upload->getContents()];
         }
 
-        return new JsonApiResponse(200, ['params' => $names, 'request' => $uploads, 'files' => array_column($params['photos'], 'tmp_name')]);
+        return new JsonApiResponse(200, ['params' => $names, 'request' => $uploads, 'files' => array_column($params['photos'], 'tmp_name'), 'fields' => array_keys($this->request->getFiles())]);
     }
 }

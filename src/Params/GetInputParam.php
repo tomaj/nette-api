@@ -17,10 +17,9 @@ class GetInputParam extends InputParam
             return $_GET[$this->key];
         }
 
+        $value = $this->isMulti() ? filter_input(INPUT_GET, $this->key, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY) : filter_input(INPUT_GET, $this->key);
         if (SapiInput::emulated()) {
             $value = SapiInput::read($_GET, $this->key, $this->isMulti());
-        } else {
-            $value = $this->isMulti() ? filter_input(INPUT_GET, $this->key, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY) : filter_input(INPUT_GET, $this->key);
         }
         $value = $value !== null && $value !== false ? $value : $this->default;
         $inputValidator = new InputValidator();

@@ -11,11 +11,11 @@ class CookieInputParam extends InputParam
     #[\Override]
     public function getValue(): mixed
     {
-        if (!SapiInput::emulated() && !filter_has_var(INPUT_COOKIE, $this->key) && isset($_COOKIE[$this->key])) {
+        if (!filter_has_var(INPUT_COOKIE, $this->key) && isset($_COOKIE[$this->key])) {
             return $_COOKIE[$this->key];
         }
 
-        $value = SapiInput::emulated() ? SapiInput::read($_COOKIE, $this->key, false) : filter_input(INPUT_COOKIE, $this->key);
+        $value = filter_input(INPUT_COOKIE, $this->key);
         return $value ?? $this->default;
     }
 }

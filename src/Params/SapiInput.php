@@ -6,8 +6,8 @@ namespace Tomaj\NetteApi\Params;
 
 /**
  * filter_input() reads what the web server received, not the superglobals, so on the command line it sees nothing and
- * GetInputParam, PostInputParam and CookieInputParam fall back to the raw value. The tester needs them to read a request
- * the way a web server makes them read it, with the types converted and the shape checked, so it turns the emulation on.
+ * GetInputParam and PostInputParam fall back to the raw value. The tester needs them to read a request the way a web
+ * server makes them read it, with the types converted and the shape checked, so it turns the emulation on.
  *
  * @internal
  */

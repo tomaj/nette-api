@@ -34,6 +34,7 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler;
 use Tomaj\NetteApi\Test\Testing\Fixtures\BodyHandler;
 use Tomaj\NetteApi\Test\Testing\Fixtures\MovingHandler;
 use Tomaj\NetteApi\Test\Testing\Fixtures\RequestDumpHandler;
+use Tomaj\NetteApi\Test\Testing\Fixtures\ServerDumpHandler;
 use Tomaj\NetteApi\Test\Testing\Fixtures\UploadHandler;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Deprecation\Deprecation;
@@ -149,17 +150,27 @@ final class ApiTesterTest extends TestCase
         $this->assertSame(['label' => 'Q3', 'name' => 'q3.txt', 'type' => 'text/x-report', 'size' => 6, 'content' => 'report'], $response->json());
     }
 
+    public function testEmptyFileIsUploadedAsEmpty(): void
+    {
+        $this->add('POST', 'upload', new UploadHandler());
+
+        $this->api->post('/v1/upload')->withForm(['label' => 'Q3'])->withFile('document', $this->file(''))->send()
+            ->assertJsonPath('size', 0)
+            ->assertJsonPath('content', '');
+    }
+
     public function testMoreFilesOfOneFieldReachTheParamsAndTheRequestAndTheCopiesAreRemoved(): void
     {
         $this->add('POST', 'photos', new MovingHandler($this->api->getHttpRequest()));
         $first = $this->file('one');
         $second = $this->file('two');
 
-        $response = $this->api->post('/v1/photos')->withFile('photos[]', $first)->withFile('photos[]', $second, 'b.txt')->send();
+        $response = $this->api->post('/v1/photos')->withFile('cover', $first)->withFile('photos[]', $first)->withFile('photos[]', $second, 'b.txt')->send();
 
         $json = $response->json();
         $this->assertSame([basename($first), 'b.txt'], $json['params'], $response->body());
         $this->assertSame([[basename($first), 'one'], ['b.txt', 'two']], $json['request']);
+        $this->assertSame(['cover', 'photos'], $json['fields']);
         $this->assertCount(2, $json['files']);
         foreach ($json['files'] as $copy) {
             $this->assertNotContains($copy, [$first, $second]);
@@ -298,6 +309,80 @@ final class ApiTesterTest extends TestCase
         $this->assertSame(200, $signedIn->send()->status());
     }
 
+    public function testSuperglobalsHoldTheSentRequestOnly(): void
+    {
+        $this->add('POST', 'server', new ServerDumpHandler());
+        $_SERVER['HTTP_X_STALE'] = 'left by the runner';
+        $_SERVER['CONTENT_TYPE'] = 'text/left-by-the-runner';
+        $_SERVER['PHP_AUTH_USER'] = 'runner';
+
+        $this->api->post('/v1/server?page=2')->withForm(['name' => 'Ada'])->send()
+            ->assertJsonPath('server', [
+                'REQUEST_URI' => '/v1/server?page=2',
+                'QUERY_STRING' => 'page=2',
+                'HTTP_X_STALE' => null,
+                'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+                'PHP_AUTH_USER' => null,
+            ])
+            ->assertJsonPath('request', ['page' => '2', 'name' => 'Ada']);
+        $this->api->post('/v1/server')->send()->assertJsonPath('server.REQUEST_URI', '/v1/server');
+
+        $request = $this->api->getHttpRequest();
+        $this->api->post('/v1/server')->withForm(['name' => 'Ada'])->send();
+        $this->assertSame(['name' => 'Ada'], $request->getPost());
+        $this->assertSame('Ada', $request->getPost('name'));
+    }
+
+    public function testEveryMethodOfARequestLeavesItAsItWas(): void
+    {
+        $this->add('POST', 'dump', new RequestDumpHandler());
+        $request = $this->api->post('/v1/dump')->withQuery(['page' => 1]);
+
+        $request->withQuery(['search' => 'other']);
+        $request->withCookie('session', 'other');
+        $request->withIp('10.9.9.9');
+        $request->withForm(['count' => 9]);
+        $request->withFile('document', $this->file('x'));
+
+        $this->assertSame(['params' => ['page' => 1, 'tags' => null, 'search' => null, 'count' => null, 'session' => null]], $request->send()->json());
+        $this->assertSame('127.0.0.1', $this->api->getHttpRequest()->getRemoteAddress());
+        $this->assertSame([], $this->api->getHttpRequest()->getFiles());
+        $this->assertSame(
+            ['page' => 1, 'tags' => null, 'search' => 'a', 'count' => null, 'session' => null],
+            $request->withQuery(['search' => 'a'])->send()->json()['params'],
+        );
+    }
+
+    public function testHeaderSetAgainInAnotherCaseReplacesTheFirstOne(): void
+    {
+        $this->add('GET', 'dump', new RequestDumpHandler());
+
+        $this->api->get('/v1/dump')->withToken('first')->withHeader('authorization', 'second')->withToken('third')->send()->assertOk();
+
+        $this->assertSame('Bearer third', $this->api->getHttpRequest()->getHeader('Authorization'));
+    }
+
+    public function testContentTypeOfAFileIsReadFromItsContent(): void
+    {
+        $this->add('POST', 'upload', new UploadHandler());
+
+        $this->api->post('/v1/upload')->withForm(['label' => 'Q3'])->withFile('document', $this->file('plain words'))->send()
+            ->assertJsonPath('type', 'text/plain');
+    }
+
+    public function testMiddlewareOfAnApiDeciderReadsTheSentBody(): void
+    {
+        $stamp = new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                return $handler->handle($request)->withHeader('X-Body', (string) $request->getBody());
+            }
+        };
+        $this->decider->addApi(new EndpointIdentifier('POST', 1, 'echo'), new EchoHandler(), new NoAuthorization(), middlewares: [$stamp]);
+
+        $this->api->post('/v1/echo?status=ok')->withBody('signed content', 'text/plain')->send()->assertHeader('X-Body', 'signed content');
+    }
+
     public function testRequestHeadersReachTheApplication(): void
     {
         $this->add('GET', 'dump', new RequestDumpHandler());
@@ -332,6 +417,8 @@ final class ApiTesterTest extends TestCase
         $this->assertSame('7:editor', $request->asUser(7, ['editor'])->send()->json()['user'] ?? null);
         $this->assertSame(403, $request->asUser(8, ['reader'])->send()->status());
         $this->assertSame('ada:editor', $request->asUser(new SimpleIdentity('ada', ['editor']))->send()->json()['user'] ?? null);
+        $this->assertSame('9:editor', $request->asUser(new SimpleIdentity(9, ['editor']))->send()->json()['user'] ?? null);
+        $this->assertSame(401, $request->send()->status(), 'asUser() left the request as it was');
     }
 
     public function testAsUserReplacesAnAuthorizationWithoutRules(): void

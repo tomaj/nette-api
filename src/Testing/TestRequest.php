@@ -217,17 +217,11 @@ final class TestRequest
 
     /**
      * @internal
-     * @return list<array{string, string}>
+     * @return array<array-key, array{string, string}> name and value by the lower-case name
      */
     public function headers(): array
     {
-        return array_values($this->headers);
-    }
-
-    /** @internal */
-    public function header(string $name): ?string
-    {
-        return $this->headers[strtolower($name)][1] ?? null;
+        return $this->headers;
     }
 
     /**

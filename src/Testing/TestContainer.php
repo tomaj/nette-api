@@ -6,7 +6,6 @@ namespace Tomaj\NetteApi\Testing;
 
 use Nette\DI\Container;
 use Nette\Http\IRequest;
-use Nette\Http\Request;
 use Tomaj\NetteApi\Misc\IpDetector;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
 
@@ -17,16 +16,16 @@ use Tomaj\NetteApi\Misc\IpDetectorInterface;
  */
 final class TestContainer extends Container
 {
-    public function __construct(TestHttpRequest $httpRequest)
+    public static function create(TestHttpRequest $httpRequest): self
     {
-        parent::__construct();
-        $this->addService('http.request', $httpRequest);
-        $this->addService('ipDetector', new IpDetector($httpRequest));
+        $container = new self();
+        $container->addService('http.request', $httpRequest);
+        $container->addService('ipDetector', new IpDetector($httpRequest));
         // a container built in code has no autowiring, a compiled one has this table
-        $this->wiring = [
+        $container->wiring = [
             IRequest::class => [['http.request']],
-            Request::class => [['http.request']],
             IpDetectorInterface::class => [['ipDetector']],
         ];
+        return $container;
     }
 }

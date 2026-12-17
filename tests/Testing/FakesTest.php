@@ -62,6 +62,7 @@ final class FakesTest extends TestCase
         $this->assertFalse($tokens->validToken('unknown'));
         $this->assertNull($tokens->ipRestrictions('unknown'));
         $this->assertNull($tokens->resolveIdentity('unknown'));
+        $this->assertSame('*', $tokens->ipRestrictions('old'));
 
         $this->expectException(InvalidTokenException::class);
         $this->expectExceptionMessage('The token expired');
