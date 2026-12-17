@@ -21,6 +21,7 @@ use Tomaj\NetteApi\RateLimit\SystemClock;
  * one cache (Memcached, ...) do not share the lock files, there use RedisIdempotencyStorage.
  *
  * A lock that cannot be taken refuses the request (IdempotencyStorageException), it never lets it run without the lock.
+ * So does a write the cache did not keep: every write is read back.
  *
  * @phpstan-type Kept array{fingerprint: string, token: string|null, response: array{int, array<string, list<string>>, string}|null, expires: float}
  */
@@ -136,6 +137,15 @@ final readonly class NetteCacheIdempotencyStorage implements IdempotencyStorageI
         // the cache only removes the key some time after it expired, 'expires' decides to the second;
         // an absolute time: Nette reads a number above one year as a timestamp, not as seconds
         $this->cache->save($key, $kept, [Cache::Expire => time() + $ttl]);
+
+        // a cache storage may drop a write without an error (FileStorage on a full disk or in a directory it cannot write to,
+        // a failed set of Memcached, DevNullStorage); unnoticed, every repetition of the request would run the handler again.
+        // The record written has its own token: the token of the request, or null once the response is kept
+        /** @var Kept|null $read only this class writes to the namespace */
+        $read = $this->cache->load($key);
+        if ($read === null || $read['token'] !== $kept['token']) {
+            throw new \RuntimeException('the storage did not keep what was written to it. Check that the disk is not full and that the application can write to the cache directory, or use another idempotency storage');
+        }
     }
 
     /**

@@ -91,6 +91,8 @@ final class IdempotencyThroughPresenterTest extends TestCase
 
         self::post($pipeline);
         $first = xdebug_get_headers();
+        // without it the list would still hold the headers of the first response
+        header_remove();
         self::post($pipeline);
         $second = xdebug_get_headers();
 

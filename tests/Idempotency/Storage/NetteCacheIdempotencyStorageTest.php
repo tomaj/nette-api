@@ -16,7 +16,8 @@ use Tomaj\NetteApi\Test\RateLimit\Storage\InodeChangingFileSystem;
 
 /**
  * The storage in Nette cache (issue #201): the shared expectations with the FileStorage, and the file lock that makes
- * the two steps of acquire() one step for the requests of one server. A lock that cannot be taken refuses the request.
+ * the two steps of acquire() one step for the requests of one server. A lock that cannot be taken refuses the request,
+ * and so does a write the cache did not keep.
  */
 final class NetteCacheIdempotencyStorageTest extends IdempotencyStorageTestCase
 {
@@ -124,7 +125,7 @@ final class NetteCacheIdempotencyStorageTest extends IdempotencyStorageTestCase
         $storage = new NetteCacheIdempotencyStorage($cache, $this->locks(), clock: $this->clock);
 
         $storage->acquire('key', 'fingerprint', 'token', 60);
-        $this->assertSame([['read', false], ['write', false]], $cache->calls);
+        $this->assertSame([['read', false], ['write', false], ['read', false]], $cache->calls, 'the write is read back under the same lock');
         $this->assertTrue(self::lockIsFree($file), 'the lock is free after acquire()');
         $this->assertSame(['.', '..', basename($file)], scandir($this->locks()), 'the directory of the locks is created with its parents');
 
@@ -135,7 +136,7 @@ final class NetteCacheIdempotencyStorageTest extends IdempotencyStorageTestCase
 
         $cache->calls = [];
         $storage->save('key', 'token', new StoredResponse(200, [], 'body'), 3600);
-        $this->assertSame([['read', false], ['write', false]], $cache->calls);
+        $this->assertSame([['read', false], ['write', false], ['read', false]], $cache->calls);
         $this->assertTrue(self::lockIsFree($file), 'the lock is free after save()');
 
         $cache->calls = [];
@@ -278,7 +279,7 @@ final class NetteCacheIdempotencyStorageTest extends IdempotencyStorageTestCase
         exec('rm -rf ' . escapeshellarg($this->locks()));
         $storage->release('key', 'token');
 
-        $this->assertSame([['read', false], ['write', false], ['read', false], ['read', false], ['remove', false]], $cache->calls, 'the new file is locked');
+        $this->assertSame([['read', false], ['write', false], ['read', false], ['read', false], ['read', false], ['remove', false]], $cache->calls, 'the new file is locked');
         $this->assertFileExists($file);
     }
 
@@ -350,6 +351,65 @@ final class NetteCacheIdempotencyStorageTest extends IdempotencyStorageTestCase
                 $this->assertTrue(self::lockIsFree($file), $name . ': an error frees the lock');
             }
         }
+    }
+
+    /**
+     * Issue #201, "idempotency fails closed": Nette's FileStorage returns from write() without an error when it cannot open
+     * the file. A key that is not kept must not let the request run, or every repetition would run the handler again.
+     */
+    public function testAFileStorageThatCannotWriteRefusesTheRequest(): void
+    {
+        $cacheDirectory = $this->directory . '/cache';
+        mkdir($cacheDirectory);
+        $storage = new NetteCacheIdempotencyStorage(new FileStorage($cacheDirectory), $this->locks(), clock: $this->clock);
+
+        chmod($cacheDirectory, 0500);
+        try {
+            @$storage->acquire('key', 'fingerprint', 'token', 60); // @ - FileStorage warns about the file it cannot open
+            $this->fail('the key is not held, so the request must not run');
+        } catch (IdempotencyStorageException $e) {
+            $this->assertSame(self::notKept('key'), $e->getMessage());
+            $this->assertTrue(self::lockIsFree($this->lockFile('key')), 'the error frees the lock');
+        }
+
+        chmod($cacheDirectory, 0700);
+        $this->assertNull($storage->acquire('key', 'fingerprint', 'token', 60), 'the refused request took no key');
+    }
+
+    /**
+     * Issue #201: a storage that ignores a failed write, like MemcachedStorage after a failed set, keeps what it had.
+     * The response that was not kept is reported, so the middleware logs it; the first request still holds its key.
+     */
+    public function testAResponseTheCacheDidNotKeepIsReported(): void
+    {
+        $cache = new class extends MemoryStorage {
+            public bool $failing = false;
+
+            public function write(string $key, $data, array $dependencies): void
+            {
+                if (!$this->failing) {
+                    parent::write($key, $data, $dependencies);
+                }
+            }
+        };
+        $storage = new NetteCacheIdempotencyStorage($cache, $this->locks(), clock: $this->clock);
+        $this->assertNull($storage->acquire('key', 'fingerprint', 'token', 60));
+
+        $cache->failing = true;
+        try {
+            $storage->save('key', 'token', new StoredResponse(201, [], 'body'), 3600);
+            $this->fail('the response is not kept');
+        } catch (IdempotencyStorageException $e) {
+            $this->assertSame(self::notKept('key'), $e->getMessage());
+        }
+
+        $cache->failing = false;
+        $this->assertEquals(new IdempotencyRecord('fingerprint'), $storage->acquire('key', 'fingerprint', 'token-2', 60), 'the first request still holds its key');
+    }
+
+    private static function notKept(string $key): string
+    {
+        return "The idempotency key '$key' cannot be read or written in the cache storage: the storage did not keep what was written to it. Check that the disk is not full and that the application can write to the cache directory, or use another idempotency storage";
     }
 
     /**
