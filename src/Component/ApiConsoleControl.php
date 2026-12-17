@@ -15,6 +15,7 @@ use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
 use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Link\ApiLink;
@@ -35,7 +36,8 @@ class ApiConsoleControl extends Control
         private readonly ApiHandlerInterface $handler,
         private readonly ApiAuthorizationInterface $authorization,
         private readonly ?ApiLink $apiLink = null,
-        ?ApiConsoleFormFactoryInterface $formFactory = null
+        ?ApiConsoleFormFactoryInterface $formFactory = null,
+        private readonly ?Deprecation $deprecation = null,
     ) {
         $this->formFactory = $formFactory ?: new DefaultApiConsoleFormFactory();
     }
@@ -46,6 +48,7 @@ class ApiConsoleControl extends Control
         $template = $this->getTemplate();
         $template->setFile($this->getTemplateFilePath());
         $template->add('handler', $this->handler);
+        $template->add('deprecation', $this->deprecation);
         $template->render();
     }
 

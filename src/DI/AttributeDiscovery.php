@@ -10,6 +10,7 @@ use Nette\Utils\Finder;
 use ReflectionAttribute;
 use ReflectionClass;
 use Tomaj\NetteApi\Attribute\Authorization;
+use Tomaj\NetteApi\Attribute\DeprecatedEndpoint;
 use Tomaj\NetteApi\Attribute\RateLimit;
 use Tomaj\NetteApi\Attribute\Route;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
@@ -117,7 +118,7 @@ final class AttributeDiscovery
 
     /**
      * Attributes the discovery would silently ignore: a route attribute on a method,
-     * #[Authorization] or #[RateLimit] on a class without a route attribute.
+     * #[Authorization], #[RateLimit] or #[DeprecatedEndpoint] on a class without a route attribute.
      *
      * @param class-string $class
      */
@@ -125,7 +126,7 @@ final class AttributeDiscovery
     {
         $reflection = new ReflectionClass($class);
         foreach ($reflection->getMethods() as $method) {
-            foreach ([Route::class, Authorization::class, RateLimit::class] as $type) {
+            foreach ([Route::class, Authorization::class, RateLimit::class, DeprecatedEndpoint::class] as $type) {
                 foreach ($method->getAttributes($type, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
                     throw new InvalidConfigurationException(sprintf(
                         'Attribute #[%s] on method %s::%s() is ignored, endpoint attributes work only on the handler class. Move it above "class %s".',
@@ -141,7 +142,7 @@ final class AttributeDiscovery
         if (self::hasRoutes($class)) {
             return;
         }
-        foreach ([Authorization::class, RateLimit::class] as $type) {
+        foreach ([Authorization::class, RateLimit::class, DeprecatedEndpoint::class] as $type) {
             if ($reflection->getAttributes($type) !== []) {
                 throw new InvalidConfigurationException(sprintf(
                     "Class %s has #[%s] but no route attribute, so it defines no endpoint and #[%s] is ignored. Add a route attribute, for example #[Get(1, 'users')], or remove #[%s].",
@@ -216,6 +217,7 @@ final class AttributeDiscovery
         try {
             $authorization = ($reflection->getAttributes(Authorization::class)[0] ?? null)?->newInstance()->authorization;
             $rateLimit = ($reflection->getAttributes(RateLimit::class)[0] ?? null)?->newInstance()->rateLimit;
+            $deprecation = ($reflection->getAttributes(DeprecatedEndpoint::class)[0] ?? null)?->newInstance()->deprecation;
 
             $endpoints = [];
             foreach ($reflection->getAttributes(Route::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
@@ -229,11 +231,13 @@ final class AttributeDiscovery
                     $authorization,
                     $rateLimit,
                     sprintf('#[%s] on %s', self::shortName($attribute->getName()), $class),
+                    [],
+                    $deprecation,
                 );
             }
         } catch (\Error | \InvalidArgumentException $e) {
             throw new InvalidConfigurationException(sprintf(
-                "Invalid endpoint attribute on %s (%s). Check the attribute arguments, for example #[Get(1, 'users')] or #[Get(version: 1, package: 'users', action: 'detail')]; #[Authorization] and #[RateLimit] can be used only once per class.",
+                "Invalid endpoint attribute on %s (%s). Check the attribute arguments, for example #[Get(1, 'users')] or #[Get(version: 1, package: 'users', action: 'detail')]; #[Authorization], #[RateLimit] and #[DeprecatedEndpoint] can be used only once per class.",
                 $class,
                 $e->getMessage(),
             ), previous: $e);

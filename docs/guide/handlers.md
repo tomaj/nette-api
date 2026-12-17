@@ -172,7 +172,7 @@ Only when you want a specific answer. Uncaught exceptions go to the error handle
 
 ### How do I mark an endpoint as deprecated?
 
-Return `true` from `deprecated()`. OpenAPI marks the operation as deprecated, and the web console and the `ApiListingControl` listing show it as deprecated; the endpoint keeps working. See [OpenAPI](/guide/openapi).
+Return `true` from `deprecated()`. OpenAPI marks the operation as deprecated, and the web console and the `ApiListingControl` listing show it as deprecated; the endpoint keeps working. It sends no header, because `Deprecation` is a date. For the `Deprecation`, `Sunset` and `Link` headers (since 4.0.0) add `#[DeprecatedEndpoint]`: see [Endpoint deprecation and sunset](/guide/deprecation).
 
 ### Can one handler serve two endpoints?
 

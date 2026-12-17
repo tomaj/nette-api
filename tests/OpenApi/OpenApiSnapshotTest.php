@@ -10,7 +10,10 @@ use Nette\Application\Routers\RouteList;
 use Nette\Http\Response;
 use Nette\Http\UrlScript;
 use PHPUnit\Framework\TestCase;
+use Nette\DI\Container;
+use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\OpenApiHandler;
 use Tomaj\NetteApi\Link\ApiLink;
@@ -18,6 +21,8 @@ use Tomaj\NetteApi\OpenApi\SpecBuilder;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\TextApiResponse;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\ApiFixtures;
+use Tomaj\NetteApi\Test\OpenApi\Fixtures\PingHandler;
+use Tomaj\NetteApi\Test\OpenApi\Fixtures\UserListHandler;
 
 /**
  * Generated spec must stay byte-identical. Regenerate snapshots with UPDATE_SNAPSHOTS=1 only for intentional changes.
@@ -68,6 +73,22 @@ final class OpenApiSnapshotTest extends TestCase
         }
 
         $this->assertMatchesSnapshot(preg_replace('/[^a-z0-9]+/', '-', $this->dataName()) . '.' . $format, $output);
+    }
+
+    public function testDeprecatedEndpoints(): void
+    {
+        $apiDecider = new ApiDecider(new Container());
+        $deprecation = new Deprecation('2026-11-01', '2027-06-30', 'https://api.example.com/docs/migrate-v2', 'GET /v2/users');
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'users'), new UserListHandler(), new NoAuthorization(), null, [], $deprecation);
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'ping'), new PingHandler(), new NoAuthorization(), null, [], new Deprecation('2026-11-01T12:00:00+02:00'));
+        $apiDecider->addApi(new EndpointIdentifier('GET', '2', 'users'), new UserListHandler(), new NoAuthorization());
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'docs', 'open-api'), new OpenApiHandler($apiDecider, ApiFixtures::apiLink(), ApiFixtures::request()), new NoAuthorization());
+
+        $response = $apiDecider->getApi('GET', '1', 'docs', 'open-api')->getHandler()->handle(['format' => 'json']);
+
+        $this->assertInstanceOf(JsonApiResponse::class, $response);
+        $output = json_encode($response->getPayload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+        $this->assertMatchesSnapshot('deprecated-endpoints.json', $output);
     }
 
     public function testSpecWithoutEndpoint(): void

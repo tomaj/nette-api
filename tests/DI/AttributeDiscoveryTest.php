@@ -231,7 +231,7 @@ final class AttributeDiscoveryTest extends TestCase
     public function testInvalidAttributeFails(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Invalid endpoint attribute on Tomaj\NetteApi\Test\DI\Discovery\Repeated\TwiceHandler (Attribute "Tomaj\NetteApi\Attribute\Authorization" must not be repeated). Check the attribute arguments, for example #[Get(1, \'users\')] or #[Get(version: 1, package: \'users\', action: \'detail\')]; #[Authorization] and #[RateLimit] can be used only once per class.');
+        $this->expectExceptionMessage('Invalid endpoint attribute on Tomaj\NetteApi\Test\DI\Discovery\Repeated\TwiceHandler (Attribute "Tomaj\NetteApi\Attribute\Authorization" must not be repeated). Check the attribute arguments, for example #[Get(1, \'users\')] or #[Get(version: 1, package: \'users\', action: \'detail\')]; #[Authorization], #[RateLimit] and #[DeprecatedEndpoint] can be used only once per class.');
 
         ContainerFactory::compile($this->config('paths: [' . $this->dir('Repeated') . ']'));
     }

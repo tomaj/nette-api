@@ -6,8 +6,10 @@ namespace Tomaj\NetteApi\Test\Params;
 
 use Nette\DI\Container;
 use PHPUnit\Framework\TestCase;
+use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\AlwaysOkHandler;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
@@ -75,6 +77,27 @@ final class ApiDeciderTest extends TestCase
 
         // the API console opens the endpoint like this
         $this->assertSame($handler, $apiDecider->getApi('GET', '1', 'users', '{id}/detail')->getHandler());
+    }
+
+    public function testTheDeprecationOfAnEndpointReachesEveryWayItIsFound(): void
+    {
+        $deprecation = new Deprecation('2026-11-01', '2027-06-30');
+        $handler = new class extends AlwaysOkHandler {
+            public function params(): array
+            {
+                return [new PathInputParam('id')];
+            }
+        };
+        $apiDecider = new ApiDecider($this->container);
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'users', 'list'), new AlwaysOkHandler(), new NoAuthorization(), null, [], $deprecation);
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'orders', '{id}/detail'), $handler, new NoAuthorization(), null, [], $deprecation);
+        $apiDecider->addApi(new EndpointIdentifier('GET', 1, 'orders', 'list'), new AlwaysOkHandler(), new NoAuthorization());
+
+        $this->assertSame($deprecation, $apiDecider->getApi('GET', '1', 'users', 'list')->getDeprecation());
+        $this->assertSame($deprecation, $apiDecider->matchPath('GET', '1', 'orders', '5', 'detail')?->getDeprecation());
+        $this->assertSame([$deprecation, $deprecation, null], array_map(static fn (Api $api): ?Deprecation => $api->getDeprecation(), $apiDecider->getApis()));
+        $this->assertNull($apiDecider->getApi('GET', '1', 'orders', 'list')->getDeprecation());
+        $this->assertNull($apiDecider->getApi('GET', '1', 'nothing')->getDeprecation());
     }
 
     public function testFindRightHandler(): void

@@ -50,7 +50,7 @@ Yes, both handlers can use the same service; only the shape of the response diff
 
 ### What do the Deprecation and Link headers do?
 
-They tell a client, or a gateway, that v1 is deprecated and where the successor is, without breaking it.
+They tell a client, or a gateway, that v1 is deprecated and where the successor is, without breaking it. For dates and a generated `Sunset` header, see the [Deprecation example](/examples/deprecation).
 
 ### Why one OpenAPI document per version?
 

@@ -111,8 +111,17 @@ class PathBuilder implements PathBuilderInterface
             'tags' => $handler->tags(),
         ];
 
-        if ($handler->deprecated()) {
+        $deprecation = $api->getDeprecation();
+        if ($handler->deprecated() || $deprecation !== null) {
             $settings['deprecated'] = true;
+        }
+        if ($deprecation !== null) {
+            $note = $deprecation->describe();
+            $settings['description'] = $settings['description'] === '' ? $note : $settings['description'] . "\n\n" . $note;
+            if ($deprecation->sunset !== null) {
+                $sunset = $deprecation->sunset->setTimezone(new \DateTimeZone('UTC'));
+                $settings['x-sunset'] = $sunset->format('H:i:s') === '00:00:00' ? $sunset->format('Y-m-d') : $sunset->format('Y-m-d\TH:i:s\Z');
+            }
         }
 
         $parameters = $this->parameterBuilder->build($handler);

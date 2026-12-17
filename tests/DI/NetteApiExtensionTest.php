@@ -427,7 +427,7 @@ final class NetteApiExtensionTest extends TestCase
         yield 'hashKey type' => ["api:\n    logging: {masking: hash, hashKey: [a]}", "The item 'api › logging › hashKey' expects to be string|Nette\\DI\\Definitions\\Statement|null, array given. Use a string, for example hashKey: %env.API_LOG_HASH_KEY%."];
         yield 'api scalar' => ['api: 5', 'The item \'api\' expects to be array, 5 given. The api section is a map, for example api: {endpoints: [{method: GET, version: 1, package: users, handler: App\\Api\\UsersHandler}]}.'];
         yield 'top typo' => ['api:
-    loger: x', 'Unexpected item \'api › loger\', did you mean \'logger\'? Allowed keys in api: outputConfigurator, ipDetector, logger, errors, cors, logging, middlewares, authorizations, rateLimits, rateLimiting, pagination, defaults, openapi, discovery, endpoints.'];
+    loger: x', 'Unexpected item \'api › loger\', did you mean \'logger\'? Allowed keys in api: outputConfigurator, ipDetector, logger, errors, cors, logging, middlewares, authorizations, rateLimits, rateLimiting, pagination, deprecation, defaults, openapi, discovery, endpoints.'];
         yield 'errors typo' => ['api:
     errors: {fromat: default}', 'Unexpected item \'api › errors › fromat\', did you mean \'format\'? Allowed keys in api.errors: format, typeBaseUri, handler.'];
         yield 'cors typo' => ['api:
@@ -440,7 +440,7 @@ final class NetteApiExtensionTest extends TestCase
     discovery: {path: [x]}', 'Unexpected item \'api › discovery › path\', did you mean \'paths\'? Allowed keys in api.discovery: paths, namespace.'];
         yield 'endpoint typo' => ['api:
     endpoints:
-        - {method: GET, version: 1, pakage: users, handler: Tomaj\\NetteApi\\Handlers\\EchoHandler}', 'Unexpected item \'api › endpoints › 0 › pakage\', did you mean \'package\'? Allowed keys in api.endpoints[0]: method, version, package, action, handler, authorization, rateLimit, middlewares.'];
+        - {method: GET, version: 1, pakage: users, handler: Tomaj\\NetteApi\\Handlers\\EchoHandler}', 'Unexpected item \'api › endpoints › 0 › pakage\', did you mean \'package\'? Allowed keys in api.endpoints[0]: method, version, package, action, handler, authorization, rateLimit, middlewares, deprecation.'];
         yield 'endpoint missing' => ['api:
     endpoints:
         - {method: GET, version: 1}', 'The mandatory item \'api › endpoints › 0 › package\' is missing. Every endpoint needs method, version, package and handler, for example - {method: GET, version: 1, package: users, handler: App\\Api\\UsersHandler}.'];

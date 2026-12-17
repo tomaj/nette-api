@@ -25,9 +25,10 @@
                     <tr n:foreach="$versionApis as $api">
                         <td><span class="label label-default">{$api->getEndpoint()->getMethod()}</span></td>
                         <td>
-                            <s n:tag-if="$api->getHandler()->deprecated()" title="Deprecated">
+                            <s n:tag-if="$api->getHandler()->deprecated() || $api->getDeprecation()" title="Deprecated">
                                 <a href="{link Select! $api->getEndpoint()->getMethod(), $api->getEndpoint()->getVersion(), $api->getEndpoint()->getPackage(), $api->getEndpoint()->getApiAction()}"><b>/{$api->getEndpoint()->getUrl()}</b></a>
                             </s>
+                            <div n:if="$api->getDeprecation()" class="text-muted small">{$api->getDeprecation()->describe()}</div>
                         </td>
                         <td>{get_class($api->getHandler())}</td>
                         <td n:if="$showSummary">{$api->getHandler()->summary()}</td>

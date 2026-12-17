@@ -67,7 +67,7 @@ Verzia je súčasťou každého `EndpointIdentifier` aj URL, `/api/v1/users`, `/
 - addApi(Tomaj\NetteApi\EndpointIdentifier('GET', 2, 'users'), App\Api\V2\UserListHandler, ...)
 ```
 
-Verzia môže byť číslo alebo reťazec ako `'1.1'`, bez `/`. Starý handler označte cez `deprecated()`, aby to ukázali OpenAPI, konzola a `ApiListingControl`.
+Verzia môže byť číslo alebo reťazec ako `'1.1'`, bez `/`. Starý handler označte cez `deprecated()`, aby to ukázali OpenAPI, konzola a `ApiListingControl`. Klientov upozornia aj hlavičky: pozrite [Zastarávanie endpointov a sunset](/sk/guide/deprecation).
 
 ## Časté otázky
 
