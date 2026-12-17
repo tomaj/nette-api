@@ -12,7 +12,6 @@ use Nette\Security\SimpleIdentity;
 use Nette\Security\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
@@ -25,11 +24,8 @@ use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
 use Tomaj\NetteApi\Test\Error\LogDirectory;
-use Tomaj\NetteApi\Test\Security\Handlers\AdminReportHandler;
-use Tomaj\NetteApi\Test\Security\Handlers\BanReaderHandler;
 use Tomaj\NetteApi\Test\Security\Handlers\PrivilegeWithoutResourceHandler;
 use Tomaj\NetteApi\Test\Security\Handlers\RuleOnMethodHandler;
-use Tomaj\NetteApi\Test\Security\NewsroomIdentities;
 use Tomaj\NetteApi\Test\Security\NewsroomPermission;
 
 /**
@@ -401,6 +397,14 @@ final class SecurityExtensionTest extends TestCase
         yield 'a neon rule with only a privilege' => [
             self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: {privilege: edit}"),
             "api.endpoints[0].authorize has the rule {privilege: 'edit'}, which is not valid: An authorization rule needs a role or a resource, the privilege 'edit' alone says nothing. Use for example authorize: {role: admin} or authorize: {resource: article, privilege: edit}; in a list of rules all of them must pass.",
+        ];
+        yield 'an empty rule' => [
+            self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: {}"),
+            'api.endpoints[0].authorize has the rule {}, which is not valid: An authorization rule needs a role or a resource. Use for example authorize: {role: admin} or authorize: {resource: article, privilege: edit}; in a list of rules all of them must pass.',
+        ];
+        yield 'an empty list of rules' => [
+            self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: []"),
+            'api.endpoints[0].authorize has the rule {}, which is not valid: An authorization rule needs a role or a resource.',
         ];
         yield 'a neon rule with an empty role' => [
             self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: [{role: admin}, {role: '', resource: article}]"),
