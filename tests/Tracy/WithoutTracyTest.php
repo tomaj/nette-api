@@ -25,8 +25,8 @@ use Tomaj\NetteApi\Test\DI\ContainerFactory;
 use Tracy\Debugger;
 
 /**
- * Issue 207: tracy/tracy is only suggested, so the API works without it and logs to error_log. Each test runs in its own
- * process, where the autoloader is made to find no Tracy class.
+ * Issue 207: tracy/tracy is only suggested, so the API works without it and logs to error_log. Each test runs in its
+ * own process, where the autoloader is made to find no Tracy class.
  */
 final class WithoutTracyTest extends TestCase
 {
@@ -46,7 +46,6 @@ final class WithoutTracyTest extends TestCase
         }
         $this->assertFalse(class_exists(Debugger::class), 'Tracy was loaded before the test');
         $this->log = (string) tempnam(sys_get_temp_dir(), 'nette-api-log');
-        ini_set('error_log', $this->log);
     }
 
     protected function tearDown(): void
@@ -56,6 +55,7 @@ final class WithoutTracyTest extends TestCase
 
     public function testAHandlerErrorGoesToErrorLog(): void
     {
+        $this->logToFile();
         $decider = new ApiDecider(new Container());
         $decider->addApi(new EndpointIdentifier('GET', '1', 'users'), new ClosureHandler(static function (): never {
             throw new RuntimeException('database is down');
@@ -91,6 +91,7 @@ final class WithoutTracyTest extends TestCase
 
     public function testBothErrorHandlersLogTheOutputErrors(): void
     {
+        $this->logToFile();
         $configurator = new DebuggerConfigurator();
 
         new DefaultErrorHandler($configurator)->handleSchema(['first is missing'], []);
@@ -105,6 +106,7 @@ final class WithoutTracyTest extends TestCase
 
     public function testAWarningGoesToErrorLogAsItIs(): void
     {
+        $this->logToFile();
         SafeLog::write('the storage is full', SafeLog::WARNING);
 
         $this->assertStringContainsString('warning: the storage is full', (string) file_get_contents($this->log));
@@ -115,5 +117,13 @@ final class WithoutTracyTest extends TestCase
         $code = ContainerFactory::compile("api:\n    debug:\n        panel: true");
 
         $this->assertStringNotContainsString('setDebugPanel', $code);
+    }
+
+    /**
+     * Called from the test itself: PHPUnit 12 points error_log at its own capture file after setUp().
+     */
+    private function logToFile(): void
+    {
+        ini_set('error_log', $this->log);
     }
 }
