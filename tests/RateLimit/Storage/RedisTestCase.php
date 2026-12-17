@@ -11,12 +11,15 @@ use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
 use Tomaj\NetteApi\RateLimit\Algorithm\SlidingWindow;
 use Tomaj\NetteApi\RateLimit\Storage\InMemoryStorage;
 use Tomaj\NetteApi\RateLimit\Algorithm\TokenBucket;
+use Tomaj\NetteApi\RateLimit\Redis\PhpRedisClient;
+use Tomaj\NetteApi\RateLimit\Redis\PredisClient;
 use Tomaj\NetteApi\RateLimit\Storage\RateLimitStorageInterface;
 use Tomaj\NetteApi\RateLimit\Storage\RedisStorage;
 
 /**
  * Runs against the Redis in REDIS_HOST / REDIS_PORT (127.0.0.1:6379 by default), skipped when it is not reachable.
  * Every test uses its own key prefix and removes its keys.
+ * The counters of storage() never expire, the tests run on a simulated clock (see NonExpiringRedisClient).
  */
 abstract class RedisTestCase extends StorageTestCase
 {
@@ -62,6 +65,15 @@ abstract class RedisTestCase extends StorageTestCase
 
     #[\Override]
     protected function storage(): RateLimitStorageInterface
+    {
+        $client = $this->client();
+        return new RedisStorage(new NonExpiringRedisClient($client instanceof \Redis ? new PhpRedisClient($client) : new PredisClient($client)), $this->prefix);
+    }
+
+    /**
+     * The storage as an application uses it: the counters expire by the clock of Redis
+     */
+    private function expiringStorage(): RedisStorage
     {
         return new RedisStorage($this->client(), $this->prefix);
     }
@@ -116,7 +128,7 @@ abstract class RedisTestCase extends StorageTestCase
 
     public function testCountersExpireInRedis(): void
     {
-        $storage = $this->storage();
+        $storage = $this->expiringStorage();
         $storage->consume(new FixedWindow(), 'fixed', 3, 60, 1, (float) time());
         $storage->consume(new SlidingWindow(), 'sliding', 3, 60, 1, (float) time());
         $storage->consume(new TokenBucket(), 'bucket', 3, 60, 1, (float) time());
@@ -136,6 +148,16 @@ abstract class RedisTestCase extends StorageTestCase
         $this->assertSame(['count', 'start'], self::fields($redis, $this->prefix . '{fixed}'));
         $this->assertSame(['curr', 'prev', 'start'], self::fields($redis, $this->prefix . '{sliding}'));
         $this->assertSame(['time', 'tokens'], self::fields($redis, $this->prefix . '{bucket}'));
+    }
+
+    /**
+     * A run stalled longer than the TTL (a loaded machine) must not find fresh counters, while the simulated clock of the test still counts them
+     */
+    #[DataProvider('luaAlgorithms')]
+    public function testCountersOfTheTestStorageDoNotExpire(RateLimitAlgorithmInterface $algorithm): void
+    {
+        $this->assertTrue($this->storage()->consume($algorithm, 'kept', 1, 1, 1, 1_000_000.0)->accepted);
+        $this->assertSame(-1, $this->client()->ttl($this->prefix . '{kept}'), 'the key has no TTL, not the few seconds the algorithm sets');
     }
 
     /**
