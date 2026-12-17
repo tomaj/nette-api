@@ -230,6 +230,13 @@ final class ApiTesterTest extends TestCase
         $this->assertSame(['id' => 'ada lovelace'], $this->api->get('/api/v1/users/ada%20lovelace/detail')->send()->json());
     }
 
+    public function testQueryFillsWhatThePathLeavesOut(): void
+    {
+        $this->decider->addApi(new EndpointIdentifier('GET', 1, 'users', 'other'), new RequestDumpHandler(), new NoAuthorization());
+
+        $this->assertSame(200, $this->api->get('/v1/users?apiAction=other')->send()->status());
+    }
+
     public function testPathThatIsNotAnEndpointIsExplained(): void
     {
         $this->expectException(\InvalidArgumentException::class);
