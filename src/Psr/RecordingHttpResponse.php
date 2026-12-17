@@ -210,7 +210,7 @@ final class RecordingHttpResponse implements IResponse
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<array-key, list<string>> by the header name, which PHP turns into an int for a name of digits only, such as 123
      */
     public function recordedHeaders(): array
     {
