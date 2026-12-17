@@ -119,6 +119,18 @@ final class TestResponseTest extends TestCase
         $this->assertFails($this->send($query), $assertion, $arguments, $message);
     }
 
+    public function testReasonOfBrokenJsonEndsWithAFullStopBeforeTheRequest(): void
+    {
+        try {
+            $this->send('id=moved')->assertJson([]);
+        } catch (AssertionFailedError $error) {
+            // PHP words the reason itself and differs between versions
+            $this->assertMatchesRegularExpression('/^The body is not JSON: Syntax error[^\n]*\.\nGET /', $error->getMessage());
+            return;
+        }
+        $this->fail('assertJson passed');
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
