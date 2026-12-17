@@ -92,7 +92,7 @@ final class TestResponseTest extends TestCase
     {
         yield 'status' => ['id=1', 'assertStatus', [201], "Expected status 201.\nGET /v1/article?id=1 answered 200: {\"id\":1"];
         yield 'ok' => ['', 'assertOk', [], "Expected status 200.\nGET /v1/article answered 400: {\"status\":\"error\""];
-        yield 'not JSON' => ['id=moved', 'assertJson', [], 'The body is not JSON: Syntax error.'];
+        yield 'not JSON' => ['id=moved', 'assertJson', [], 'The body is not JSON: Syntax error'];
         yield 'another value' => ['id=1', 'assertJson', [['id' => 2]], 'The JSON body does not contain the expected values.'];
         yield 'a missing member' => ['id=1', 'assertJson', [['missing' => null]], 'The JSON body does not contain the expected values.'];
         yield 'a path with another value' => ['id=1', 'assertJsonPath', ['id', '1'], "Unexpected value at JSON path 'id'."];

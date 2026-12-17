@@ -206,6 +206,22 @@ final class ApiTesterContainerTest extends TestCase
         ApiTester::fromContainer($container)->get('/v1/article?id=1')->send()->assertMatchesOpenApi();
     }
 
+    public function testFormatOfAUriReferenceIsNotCheckedAgainstTheSpec(): void
+    {
+        Debugger::$productionMode = true;
+        $schema = '{"type": "object", "properties": {"title": {"type": "string", "format": "uri-reference"}}}';
+        $container = ContainerFactory::create(<<<NEON
+            services:
+                - Tomaj\NetteApi\ApiDecider
+                - Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator
+                - Tomaj\NetteApi\Error\DefaultErrorHandler
+                - Tomaj\NetteApi\Test\Testing\Fixtures\StubSpecBuilder('{"paths": {"/endpoint": {"get": {"responses": {"default": {"content": {"application/json": {"schema": $schema}}}}}}}}')
+            NEON);
+        $container->getByType(ApiDecider::class)->addApi(new EndpointIdentifier('GET', 1, 'article'), new FixedResponseHandler(200, '{"title": "a b"}'), new NoAuthorization());
+
+        ApiTester::fromContainer($container)->get('/v1/article')->send()->assertMatchesOpenApi();
+    }
+
     public function testCookiesAreSentWithTheSettingsOfTheResponseOfTheApplication(): void
     {
         Debugger::$productionMode = true;

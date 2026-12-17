@@ -318,6 +318,10 @@ final readonly class TestResponse
         if (($schema['properties'] ?? null) === []) {
             unset($schema['properties']);
         }
+        // the oldest supported json-schema release rejects the valid reference about:blank of problem details
+        if (($schema['format'] ?? null) === 'uri-reference') {
+            unset($schema['format']);
+        }
 
         return $nullable ? ['anyOf' => [$schema, ['type' => 'null']]] : $schema;
     }
