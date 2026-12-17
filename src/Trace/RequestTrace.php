@@ -165,9 +165,6 @@ final class RequestTrace
      */
     public function finish(ResponseInterface $psrResponse, array $sentHeaders, IResponse $response): void
     {
-        foreach (array_keys($this->running) as $phase) {
-            $this->stop($phase);
-        }
         $this->duration = (hrtime(true) - $this->started) / self::NANOSECONDS_PER_MILLISECOND;
         $this->status = $psrResponse->getStatusCode();
         $headers = $sentHeaders;
