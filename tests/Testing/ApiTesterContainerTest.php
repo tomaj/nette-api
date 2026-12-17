@@ -201,7 +201,7 @@ final class ApiTesterContainerTest extends TestCase
                 - Tomaj\NetteApi\Error\DefaultErrorHandler
                 - Tomaj\NetteApi\Test\Testing\Fixtures\StubSpecBuilder('{"paths": {"/endpoint": {"get": {"responses": {"default": {"content": {"application/json": {}}}}}}}}')
             NEON);
-        $container->getByType(ApiDecider::class)->addApi(new EndpointIdentifier('GET', 1, 'article'), new Fixtures\ArticleHandler(), new NoAuthorization());
+        $container->getByType(ApiDecider::class)->addApi(new EndpointIdentifier('GET', 1, 'article'), new ArticleHandler(), new NoAuthorization());
 
         ApiTester::fromContainer($container)->get('/v1/article?id=1')->send()->assertMatchesOpenApi();
     }
