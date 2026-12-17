@@ -56,6 +56,7 @@ Každá položka `api.endpoints` je jeden endpoint:
 | `authorize` | nie | ktoré roly a oprávnenia z `nette/security` volajúci potrebuje, pozrite [Roly a ACL](#roly-a-acl) |
 | `rateLimit` | nie | ako často, pozrite [Autorizácia](#autorizacia-a-obmedzenie-poziadaviek) |
 | `deprecation` | nie | `since`, `sunset`, `link`, `replacement`: endpoint končí, pozrite [Zastarávanie](/sk/guide/deprecation) |
+| `idempotency` | nie | `true`, `false` alebo `{ttl, required}`: opakovaná požiadavka s rovnakou hlavičkou `Idempotency-Key` dostane prvú odpoveď, pozrite [Idempotentné kľúče](/sk/guide/idempotency) |
 
 ```yaml
 api:
@@ -359,6 +360,14 @@ api:
 		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log
 	deprecation:
 		gone: false            # true: 410 po dátume sunsetu endpointu
+	idempotency:
+		storage: null         # cache | memory | redis | Trieda | Trieda(args) | @sluzba; bez neho vaša služba IdempotencyStorageInterface, inak cache
+		redis: null            # @sluzba s Redis (ext-redis) alebo Predis\Client, potrebná pre storage: redis
+		prefix: 'nette-api:idempotency:'
+		ttl: 24 hours          # ako dlho sa odpoveď posiela znova
+		lockTtl: 5 minutes     # ako dlho drží kľúč požiadavka, ktorá nikdy neskončila
+		required: false        # true: požiadavka bez hlavičky Idempotency-Key dostane 400
+		methods: [POST, PATCH] # metódy, s ktorými môže byť endpoint idempotentný, aj PUT a DELETE
 	pagination:
 		defaultLimit: 20       # limit požiadavky, ktorá ho nemá
 		maxLimit: 100          # najväčší limit, ktorý môže požiadavka žiadať
@@ -370,6 +379,7 @@ api:
 	defaults:
 		authorization: null    # názov | Trieda | Trieda(args) | @sluzba
 		rateLimit: null        # názov | zoznam názvov | {limit, interval, ...} | Trieda | Trieda(args) | @sluzba
+		idempotency: false     # true: každý endpoint s metódou z idempotency.methods
 	middlewares: []            # zoznam (globálny) | {global: [...], versions: {1: [...]}}, každý Class | Class(args) | @service
 	openapi:
 		export: null           # súbor so snapshotom, zaregistruje príkaz api:openapi:export (potrebuje symfony/console)
@@ -388,7 +398,7 @@ api:
 			action: null
 			scriptUrl: null    # skript prehliadača, predvolene pripnutý build z CDN
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation}
+	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation, idempotency}
 ```
 
 Neznámy kľúč je chyba, takže preklep ako `cors: {origins: ...}` nemôže potichu nič nerobiť.
@@ -412,6 +422,8 @@ Každá chyba v sekcii `api:` zastaví kompiláciu kontajnera výnimkou `Nette\D
 | Dve obmedzenia s rovnakým `name` | `a: {limit: 5, interval: 60, name: x}`, `b: {limit: 9, interval: 60, name: x}` | že by zdieľali počítadlá, a aby ste každému dali vlastné meno |
 | Vlastný limit s `name` pomenovanej politiky | `rateLimits: {perIp: {limit: 5, interval: 60}}`, `rateLimit: {limit: 1, interval: 60, name: perIp}` | pomenovanú politiku, a aby ste vlastnému limitu dali iné meno alebo použili `rateLimit: perIp` |
 | Zlý Redis klient | `rateLimiting: {storage: redis, redis: redis}` | že to nie je `@služba` ani Redis klient, a ako to napísať |
+| Endpoint, ktorý nemôže byť idempotentný | `idempotency: true` na endpointe `GET`, na metóde, ktorá nie je v `idempotency.methods`, alebo s autorizáciou bez `AuthorizationIdentityInterface` | že `GET` je bezpečné opakovať, pridať metódu alebo implementovať `getIdentity()` |
+| Nastavenia idempotencie, ktoré by sa ignorovali | `idempotency: {redis: @redis}` bez `storage: redis`, `methods: []` | pridať `storage: redis` alebo kľúč odstrániť, vymenovať metódy |
 | Preklep v HTTP metóde | `method: GETT` | `Did you mean 'GET'?` a HTTP metódy |
 | Neplatná verzia, balík alebo akcia | `version: v1`, `package: users/list`, `package: 'u x'` | aké znaky sú povolené, s príkladom |
 | Duplicitný endpoint | dvakrát `GET /v1/users` | obe miesta |

@@ -56,6 +56,7 @@ Each item of `api.endpoints` is one endpoint:
 | `authorize` | no | which roles and permissions of `nette/security` the caller needs, see [Roles and ACL](#roles-and-acl) |
 | `rateLimit` | no | how often, see [Authorization](#authorization-and-rate-limits) |
 | `deprecation` | no | `since`, `sunset`, `link`, `replacement`: the endpoint ends, see [Deprecation](/guide/deprecation) |
+| `idempotency` | no | `true`, `false` or `{ttl, required}`: a repeated request with the same `Idempotency-Key` header gets the first response, see [Idempotency keys](/guide/idempotency) |
 
 ```yaml
 api:
@@ -359,6 +360,14 @@ api:
 		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, the Tracy log by default
 	deprecation:
 		gone: false            # true: 410 after the sunset date of an endpoint
+	idempotency:
+		storage: null         # cache | memory | redis | Class | Class(args) | @service; left out: your IdempotencyStorageInterface service, else cache
+		redis: null            # @service with Redis (ext-redis) or Predis\Client, needed by storage: redis
+		prefix: 'nette-api:idempotency:'
+		ttl: 24 hours          # how long a response is sent again
+		lockTtl: 5 minutes     # how long a request that never finished holds its key
+		required: false        # true: a request without the Idempotency-Key header gets 400
+		methods: [POST, PATCH] # the methods an endpoint may be idempotent with, also PUT and DELETE
 	pagination:
 		defaultLimit: 20       # the limit of a request without one
 		maxLimit: 100          # the largest limit a request may ask for
@@ -370,6 +379,7 @@ api:
 	defaults:
 		authorization: null    # a name | Class | Class(args) | @service
 		rateLimit: null        # a name | a list of names | {limit, interval, ...} | Class | Class(args) | @service
+		idempotency: false     # true: every endpoint with a method of idempotency.methods
 	middlewares: []            # a list (global) | {global: [...], versions: {1: [...]}}, each Class | Class(args) | @service
 	openapi:
 		export: null           # the snapshot file, registers the api:openapi:export command (needs symfony/console)
@@ -388,7 +398,7 @@ api:
 			action: null
 			scriptUrl: null    # the viewer script, default a pinned CDN build
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation}
+	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation, idempotency}
 ```
 
 An unknown key is an error, so a typo such as `cors: {origins: ...}` does not silently do nothing.
@@ -412,6 +422,8 @@ Every mistake in the `api:` section stops the container compilation with a `Nett
 | Two rate limits with the same `name` | `a: {limit: 5, interval: 60, name: x}`, `b: {limit: 9, interval: 60, name: x}` | that they would share their counters, to give each its own name |
 | An inline limit with the `name` of a named policy | `rateLimits: {perIp: {limit: 5, interval: 60}}`, `rateLimit: {limit: 1, interval: 60, name: perIp}` | the named policy, to give the inline limit its own name or to use `rateLimit: perIp` |
 | A wrong Redis client | `rateLimiting: {storage: redis, redis: redis}` | that it is not a `@service` nor a Redis client, and how to write it |
+| An endpoint that cannot be idempotent | `idempotency: true` on a `GET` endpoint, on a method that is not in `idempotency.methods`, or with an authorization without `AuthorizationIdentityInterface` | that a `GET` is safe to repeat, to add the method, or to implement `getIdentity()` |
+| Idempotency settings that would be ignored | `idempotency: {redis: @redis}` without `storage: redis`, `methods: []` | to add `storage: redis` or to remove the key, to list the methods |
 | Typo in the HTTP method | `method: GETT` | `Did you mean 'GET'?` and the HTTP methods |
 | Invalid version, package or action | `version: v1`, `package: users/list`, `package: 'u x'` | which characters are allowed, with an example |
 | Duplicate endpoint | two `GET /v1/users` | both places |

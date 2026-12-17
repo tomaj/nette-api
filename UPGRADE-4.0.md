@@ -315,7 +315,7 @@ With the DI extension you can write `#[Get(1, 'users')]`, `#[Authorization]` and
 * **The order of the response headers can differ** when a handler writes headers to the Nette response itself: the headers of the pipeline (CORS, rate limit) are added around it. A header that a middleware sets replaces the one of the same name that Nette sent by default; `Vary` and `Set-Cookie` add up.
 * **With a middleware of your own, the response of the handler is rendered once into PSR-7** before the middleware sees it and is sent from there, so a response that streams a file is read into memory. Without one, nothing is rendered and the response is sent as before.
 * **Every request reads the Nette HTTP request**, also one for a static endpoint, so a middleware can read it. The raw body is read only when a middleware reads it. A container without the `Nette\Http\IRequest` service falls back to the PHP globals.
-* **`ApiDecider::addApi()` and `EndpointDefinition`** take an optional last argument, `middlewares`. Code that calls them as before is not affected.
+* **`ApiDecider::addApi()`** takes two optional last arguments, `middlewares` and `idempotency` ([idempotency keys](https://tomaj.github.io/nette-api/guide/idempotency), off unless you set it), and `EndpointDefinition` takes `middlewares`, `authorize` and `idempotency`. Code that calls them as before is not affected.
 
 ## Roles and ACL of Nette Security (optional)
 

@@ -21,6 +21,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `Attribute\Authorization`, `Attribute\RateLimit` | autorizácia a obmedzenie požiadaviek pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#autorizacia-a-obmedzenie-poziadaviek) |
 | `Attribute\DeprecatedEndpoint`, `Deprecation\Deprecation` | oznámený koniec endpointov triedy a jeho hodnota pre `addApi()` (4.0.0) | [Zastarávanie](/sk/guide/deprecation) |
 | `Attribute\Authorize` | pravidlo s rolou alebo ACL z `nette/security` pre endpointy triedy handlera, dá sa opakovať (4.0.0) | [Roly a ACL](/sk/guide/nette-security#pravidla) |
+| `Attribute\Idempotent` | idempotentný kľúč pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#idempotencia) |
 | `Console\OpenApiExportCommand` | príkaz `api:openapi:export`, potrebuje `symfony/console` (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | zostaví OpenAPI dokument mimo požiadavky (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `Attribute\Route` | základ atribútov endpointov vyššie; priamo ho nepoužijete (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
@@ -73,6 +74,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | chybové odpovede | [Spracovanie chýb](/sk/guide/errors) |
 | `Error\GoneErrorHandlerInterface` | sformuluje `410` endpointu po dátume sunsetu (4.0.0) | [Zastarávanie](/sk/guide/deprecation) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | chyby podľa RFC 9457, 4.0.0 | [Problem Details](/sk/guide/problem-details) |
+| `Error\IdempotencyErrorHandlerInterface`, `DefaultIdempotencyErrorHandler` | `409` a `422` idempotentného kľúča, pre vlastný error handler (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#chyby) |
 | `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | parametre strán a kurzora, podpísané kurzory, nastavenia `api: pagination:`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
 | `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | odpoveď s `data`, `meta` a `links`, jej OpenAPI výstup, názvy kľúčov a hlavička `Link`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
 | `Pagination\InvalidPaginationException` | zlé `page`, `limit` alebo `cursor`, odpoveď `400`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
@@ -93,6 +95,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `RateLimit\Storage\RateLimitStorageInterface`, `KeyValueStorage`, `InMemoryStorage`, `NetteCacheStorage`, `RedisStorage`, `LazyStorage`, `AlgorithmStep`, `StorageResult`, `RateLimitStorageException`, `Redis\RedisClientInterface`, `PhpRedisClient`, `PredisClient` | kde sa držia počítadlá, s Redis klientmi (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | čí limit požiadavka využíva (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | čítanie intervalov, hodiny limiterov a identita volajúceho (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `Idempotency\IdempotencyPolicy`, `IdempotencyStorageInterface`, `IdempotencyRecord`, `StoredResponse`, `IdempotencyStorageException`, `Storage\NetteCacheIdempotencyStorage`, `RedisIdempotencyStorage`, `InMemoryIdempotencyStorage` | ako endpoint odpovie na opakovaný `Idempotency-Key` a kde sa prvé odpovede uchovávajú (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency) |
 | `Exception\InvalidTokenException` | vyhodí ju repozitár tokenov pre neplatný token | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
 | `RateLimit\RateLimitInterface` (zastarané), `LegacyRateLimitAdapter`, `RateLimitResponse` | obmedzenie z 3.x; `RateLimitInterface` a jeho adaptér sa odstránia v 5.0 | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 
@@ -109,6 +112,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Misc\CorsOriginAllowlist` | interné (`@internal`), používa ho `setCorsAllowedOrigins()`; môže sa zmeniť | [CORS](/sk/guide/cors#povolene-originy) |
 | `Misc\OpenApiTransform` | pomocné funkcie pre OpenAPI | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
+| `OpenApi\IdempotencyResponseBuilderInterface` | pre vlastný response builder: `409`, `422` a `Idempotent-Replayed` idempotentného endpointu (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#openapi) |
 
 Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 

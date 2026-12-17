@@ -19,6 +19,7 @@ Každá API požiadavka ide do jedného presentera, `Tomaj\NetteApi\Presenters\A
 | Handler | `ApiHandlerInterface`, zvyčajne `BaseHandler` alebo `TypedHandler` | Deklaruje parametre (alebo typované vstupné DTO) a výstupy, robí samotnú prácu. |
 | Autorizácia | `ApiAuthorizationInterface` | Rozhodne, či požiadavka smie bežať. |
 | Obmedzenie požiadaviek | `RateLimiterInterface` | Voliteľné, pre každý endpoint. |
+| Idempotencia | `IdempotencyPolicy`, `IdempotencyStorageInterface` | Voliteľná, pre každý endpoint: opakovaná požiadavka s rovnakým `Idempotency-Key` dostane prvú odpoveď. |
 | Chyby | `ErrorHandlerInterface`, `DefaultErrorHandler` | Zmení zlyhania na JSON odpovede. |
 | Kontrola výstupov | `ConfiguratorInterface` | Rozhodne, či sa výstupy validujú a zobrazujú detaily chýb. |
 | Logger | `ApiLoggerInterface` | Voliteľný, hľadá sa v DI kontajneri. |

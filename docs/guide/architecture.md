@@ -19,6 +19,7 @@ Every API request goes to one presenter, `Tomaj\NetteApi\Presenters\ApiPresenter
 | Handler | `ApiHandlerInterface`, usually `BaseHandler` or `TypedHandler` | Declares params (or a typed input DTO) and outputs, does the work. |
 | Authorization | `ApiAuthorizationInterface` | Says whether the request may run. |
 | Rate limit | `RateLimiterInterface` | Optional, per endpoint. |
+| Idempotency | `IdempotencyPolicy`, `IdempotencyStorageInterface` | Optional, per endpoint: a repeated request with the same `Idempotency-Key` gets the first response. |
 | Errors | `ErrorHandlerInterface`, `DefaultErrorHandler` | Turns failures into JSON responses. |
 | Output checks | `ConfiguratorInterface` | Decides whether outputs are validated and error details shown. |
 | Logger | `ApiLoggerInterface` | Optional, found in the DI container. |

@@ -24,6 +24,8 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 
 All of them return a `ResponseInterface`; `DefaultErrorHandler` returns a `JsonApiResponse` with `status: error` and `message`.
 
+The `409` and `422` of an [idempotency key](/guide/idempotency#errors) are not in `ErrorHandlerInterface`. An error handler answers them when it also implements `IdempotencyErrorHandlerInterface` (`handleIdempotencyConflict()`, `handleIdempotencyMismatch()`), as the built-in ones do; without it they are sent in the format of `DefaultErrorHandler`.
+
 ::: tip Since 4.0.0
 `handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` and `handleForbidden()` are new, so `404`, `429`, `415` and `403` can be changed in one place. Your own error handler must add them. The methods return `ResponseInterface` instead of `JsonApiResponse`. `handleAuthorizationException()` no longer sends the exception message unless error details are on. See the [upgrade guide](/upgrade).
 :::

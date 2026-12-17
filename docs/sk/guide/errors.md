@@ -24,6 +24,8 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 
 Všetky vracajú `ResponseInterface`; `DefaultErrorHandler` vracia `JsonApiResponse` so `status: error` a `message`.
 
+`409` a `422` [idempotentného kľúča](/sk/guide/idempotency#chyby) v `ErrorHandlerInterface` nie sú. Error handler na ne odpovedá, keď implementuje aj `IdempotencyErrorHandlerInterface` (`handleIdempotencyConflict()`, `handleIdempotencyMismatch()`), ako to robia vstavané; bez neho sa pošlú vo formáte `DefaultErrorHandler`.
+
 ::: tip Od verzie 4.0.0
 `handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` a `handleForbidden()` sú nové, takže `404`, `429`, `415` a `403` sa dajú zmeniť na jednom mieste. Vlastný `error handler` ich musí doplniť. Metódy vracajú `ResponseInterface` namiesto `JsonApiResponse`. `handleAuthorizationException()` už nepošle text výnimky, ak nie sú zapnuté detaily. Pozrite si [návod na upgrade](/sk/upgrade).
 :::
