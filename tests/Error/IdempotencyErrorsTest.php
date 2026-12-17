@@ -140,6 +140,11 @@ final class IdempotencyErrorsTest extends TestCase
                 throw new \LogicException('not asked');
             }
 
+            public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface
+            {
+                throw new \LogicException('not asked');
+            }
+
             public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
             {
                 throw new \LogicException('not asked');

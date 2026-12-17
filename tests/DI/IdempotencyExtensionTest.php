@@ -518,6 +518,38 @@ final class IdempotencyExtensionTest extends TestCase
     }
 
     /**
+     * Issues #201 and #208: role and ACL rules wrap the authorization of the endpoint, and a key still belongs to the caller
+     * that the wrapped authorization names
+     */
+    public function testAnEndpointWithAccessRulesKeepsAKeyPerCaller(): void
+    {
+        CountingHandler::$runs = 0;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['REQUEST_URI'] = '/api/v1/payments/create';
+        $_SERVER['HTTP_IDEMPOTENCY_KEY'] = 'payment-1';
+        $container = ContainerFactory::create(<<<NEON
+            services:
+                - Tomaj\NetteApi\Misc\StaticTokenRepository(Tomaj\NetteApi\Test\Security\NewsroomIdentities::TOKENS)
+            api:
+                idempotency: {storage: memory}
+                security: {identityResolver: Tomaj\NetteApi\Test\Security\NewsroomIdentities}
+                endpoints:
+                    - {method: POST, version: 1, package: payments, action: create, handler: Tomaj\NetteApi\Test\DI\Fixtures\CountingHandler, authorization: Tomaj\NetteApi\Authorization\BearerTokenAuthorization, authorize: {role: editor}, idempotency: true}
+            NEON);
+        $request = new Request('Api:Api:default', 'POST', ['version' => '1', 'package' => 'payments', 'apiAction' => 'create']);
+        $sentTo = static function (string $token) use ($container, $request): array {
+            $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $token;
+            return self::sent(self::presenter($container)->run($request), $container);
+        };
+
+        $this->assertSame([201, '{"run":1}'], $sentTo('token-of-emil-the-editor'));
+        $this->assertSame([201, '{"run":2}'], $sentTo('token-of-olga-the-owner'), 'another editor with the same key gets a response of its own');
+        $this->assertSame([201, '{"run":1}'], $sentTo('token-of-emil-the-editor'));
+        $this->assertSame([201, '{"run":2}'], $sentTo('token-of-olga-the-owner'));
+        $this->assertSame(2, CountingHandler::$runs);
+    }
+
+    /**
      * @return array{int, string} the status and the body the client gets
      */
     private static function sent(IResponse $response, Container $container): array

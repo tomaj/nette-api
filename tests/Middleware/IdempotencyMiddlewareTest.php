@@ -698,6 +698,11 @@ final class IdempotencyMiddlewareTest extends TestCase
                 return $this->inner->handleAuthorizationException($exception, $params);
             }
 
+            public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ApiResponse
+            {
+                return $this->inner->handleForbidden($auth, $params);
+            }
+
             public function handleNotFound(EndpointInterface $endpoint): ApiResponse
             {
                 return $this->inner->handleNotFound($endpoint);
