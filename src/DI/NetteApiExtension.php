@@ -307,9 +307,10 @@ final class NetteApiExtension extends CompilerExtension
                 'action' => Expect::string()->nullable()->default(null),
                 'handler' => $service()->required(),
                 'authorization' => $endpointService()->nullable()->default(null),
-                // one rule can be written without the list; an empty value is one empty rule, which is refused,
-                // where an empty list would register the endpoint with no rules
-                'authorize' => Expect::listOf($rule())->before(static fn (mixed $value): mixed => is_array($value) && ($value === [] || !array_is_list($value)) ? [$value] : $value),
+                // one rule can be written without the list; an empty value and no value at all (null, which is what
+                // a block with every rule commented out reads as) are one empty rule, which is refused, where the
+                // schema would make an empty list of both and register the endpoint with no rules
+                'authorize' => Expect::listOf($rule())->before(static fn (mixed $value): mixed => $value === null || $value === [] || (is_array($value) && !array_is_list($value)) ? [$value] : $value),
                 'rateLimit' => Expect::anyOf($rateLimit(), false)->nullable()->default(null),
                 'middlewares' => Expect::listOf($service()),
             ])),

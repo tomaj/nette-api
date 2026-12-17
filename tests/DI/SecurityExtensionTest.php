@@ -406,6 +406,24 @@ final class SecurityExtensionTest extends TestCase
             self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: []"),
             'api.endpoints[0].authorize has the rule {}, which is not valid: An authorization rule needs a role or a resource.',
         ];
+        yield 'rules that are all commented out' => [
+            <<<'NEON'
+                services:
+                    - Tomaj\NetteApi\Misc\StaticTokenRepository(Tomaj\NetteApi\Test\Security\NewsroomIdentities::TOKENS)
+                    - Tomaj\NetteApi\Test\Security\NewsroomIdentities
+                api:
+                    endpoints:
+                        -
+                            method: GET
+                            version: 1
+                            package: newsroom
+                            handler: Tomaj\NetteApi\Test\Security\Handlers\WhoAmIHandler
+                            authorization: Tomaj\NetteApi\Authorization\BearerTokenAuthorization
+                            authorize:
+                                # - {role: admin}
+                NEON,
+            'api.endpoints[0].authorize has the rule {}, which is not valid: An authorization rule needs a role or a resource.',
+        ];
         yield 'a neon rule with an empty role' => [
             self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: [{role: admin}, {role: '', resource: article}]"),
             "api.endpoints[0].authorize has the rule {role: '', resource: 'article'}, which is not valid: An authorization rule has an empty role.",
