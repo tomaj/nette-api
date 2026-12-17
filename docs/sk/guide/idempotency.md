@@ -139,6 +139,8 @@ Kľúč sa uchováva pod volajúcim, metódou, cestou a samotným kľúčom. Vol
 - dvaja volajúci, ktorí pošlú rovnaký kľúč, dostanú každý svoju odpoveď, nikdy odpoveď toho druhého a nikdy `422` pre požiadavku toho druhého,
 - rovnaký kľúč na inom endpointe alebo s `PATCH` namiesto `POST` je iný kľúč.
 
+[Pravidlá rolí a ACL](/sk/guide/nette-security) na endpointe nemenia, komu kľúč patrí: volajúci je identita z autorizácie, ku ktorej sú pravidlá pridané, a volajúci, ktorého pravidlo odmietne s `403`, si kľúč nevezme.
+
 Idempotentný endpoint, ktorého autorizácia je známa trieda bez `AuthorizationIdentityInterface`, zastaví kompiláciu kontajnera: uchovaná odpoveď jedného volajúceho by sa nedala odlíšiť od odpovede iného. Keď trieda pri kompilácii známa nie je (služba s typom rozhrania) a identitu nedá, požiadavka dostane `500` a handler sa nespustí.
 
 ::: warning Identity sa nesmú opakovať
@@ -167,7 +169,7 @@ Stav, hlavičky a telo prvej odpovede tak, ako boli poslané. Opakovanie ich dos
 | --- | --- |
 | `2xx`, `3xx` a `4xx` handlera | áno, `404` alebo `422` handlera sa posiela znova ako úspech |
 | `5xx` alebo výnimka handlera | nie, kľúč je voľný a opakovanie spustí handler znova |
-| požiadavka odmietnutá pred handlerom: `400` neplatného vstupu, `401`, `415`, `429` | nie, požiadavka si kľúč nevezme; klient ju opraví a pošle s rovnakým kľúčom |
+| požiadavka odmietnutá pred handlerom: `400` neplatného vstupu, `401`, `403`, `415`, `429` | nie, požiadavka si kľúč nevezme; klient ju opraví a pošle s rovnakým kľúčom |
 | hlavičky `Set-Cookie` | nie, zvyšok odpovede sa uchová bez nich |
 
 Opakovaná požiadavka prejde obmedzením požiadaviek, autorizáciou a validáciou vstupu ako každá iná a [zaloguje sa](/sk/guide/logging). Preskočí sa len handler a kontrola výstupu.

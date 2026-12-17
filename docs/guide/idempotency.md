@@ -139,6 +139,8 @@ A key is kept under the caller, the method, the path and the key itself. The cal
 - two callers who send the same key each get their own response, never the response of the other and never a `422` because of the other's request,
 - the same key on another endpoint, or with `PATCH` instead of `POST`, is another key.
 
+[Role and ACL rules](/guide/nette-security) on the endpoint do not change whose key it is: the caller is the identity of the authorization the rules are added to, and a caller that a rule refuses with `403` takes no key.
+
 An idempotent endpoint whose authorization is a known class without `AuthorizationIdentityInterface` fails the container compilation: the kept response of one caller could not be told from the response of another. When the class is not known at compile time (a service typed by an interface) and gives no identity, the request is answered with `500` and the handler does not run.
 
 ::: warning Identities must not repeat
@@ -167,7 +169,7 @@ The status, the headers and the body of the first response, as they were sent. A
 | --- | --- |
 | `2xx`, `3xx` and `4xx` of the handler | yes, a `404` or a `422` of the handler is sent again like a success |
 | `5xx`, or an exception of the handler | no, the key is free and the retry runs the handler again |
-| a request refused before the handler: `400` of invalid input, `401`, `415`, `429` | no, the request takes no key; the client corrects it and sends it with the same key |
+| a request refused before the handler: `400` of invalid input, `401`, `403`, `415`, `429` | no, the request takes no key; the client corrects it and sends it with the same key |
 | `Set-Cookie` headers | no, the rest of the response is kept without them |
 
 A repeated request goes through the rate limit, the authorization and the input validation like any other, and it is [logged](/guide/logging). Only the handler and the output check are skipped.
