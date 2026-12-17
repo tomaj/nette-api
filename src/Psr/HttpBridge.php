@@ -179,7 +179,7 @@ final class HttpBridge
         unset($headers['Content-Length'], $headers['content-length']);
         $psr = $this->factory->createResponse($recording->getCode());
         foreach ($headers as $name => $values) {
-            $psr = $psr->withHeader($name, $values);
+            $psr = $psr->withHeader((string) $name, $values);
         }
 
         return $psr->withBody($this->factory->createStream($body));
@@ -222,13 +222,13 @@ final class HttpBridge
     }
 
     /**
-     * @return array<string, list<string>> by the header name as the response keeps it
+     * @return array<array-key, list<string>> by the header name as the response keeps it, which PHP turns into an int for a name of digits only, such as 123
      */
     private static function headerMap(PsrResponse $response): array
     {
         $headers = [];
         foreach ($response->getHeaders() as $name => $values) {
-            $headers[(string) $name] = array_values($values);
+            $headers[$name] = array_values($values);
         }
         return $headers;
     }
@@ -237,7 +237,7 @@ final class HttpBridge
      * The header lines in the order of the headers, except RateLimit-Policy and RateLimit, which are sent policy by policy as
      * the rate limit sent them in 3.x: PSR-7 keeps the values of a header together, which would sort all the policies first.
      *
-     * @param array<string, list<string>> $headers
+     * @param array<array-key, list<string>> $headers
      * @return list<array{string, string}>
      */
     private static function lines(array $headers): array
@@ -248,6 +248,7 @@ final class HttpBridge
 
         $lines = [];
         foreach ($headers as $name => $values) {
+            $name = (string) $name;
             if ($paired && $name === 'RateLimit') {
                 continue;
             }

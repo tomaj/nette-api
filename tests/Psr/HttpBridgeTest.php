@@ -278,6 +278,24 @@ final class HttpBridgeTest extends TestCase
         $this->assertSame(['Content-Length' => ['3']], $http->recordedHeaders());
     }
 
+    /**
+     * A header name of digits only, such as 123, is a valid HTTP token, but PHP keeps it under an int key: a handler
+     * answering with such a header ended in a TypeError instead of being sent.
+     */
+    public function testAHeaderNamedWithDigitsOnlyIsSent(): void
+    {
+        $factory = new Psr17Factory();
+        $psr = $factory->createResponse(200)->withHeader('123', 'x')->withHeader('X-Own', 'yes')->withBody($factory->createStream('sent'));
+
+        $http = new RecordingHttpResponse();
+        $back = new HttpBridge($this->request())->toNette($psr, $http);
+
+        $this->assertSame(['123' => ['x'], 'X-Own' => ['yes'], 'Content-Length' => ['4']], $http->recordedHeaders());
+        ob_start();
+        $back->send($this->request(), new Response());
+        $this->assertSame('sent', ob_get_clean());
+    }
+
     public function testAHeaderOfAPsrAnswerTakesThePlaceOfTheOneNetteSentAtStartAndVaryAddsUp(): void
     {
         $http = new RecordingHttpResponse();
@@ -451,6 +469,31 @@ final class HttpBridgeTest extends TestCase
         $psr = new HttpBridge($this->request())->response($response);
 
         $this->assertSame('kept too', (string) $psr->getBody());
+    }
+
+    /**
+     * When a middleware runs, a header of digits only that a response sends reaches the PSR-7 response, which refused the
+     * int key PHP keeps the name under.
+     */
+    public function testAHeaderNamedWithDigitsOnlyThatAResponseSendsIsInThePsrResponse(): void
+    {
+        $response = new class implements ResponseInterface {
+            public function getCode(): int
+            {
+                return 200;
+            }
+
+            public function send(IRequest $httpRequest, IResponse $httpResponse): void
+            {
+                $httpResponse->setHeader('123', 'x');
+                echo 'sent';
+            }
+        };
+
+        $psr = new HttpBridge($this->request())->response($response);
+
+        $this->assertSame(['x'], $psr->getHeader('123'));
+        $this->assertSame('sent', (string) $psr->getBody());
     }
 
     #[RequiresFunction('xdebug_get_headers')]
