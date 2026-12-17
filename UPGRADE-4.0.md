@@ -5,7 +5,7 @@
 ## Requirements
 
 * PHP 8.4 or newer.
-* `nette/application` ^3.2, `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0, `nette/di` ^3.2, `nette/schema` ^1.3, `nette/caching` ^3.2, `psr/clock` ^1.0, `tomaj/nette-bootstrap-form` ^2.1.
+* `nette/application` ^3.2, `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0, `nette/di` ^3.2, `nette/schema` ^1.3.6, `nette/caching` ^3.2, `psr/clock` ^1.0, `tomaj/nette-bootstrap-form` ^2.1.
 * The extensions `curl`, `json`, `session` and `filter`.
 * The PSR packages `nyholm/psr7` ^1.8, `psr/http-factory` ^1.0, `psr/http-message` ^1.1 or ^2.0, `psr/http-server-handler` ^1.0 and `psr/http-server-middleware` ^1.0. Composer installs them with the library, see [PSR-15 middlewares](#psr-15-middlewares).
 

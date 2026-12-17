@@ -24,7 +24,7 @@ Táto stránka vás prevedie od nového Nette projektu k fungujúcemu endpointu 
 | justinrainbow/json-schema | ^6.0 |
 | league/fractal | ^0.21 |
 | nette/di | ^3.2 |
-| nette/schema | ^1.3 |
+| nette/schema | ^1.3.6 |
 | nette/caching | ^3.2 |
 | psr/clock | ^1.0 |
 | tomaj/nette-bootstrap-form | ^2.1 |
