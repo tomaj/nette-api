@@ -259,14 +259,14 @@ final readonly class ApiTester
         try {
             $response->send($this->httpRequest, $recording);
         } finally {
-            $content = ob_get_clean() ?: '';
+            $content = ob_get_clean();
         }
 
         return new TestResponse(
             $method . ' ' . $path . ($queryString === '' ? '' : '?' . urldecode($queryString)),
             $recording->getCode(),
             $recording->recordedHeaders(),
-            $content,
+            $content === false ? '' : $content,
             $errorHandler,
             $endpoint,
             $this->container,

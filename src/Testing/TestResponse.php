@@ -213,9 +213,11 @@ final readonly class TestResponse
             Assert::fail($this->message('No endpoint answers this request, so there is no spec to compare with.'));
         }
         $spec = $this->spec($api);
-        $responses = self::at($spec, ['paths', '/endpoint', strtolower($api->getEndpoint()->getMethod()), 'responses']);
+        $operation = self::at($spec, ['paths', '/endpoint', strtolower($api->getEndpoint()->getMethod())]);
+        Assert::assertIsArray($operation, $this->message('The OpenAPI spec documents no operation for this request.'));
+        $responses = self::at($operation, ['responses']);
         $responses = is_array($responses) ? $responses : [];
-        $documented = $responses[$this->status] ?? null;
+        $documented = $responses[$this->status] ?? $responses['default'] ?? null;
         Assert::assertIsArray($documented, $this->message(sprintf(
             'The OpenAPI spec documents no response %d, only %s. Add an output for it to outputs() of the handler.',
             $this->status,

@@ -160,7 +160,15 @@ final class ApiTesterContainerTest extends TestCase
             '{"paths": {"/endpoint": {"get": {"responses": {"200": {"content": {"text/plain": {}}}}}}}}',
             'The OpenAPI spec documents this response as text/plain, not application/json.',
         ];
-        yield 'documents no operation' => ['{"paths": {}}', 'The OpenAPI spec documents no response 200, only .'];
+        yield 'documents no operation' => ['{"paths": {}}', 'The OpenAPI spec documents no operation for this request.'];
+        yield 'documents the status before the default' => [
+            '{"paths": {"/endpoint": {"get": {"responses": {"200": {"content": {"text/plain": {}}}, "default": {"content": {"application/json": {}}}}}}}}',
+            'The OpenAPI spec documents this response as text/plain, not application/json.',
+        ];
+        yield 'documents no response of this status' => [
+            '{"paths": {"/endpoint": {"get": {"responses": {"404": {}}}}}}',
+            'The OpenAPI spec documents no response 200, only 404.',
+        ];
     }
 
     #[DataProvider('specsOfTheApplication')]
@@ -182,6 +190,20 @@ final class ApiTesterContainerTest extends TestCase
         } catch (AssertionFailedError $error) {
             $this->assertStringContainsString($message, $error->getMessage());
         }
+    }
+
+    public function testStatusDocumentedOnlyAsTheDefaultResponseMatches(): void
+    {
+        $container = ContainerFactory::create(<<<'NEON'
+            services:
+                - Tomaj\NetteApi\ApiDecider
+                - Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator
+                - Tomaj\NetteApi\Error\DefaultErrorHandler
+                - Tomaj\NetteApi\Test\Testing\Fixtures\StubSpecBuilder('{"paths": {"/endpoint": {"get": {"responses": {"default": {"content": {"application/json": {}}}}}}}}')
+            NEON);
+        $container->getByType(ApiDecider::class)->addApi(new EndpointIdentifier('GET', 1, 'article'), new Fixtures\ArticleHandler(), new NoAuthorization());
+
+        ApiTester::fromContainer($container)->get('/v1/article?id=1')->send()->assertMatchesOpenApi();
     }
 
     public function testCookiesAreSentWithTheSettingsOfTheResponseOfTheApplication(): void

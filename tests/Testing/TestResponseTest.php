@@ -178,6 +178,11 @@ final class TestResponseTest extends TestCase
         $this->respond(203, '{"author":{"name":"Ada"},"tags":[{"label":"math"}]}')->assertMatchesOpenApi();
     }
 
+    public function testBodyOfZeroIsKept(): void
+    {
+        $this->assertSame('0', $this->respond(200, '0')->body());
+    }
+
     public function testNumericParamIsNamedByItsDigits(): void
     {
         $api = $this->api(new FixedResponseHandler(200, '{}', param: '123'));
@@ -302,9 +307,6 @@ final class TestResponseTest extends TestCase
     }
 
     /**
-     * @param list<mixed> $arguments
-     */
-    /**
      * @param array<string, list<string>> $headers
      */
     private function respond(int $code, string $body, array $headers = ['Content-Type' => ['application/json']]): TestResponse
@@ -312,6 +314,9 @@ final class TestResponseTest extends TestCase
         return $this->api(new FixedResponseHandler($code, $body, $headers), productionMode: true)->get('/v1/article')->send();
     }
 
+    /**
+     * @param list<mixed> $arguments
+     */
     private function assertFails(TestResponse $response, string $assertion, array $arguments, string $message): void
     {
         try {
