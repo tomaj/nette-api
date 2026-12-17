@@ -50,7 +50,7 @@ Volanie z `curl` alebo z inej aplikácie nemá lištu, v ktorej by sa ukázalo. 
 | Sekcia | Obsah |
 | --- | --- |
 | Endpoint | metóda, verzia, cesta a handler; keď sa nič nenašlo, registrované endpointy |
-| Authorization | trieda, výsledok, chybová hláška a identita |
+| Authorization | trieda, výsledok, chybová hláška a identita; pri [pravidlách s rolami a ACL](/sk/guide/nette-security) aj pravidlá endpointu a rozhodnutie: povolené, zamietnuté ktorým pravidlom, alebo neoverené, lebo volajúceho autorizácia nepustila |
 | Params | overené parametre, ktoré dostal handler |
 | Validation errors | prečo bol vstup odmietnutý |
 | Exceptions | čo vyhodil ktorýkoľvek krok |

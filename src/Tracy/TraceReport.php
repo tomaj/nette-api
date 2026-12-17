@@ -6,6 +6,8 @@ namespace Tomaj\NetteApi\Tracy;
 
 use Nette\Http\FileUpload;
 use Psr\Http\Message\UploadedFileInterface;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
@@ -139,7 +141,14 @@ final class TraceReport
             return [];
         }
 
-        $rows = [['Class', $api->getAuthorization()::class]];
+        $authorization = $api->getAuthorization();
+        // the class that reads the credentials says more than the wrapper of the rules
+        $rows = [['Class', AclAuthorization::unwrap($authorization)::class]];
+        for ($acl = $authorization; $acl instanceof AclAuthorization; $acl = $acl->getAuthorization()) {
+            foreach ($acl->getRules() as $rule) {
+                $rows[] = ['ACL rule', self::describeRule($rule)];
+            }
+        }
         if ($this->trace->authorized === null) {
             $rows[] = ['Result', 'not asked, or it threw'];
             return $rows;
@@ -150,6 +159,9 @@ final class TraceReport
         }
         if ($this->trace->identity !== null) {
             $rows[] = ['Identity', $this->trace->identity];
+        }
+        if ($authorization instanceof AclAuthorization) {
+            $rows[] = ['ACL decision', $this->aclDecision()];
         }
 
         return $rows;
@@ -422,6 +434,7 @@ final class TraceReport
         $this->secrets = [];
         $this->authHeaders = $this->authCookies = $this->authParams = [];
         foreach (($this->authorizations)() as $authorization) {
+            $authorization = AclAuthorization::unwrap($authorization);
             if ($authorization instanceof HeaderApiKeyAuthentication) {
                 $this->authHeaders[] = $authorization->getHeaderName();
             } elseif ($authorization instanceof CookieApiKeyAuthentication) {
@@ -461,7 +474,8 @@ final class TraceReport
         $this->collectFields(self::decode((string) $responseBody, $type)[0] ?? null);
 
         // the identity of the built-in token authorizations is the token itself
-        if ($this->trace->identity !== null && $this->trace->authorization instanceof TokenAuthorization) {
+        $authorization = $this->trace->authorization;
+        if ($this->trace->identity !== null && $authorization !== null && AclAuthorization::unwrap($authorization) instanceof TokenAuthorization) {
             $this->secret($this->trace->identity);
         }
 
@@ -535,6 +549,25 @@ final class TraceReport
         }
 
         return $this->masking->uri($uri, $this->authParams);
+    }
+
+    private function aclDecision(): string
+    {
+        if ($this->trace->deniedRule !== null) {
+            return 'denied by ' . self::describeRule($this->trace->deniedRule);
+        }
+
+        return $this->trace->authorized === true ? 'allowed' : 'not checked, the caller was not let in';
+    }
+
+    private static function describeRule(Authorize $rule): string
+    {
+        $parts = [];
+        foreach ($rule->toArray() as $name => $value) {
+            $parts[] = $name . ' ' . $value;
+        }
+
+        return implode(', ', $parts);
     }
 
     private static function describe(EndpointInterface $endpoint): string

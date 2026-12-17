@@ -50,7 +50,7 @@ A call from `curl` or another application has no bar to show it in. The [Tracy p
 | Section | Content |
 | --- | --- |
 | Endpoint | method, version, path and handler; when nothing matched, the registered endpoints |
-| Authorization | class, result, error message and identity |
+| Authorization | class, result, error message and identity; with [role and ACL rules](/guide/nette-security), the rules of the endpoint and the decision: allowed, denied by which rule, or not checked because the caller was not let in |
 | Params | the validated params the handler got |
 | Validation errors | why the input was refused |
 | Exceptions | what was thrown, by whichever step |

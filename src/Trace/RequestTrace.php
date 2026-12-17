@@ -9,6 +9,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
@@ -36,6 +38,9 @@ final class RequestTrace
     public private(set) ?string $authorizationMessage = null;
 
     public private(set) ?string $identity = null;
+
+    /** The ACL rule that refused the caller; a copy, the authorization is shared and may be asked again */
+    public private(set) ?Authorize $deniedRule = null;
 
     /** @var array<mixed> */
     public private(set) array $params = [];
@@ -100,6 +105,10 @@ final class RequestTrace
         $this->authorized = $authorized;
         $this->authorizationMessage = $message;
         $this->identity = $identity;
+        // an AclAuthorization of the application may sit inside the one the extension adds, the rule is in the one that refused
+        for ($acl = $authorization; $acl instanceof AclAuthorization && $this->deniedRule === null; $acl = $acl->getAuthorization()) {
+            $this->deniedRule = $acl->getDeniedRule();
+        }
     }
 
     /**

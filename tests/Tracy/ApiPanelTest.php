@@ -49,6 +49,13 @@ use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\TextApiResponse;
 use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Tracy\ApiPanel;
+use Nette\Security\SimpleIdentity;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Authorization\IdentityResolverInterface;
+use Tomaj\NetteApi\Test\Security\GivenCaller;
+use Tomaj\NetteApi\Test\Security\NewsroomPermission;
+use Nette\Security\IIdentity;
 use Tracy\Debugger;
 
 /**
@@ -323,6 +330,76 @@ final class ApiPanelTest extends TestCase
         $sections = $this->sections();
         $this->assertSame('theme=theme-1; sid=***', $sections['Request']['Header cookie']);
         $this->assertSame('*** theme-1', $sections['Exceptions'][RuntimeException::class]);
+    }
+
+    /**
+     * Issue 207 with issue 208: the panel says which role and ACL rules an endpoint has and which of them refused the caller.
+     *
+     * @return iterable<string, array{bool, list<string>, string, string}> caller let in, its roles, the decision, the status
+     */
+    public static function aclDecisions(): iterable
+    {
+        yield 'every rule passes' => [true, ['editor'], 'allowed', '200'];
+        yield 'the second rule refuses' => [true, ['reader'], 'denied by resource article, privilege edit', '403'];
+        yield 'the first rule refuses a caller without a role' => [true, [], 'denied by resource article, privilege view', '403'];
+        yield 'the caller is not let in' => [false, ['editor'], 'not checked, the caller was not let in', '401'];
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[DataProvider('aclDecisions')]
+    public function testTheAclDecision(bool $letIn, array $roles, string $decision, string $status): void
+    {
+        $this->enableTracy();
+        $rules = [new Authorize(resource: 'article', privilege: 'view'), new Authorize(resource: 'article', privilege: 'edit')];
+        $this->endpoint('GET', 'articles', new ClosureHandler(static fn (): JsonApiResponse => new JsonApiResponse(200, [])), new AclAuthorization(new GivenCaller($letIn, new SimpleIdentity(7, $roles)), $rules, new NewsroomPermission()));
+
+        $this->send('GET', 'articles');
+
+        $sections = $this->sections();
+        $this->assertSame(GivenCaller::class, $sections['Authorization']['Class']);
+        $this->assertSame('resource article, privilege view | resource article, privilege edit', $sections['Authorization']['ACL rule']);
+        $this->assertSame($decision, $sections['Authorization']['ACL decision']);
+        $this->assertSame($status, $sections['Response']['Status']);
+    }
+
+    public function testTheRuleOfAnInnerAclAuthorizationIsNamed(): void
+    {
+        $this->enableTracy();
+        $inner = new AclAuthorization(new GivenCaller(true, new SimpleIdentity(7, ['editor'])), [new Authorize(role: 'admin')]);
+        $this->endpoint('GET', 'articles', new EchoHandler(), new AclAuthorization($inner, [new Authorize(role: 'editor')]));
+
+        $this->send('GET', 'articles');
+
+        $sections = $this->sections();
+        $this->assertSame('role editor | role admin', $sections['Authorization']['ACL rule']);
+        $this->assertSame('denied by role admin', $sections['Authorization']['ACL decision']);
+    }
+
+    public function testSecretsBehindAclRulesAreMasked(): void
+    {
+        $this->enableTracy();
+        $resolver = new class implements IdentityResolverInterface {
+            public function resolveIdentity(string $token): IIdentity
+            {
+                return new SimpleIdentity(7, ['editor']);
+            }
+        };
+        // a name that only the registered authorization makes secret
+        $key = new HeaderApiKeyAuthentication('X-Session', new StaticTokenRepository(['session-key-1' => '*']), new IpDetector(), $resolver);
+        $this->endpoint('GET', 'echo', new ClosureHandler(static function (): never {
+            throw new RuntimeException('bad session-key-1');
+        }), new AclAuthorization($key, [new Authorize(role: 'editor')]));
+        $_SERVER['HTTP_X_SESSION'] = 'session-key-1';
+
+        $this->send('GET', 'echo', $this->httpRequest('GET', '/api/v1/echo', ['X-Session' => 'session-key-1']));
+
+        $sections = $this->sections();
+        $this->assertSame('***', $sections['Request']['Header x-session']);
+        $this->assertSame('***', $sections['Authorization']['Identity']);
+        $this->assertSame('bad ***', $sections['Exceptions'][RuntimeException::class]);
+        $this->assertStringNotContainsString('session-key-1', $this->panel->getPanel());
     }
 
     public function testBearerTokenAndBasicPasswordAreMaskedWithoutTheirScheme(): void
