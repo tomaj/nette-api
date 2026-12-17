@@ -184,7 +184,7 @@ Overriding methods are marked with `#[\Override]`.
 
 ## Error handlers
 
-`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has four new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`), and `handleForbidden()` for the `403` of a caller that is known and not allowed (#208, see [Roles and ACL of Nette Security](#roles-and-acl-of-nette-security-optional)). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
+`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has five new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`), `handleForbidden()` for the `403` of a caller that is known and not allowed (#208, see [Roles and ACL of Nette Security](#roles-and-acl-of-nette-security-optional)), and `handlePreconditionFailed()` for the `412` of a [conditional request](https://tomaj.github.io/nette-api/guide/caching) (#202). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
 
 ```php
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
@@ -200,6 +200,11 @@ public function handleForbidden(ApiAuthorizationInterface $auth, array $params):
 public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
 {
     return $this->inner->handleNotFound($endpoint);
+}
+
+public function handlePreconditionFailed(): ResponseInterface
+{
+    return $this->inner->handlePreconditionFailed();
 }
 
 public function handleRateLimit(RateLimitResponse $rateLimit): ResponseInterface
@@ -227,15 +232,6 @@ use Tomaj\NetteApi\Response\ResponseInterface;
 public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
 {
     return new JsonApiResponse(404, ['status' => 'error', 'message' => 'No endpoint ' . $endpoint->getUrl()]);
-}
-```
-
-An own error handler also needs `handlePreconditionFailed()`, the `412` of a [conditional request](https://tomaj.github.io/nette-api/guide/caching):
-
-```php
-public function handlePreconditionFailed(): ResponseInterface
-{
-    return $this->inner->handlePreconditionFailed();
 }
 ```
 
