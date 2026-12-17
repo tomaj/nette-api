@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi\Test\Middleware;
 use Nette\Application\IResponse;
 use Nette\Application\Request;
 use Nette\DI\Container;
+use Nette\DI\MissingServiceException;
 use Nette\Http\IRequest;
 use Nette\Http\Response as HttpResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -88,7 +89,7 @@ final class Pipeline
                     return $this->pipeline->httpRequest;
                 }
                 if ($type === IdempotencyStorageInterface::class) {
-                    return $this->pipeline->idempotencyStorage;
+                    return $this->pipeline->idempotencyStorage ?? ($throw ? throw new MissingServiceException("Service of type $type not found.") : null);
                 }
                 return $type === ApiLoggerInterface::class ? $this->logger : new StaticIpDetector('127.0.0.1');
             }

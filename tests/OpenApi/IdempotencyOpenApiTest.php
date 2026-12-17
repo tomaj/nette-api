@@ -131,9 +131,14 @@ final class IdempotencyOpenApiTest extends TestCase
 
     public function testAnOutputOfTheHandlerWithTheSameStatusIsKeptBesideTheAnswer(): void
     {
-        $outputs = [new JsonOutput(409, '{"type": "string"}', 'The payment is already paid'), new JsonOutput(422, '{"type": "integer"}', 'The card was refused')];
+        $outputs = [
+            new JsonOutput(400, '{"type": "boolean"}', 'The amount is not a number'),
+            new JsonOutput(409, '{"type": "string"}', 'The payment is already paid'),
+            new JsonOutput(422, '{"type": "integer"}', 'The card was refused'),
+        ];
 
         $legacy = self::operation(new IdempotencyPolicy(), outputs: $outputs)['responses'];
+        $this->assertSame(['The amount is not a number', [self::JSON => ['schema' => ['type' => 'boolean']]]], [$legacy[400]['description'], $legacy[400]['content']]);
         $this->assertSame('The payment is already paid', $legacy[409]['description']);
         $this->assertSame([self::JSON => ['schema' => ['oneOf' => [['type' => 'string'], self::WRONG_INPUT]]]], $legacy[409]['content']);
         $this->assertSame('The card was refused', $legacy[422]['description']);

@@ -371,6 +371,7 @@ final class IdempotencyExtensionTest extends TestCase
         yield 'a class with an identity' => ['', '', ", authorization: $identity", null];
         yield 'a name with an identity' => ['', "authorizations: {users: $identity}", ', authorization: users', null];
         yield 'a service with an identity' => ["services:\n    users: $identity\n", '', ', authorization: @users', null];
+        yield 'a service known only by an interface' => ["services:\n    users: {type: Tomaj\\NetteApi\\Authorization\\ApiAuthorizationInterface, factory: $identity}\n", '', ', authorization: @users', null];
         yield 'no authorization' => ['', '', '', null];
         yield 'the default turned off' => ['', "defaults: {authorization: $plain}", ', authorization: false', null];
         yield 'the default replaced' => ['', "defaults: {authorization: $plain}", ", authorization: $identity", null];

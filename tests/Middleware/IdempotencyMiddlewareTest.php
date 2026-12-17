@@ -230,6 +230,15 @@ final class IdempotencyMiddlewareTest extends TestCase
             [null, ['docs' => [['one', 'a.txt', UPLOAD_ERR_OK], ['two', 'a.txt', UPLOAD_ERR_OK]]]],
             [null, ['docs' => [['one', 'a.txt', UPLOAD_ERR_OK], ['three', 'a.txt', UPLOAD_ERR_OK]]]],
         ];
+        yield 'the first of more files of a field' => [
+            [null, ['docs' => [['one', 'a.txt', UPLOAD_ERR_OK], ['two', 'a.txt', UPLOAD_ERR_OK]]]],
+            [null, ['docs' => [['three', 'a.txt', UPLOAD_ERR_OK], ['two', 'a.txt', UPLOAD_ERR_OK]]]],
+        ];
+        yield 'a file in front of a nested field' => [
+            [null, ['doc' => ['one', 'a.txt', UPLOAD_ERR_OK], 'more' => ['a' => ['two', 'a.txt', UPLOAD_ERR_OK]]]],
+            [null, ['doc' => ['three', 'a.txt', UPLOAD_ERR_OK], 'more' => ['a' => ['two', 'a.txt', UPLOAD_ERR_OK]]]],
+        ];
+        yield 'the outer field of a nested file' => [[null, ['a' => ['x' => ['one', 'a.txt', UPLOAD_ERR_OK]]]], [null, ['b' => ['x' => ['one', 'a.txt', UPLOAD_ERR_OK]]]]];
         yield 'the order of the files of a field' => [
             [null, ['docs' => ['a' => ['one', 'a.txt', UPLOAD_ERR_OK], 'b' => ['two', 'a.txt', UPLOAD_ERR_OK]]]],
             [null, ['docs' => ['b' => ['one', 'a.txt', UPLOAD_ERR_OK], 'a' => ['two', 'a.txt', UPLOAD_ERR_OK]]]],
@@ -528,11 +537,11 @@ final class IdempotencyMiddlewareTest extends TestCase
     }
 
     /**
-     * What the storage gets: nothing of the caller or the payload in plain text, the times of the endpoint, one token per request
+     * @return IdempotencyStorageInterface&object{calls: list<array<mixed>>}
      */
-    public function testTheStorageGetsHashesAndTheTimesOfTheEndpoint(): void
+    private static function recordingStorage(): IdempotencyStorageInterface
     {
-        $storage = new class implements IdempotencyStorageInterface {
+        return new class implements IdempotencyStorageInterface {
             /** @var list<array<mixed>> */
             public array $calls = [];
 
@@ -552,6 +561,14 @@ final class IdempotencyMiddlewareTest extends TestCase
                 $this->calls[] = ['release', $key, $token];
             }
         };
+    }
+
+    /**
+     * What the storage gets: nothing of the caller or the payload in plain text, the times of the endpoint, one token per request
+     */
+    public function testTheStorageGetsHashesAndTheTimesOfTheEndpoint(): void
+    {
+        $storage = self::recordingStorage();
         $middleware = $this->middleware(storage: static fn (): IdempotencyStorageInterface => $storage);
         $private = self::api(new IdempotencyPolicy(ttl: '2 hours', lockTtl: '45 seconds'), new BearerTokenAuthorization(new StaticTokenRepository([]), new StaticIpDetector('127.0.0.1')));
         $handler = self::handler(static fn (ServerRequestInterface $request, int $call): ResponseInterface => new Response($call === 2 ? 502 : 201, ['X-One' => ['1', '2']], 'body'));
@@ -571,6 +588,29 @@ final class IdempotencyMiddlewareTest extends TestCase
         $this->assertSame(['release', $publicScope, $publicAcquire[3]], $release, 'a 5xx frees the key with the token of its request');
         $this->assertNotSame($acquire[3], $publicAcquire[3], 'every request has its own token');
         $this->assertCount(4, $storage->calls);
+    }
+
+    /**
+     * The fingerprint is kept with the response for the ttl, so a version that built it in another way would answer 422
+     * to a retry of a request the version before it had taken
+     */
+    public function testTheFingerprintOfAFormWithFilesIsBuiltTheSameWayInEveryVersion(): void
+    {
+        $storage = self::recordingStorage();
+        $middleware = $this->middleware(storage: static fn (): IdempotencyStorageInterface => $storage);
+        $request = self::request(headers: ['Idempotency-Key' => 'key-1', 'Content-Type' => 'multipart/form-data; boundary=x'], body: '')
+            ->withParsedBody(['amount' => '10'])
+            ->withUploadedFiles([
+                'doc' => new UploadedFile(Stream::create('one'), 3, UPLOAD_ERR_OK, 'a.txt'),
+                'more' => ['x' => new UploadedFile(Stream::create(''), 0, UPLOAD_ERR_NO_FILE, 'b.txt')],
+            ]);
+
+        $middleware->process($request, self::handler());
+
+        $form = '0:19:multipart/form-data0:28:a:1:{s:6:"amount";s:2:"10";}';
+        $doc = '5:3:doc5:a.txt1:064:' . hash('sha256', 'one');
+        $nested = '9:4:more1:x5:b.txt1:40:';
+        $this->assertSame(hash('sha256', $form . $doc . $nested), $storage->calls[0][2] ?? null);
     }
 
     /**
@@ -778,10 +818,21 @@ final class IdempotencyMiddlewareTest extends TestCase
         $this->assertSame(2, $storage->released);
     }
 
-    public function testACookieOfTheFirstResponseIsNotSentAgain(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function cookieHeaders(): iterable
+    {
+        yield 'Set-Cookie' => ['Set-Cookie'];
+        yield 'set-cookie' => ['set-cookie'];
+        yield 'SET-COOKIE' => ['SET-COOKIE'];
+    }
+
+    #[DataProvider('cookieHeaders')]
+    public function testACookieOfTheFirstResponseIsNotSentAgain(string $header): void
     {
         $middleware = $this->middleware();
-        $handler = self::handler(static fn (): ResponseInterface => new Response(201, ['set-cookie' => ['session=abc', 'theme=dark'], 'X-Kept' => 'yes'], 'created'));
+        $handler = self::handler(static fn (): ResponseInterface => new Response(201, [$header => ['session=abc', 'theme=dark'], 'X-Kept' => 'yes'], 'created'));
 
         $first = $middleware->process(self::request(), $handler);
         $repeated = $middleware->process(self::request(), $handler);
@@ -807,8 +858,11 @@ final class IdempotencyMiddlewareTest extends TestCase
     public function testTheHandlerReadsTheBodyAndTheFilesFromTheirStart(): void
     {
         $middleware = $this->middleware();
+        // a middleware of the project has read both files
         $upload = Stream::create('file content');
-        $upload->getContents(); // a middleware of the project has read the file
+        $upload->getContents();
+        $otherUpload = Stream::create('other content');
+        $otherUpload->getContents();
         $read = [];
         $handler = self::handler(static function (ServerRequestInterface $request) use (&$read): ResponseInterface {
             $files = $request->getUploadedFiles();
@@ -817,10 +871,10 @@ final class IdempotencyMiddlewareTest extends TestCase
         });
 
         $middleware->process(self::request()->withUploadedFiles(['doc' => new UploadedFile($upload, 12, UPLOAD_ERR_OK, 'a.txt')]), $handler);
-        $other = $middleware->process(self::request()->withUploadedFiles(['doc' => new UploadedFile(Stream::create('other content'), 13, UPLOAD_ERR_OK, 'a.txt')]), $handler);
+        $other = $middleware->process(self::request()->withUploadedFiles(['doc' => new UploadedFile($otherUpload, 13, UPLOAD_ERR_OK, 'a.txt')]), $handler);
 
         $this->assertSame(['{"amount":10}', 'file content'], $read);
-        $this->assertSame(422, $other->getStatusCode(), 'the file was hashed from its start, although it had been read');
+        $this->assertSame(422, $other->getStatusCode(), 'the files were hashed from their start, although they had been read');
     }
 
     public function testTheBodyOfTheFirstResponseIsKeptAndStillSentToTheClient(): void
