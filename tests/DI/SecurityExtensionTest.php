@@ -24,6 +24,7 @@ use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
 use Tomaj\NetteApi\Test\Error\LogDirectory;
+use Tomaj\NetteApi\Test\Security\Handlers\MisspelledRuleHandler;
 use Tomaj\NetteApi\Test\Security\Handlers\PrivilegeWithoutResourceHandler;
 use Tomaj\NetteApi\Test\Security\Handlers\RuleOnMethodHandler;
 use Tomaj\NetteApi\Test\Security\NewsroomPermission;
@@ -197,6 +198,19 @@ final class SecurityExtensionTest extends TestCase
             'DELETE v1/articles/' => [['role' => 'editor'], ['resource' => 'article', 'privilege' => 'publish']],
             'DELETE v1/reports/' => [['role' => 'editor'], ['role' => 'admin']],
         ], $rules);
+    }
+
+    /**
+     * The compiled container creates each rule with the constructor of the attribute, which checks the rule again
+     * when the running container creates it. Passing the objects of the compiler on instead makes nette/di restore
+     * them through Nette\PhpGenerator\Dumper::createObject(), an internal method that skips the constructor.
+     */
+    public function testTheCompiledContainerCreatesEachRuleWithItsConstructor(): void
+    {
+        $code = ContainerFactory::compile(self::NEWSROOM);
+
+        $this->assertStringContainsString("new Tomaj\\NetteApi\\Attribute\\Authorize('admin', null, null)", $code);
+        $this->assertStringContainsString("new Tomaj\\NetteApi\\Attribute\\Authorize(null, 'article', 'publish')", $code);
     }
 
     public function testAnEndpointFromRouteAttributesGetsItsRules(): void
@@ -393,6 +407,10 @@ final class SecurityExtensionTest extends TestCase
         yield 'an attribute that is no rule' => [
             self::endpoint('PrivilegeWithoutResourceHandler'),
             'Invalid #[Authorize] on ' . PrivilegeWithoutResourceHandler::class . " or on a parent class (An authorization rule needs a role or a resource, the privilege 'edit' alone says nothing.). Use for example #[Authorize(role: 'admin')] or #[Authorize(resource: 'article', privilege: 'edit')].",
+        ];
+        yield 'an attribute with a misspelled argument' => [
+            self::endpoint('MisspelledRuleHandler'),
+            'Invalid #[Authorize] on ' . MisspelledRuleHandler::class . " or on a parent class (Unknown named parameter \$roles). Use for example #[Authorize(role: 'admin')] or #[Authorize(resource: 'article', privilege: 'edit')].",
         ];
         yield 'a neon rule with only a privilege' => [
             self::endpoint('WhoAmIHandler', authorization: "$bearer, authorize: {privilege: edit}"),
