@@ -45,6 +45,14 @@ interface ErrorHandlerInterface
     public function handleAuthorization(ApiAuthorizationInterface $auth, array $params): ResponseInterface;
 
     /**
+     * Authorization knows the caller and does not let it in (403): an AuthorizationForbiddenInterface whose isForbidden() is true,
+     * for example a role or ACL rule of AclAuthorization that the caller does not pass
+     *
+     * @param array<mixed> $params
+     */
+    public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface;
+
+    /**
      * Authorization threw an exception (500)
      *
      * @param array<mixed> $params

@@ -9,9 +9,9 @@ use Tomaj\NetteApi\Misc\TokenRepositoryInterface;
 
 class QueryApiKeyAuthentication extends TokenAuthorization
 {
-    public function __construct(private readonly string $queryParamName, TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector)
+    public function __construct(private readonly string $queryParamName, TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector, ?IdentityResolverInterface $identityResolver = null)
     {
-        parent::__construct($tokenRepository, $ipDetector);
+        parent::__construct($tokenRepository, $ipDetector, $identityResolver);
     }
 
     #[\Override]

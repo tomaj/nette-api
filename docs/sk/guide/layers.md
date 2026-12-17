@@ -64,7 +64,7 @@ public function authorized(): bool;
 public function getErrorMessage(): ?string;
 ```
 
-`false` odpovie `401` so správou. Súčasťou knižnice sú `NoAuthorization`, `BearerTokenAuthorization`, API kľúče v hlavičke, query a cookie a `BasicAuthentication`. Pre roly alebo session si napíšte vlastnú, ako v [príklade vlastnej autorizácie](/sk/examples/custom-authorization). Pozrite si [Autorizácia](/sk/guide/authorization).
+`false` odpovie `401` so správou. Súčasťou knižnice sú `NoAuthorization`, `BearerTokenAuthorization`, API kľúče v hlavičke, query a cookie a `BasicAuthentication`. Od verzie 4.0.0 obmedzia endpoint roly a ACL z `nette/security` atribútom `#[Authorize]` a známy volajúci bez oprávnenia dostane `403`, pozrite si [Roly a ACL](/sk/guide/nette-security). Na čokoľvek iné si napíšte vlastnú, ako v [príklade vlastnej autorizácie](/sk/examples/custom-authorization). Pozrite si [Autorizácia](/sk/guide/authorization).
 
 ## Parametre: čo prišlo
 
@@ -113,6 +113,7 @@ public function handle(array $params): ResponseInterface
 | `handleInputParams()` | zlé parametre alebo `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema()` | výstup nezodpovedá | `500` |
 | `handleAuthorization()` | `authorized()` vrátil false | `401` so správou |
+| `handleForbidden()` | volajúci je známy, ale nemá oprávnenie | `403` so správou |
 | `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500 Internal server error`, správa len ako `detail` pri zapnutých detailoch chýb (3.x: `500` so správou) |
 | `handleUnsupportedMediaType()` | typovaný handler dostal telo s iným typom obsahu | `415` |
 

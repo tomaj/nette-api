@@ -15,6 +15,7 @@ use Tomaj\NetteApi\OpenApi\ResponseBuilder;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
 use Tomaj\NetteApi\Validation\JsonSchemaValidator;
+use Tomaj\NetteApi\Test\Security\ShiftAuthorization;
 
 final class ProblemDetailsErrorHandlerTest extends TestCase
 {
@@ -99,6 +100,16 @@ final class ProblemDetailsErrorHandlerTest extends TestCase
         $this->assertSame(['type' => 'x/unauthorized', 'status' => 401, 'title' => 'Unauthorized', 'detail' => 'Authorization header HTTP_Authorization is not set'], $response->getProblem()->toArray());
     }
 
+    /**
+     * Issue 208: a caller that is known and not allowed gets 403 with the message of the authorization
+     */
+    public function testForbidden(): void
+    {
+        $response = $this->handler(false, 'x/')->handleForbidden(new ShiftAuthorization(known: true, onShift: false), []);
+        $this->assertSame(403, $response->getCode());
+        $this->assertSame(['type' => 'x/forbidden', 'status' => 403, 'title' => 'Forbidden', 'detail' => 'The night shift starts at 22:00'], $response->getProblem()->toArray());
+    }
+
     public function testAuthorizationException(): void
     {
         $response = $this->handler()->handleAuthorizationException(new RuntimeException('token db down'), []);
@@ -142,6 +153,7 @@ final class ProblemDetailsErrorHandlerTest extends TestCase
             $handler->handleInputParams(['email' => ['Field is required']]),
             $handler->handleSchema([['[Property id] The property id is required'], ['Response code doesn\'t match']], []),
             $handler->handleAuthorization($auth, []),
+            $handler->handleForbidden(new ShiftAuthorization(known: true, onShift: false), []),
             $handler->handleAuthorizationException(new RuntimeException('secret'), []),
             $handler->handleNotFound(new EndpointIdentifier('GET', 1, 'missing')),
             $handler->handleRateLimit(new RateLimitResponse(100, 0, 42)),

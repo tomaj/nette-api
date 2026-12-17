@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\OpenApi;
 
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\BasicAuthentication;
 use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
@@ -16,6 +17,7 @@ use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
  * Creates security schemes (components.securitySchemes) and security requirements of operations from api authorizations
  *
  * To change or add schemes override createScheme(), it is used for both components and operations so they stay consistent.
+ * It gets the authorization that reads the credentials, also when role and ACL rules are added to it (AclAuthorization).
  */
 class SecuritySchemeBuilder implements SecuritySchemeBuilderInterface
 {
@@ -28,7 +30,7 @@ class SecuritySchemeBuilder implements SecuritySchemeBuilderInterface
     {
         $securitySchemes = [];
         foreach ($apis as $api) {
-            foreach ($this->createScheme($api->getAuthorization()) as $name => $scheme) {
+            foreach ($this->createScheme(AclAuthorization::unwrap($api->getAuthorization())) as $name => $scheme) {
                 $securitySchemes[$name] = $scheme;
             }
         }
@@ -42,7 +44,7 @@ class SecuritySchemeBuilder implements SecuritySchemeBuilderInterface
     #[\Override]
     final public function buildRequirement(ApiAuthorizationInterface $authorization): ?array
     {
-        $scheme = $this->createScheme($authorization);
+        $scheme = $this->createScheme(AclAuthorization::unwrap($authorization));
         if ($scheme === []) {
             return null;
         }

@@ -11,13 +11,14 @@ use ReflectionAttribute;
 use ReflectionClass;
 use Tomaj\NetteApi\Attribute\Authorization;
 use Tomaj\NetteApi\Attribute\DeprecatedEndpoint;
+use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Attribute\RateLimit;
 use Tomaj\NetteApi\Attribute\Route;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 
 /**
- * Reads the endpoint attributes (#[Get], #[Post], ..., #[Authorization], #[RateLimit]) of handler classes.
+ * Reads the endpoint attributes (#[Get], #[Post], ..., #[Authorization], #[RateLimit], #[Authorize]) of handler classes.
  *
  * @internal used by NetteApiExtension at container compile time
  */
@@ -187,6 +188,39 @@ final class AttributeDiscovery
     public static function hasRoutes(string $class): bool
     {
         return new ReflectionClass($class)->getAttributes(Route::class, ReflectionAttribute::IS_INSTANCEOF) !== [];
+    }
+
+    /**
+     * The #[Authorize] rules of a handler class and of its parent classes. Unlike the route attributes they are read
+     * for every endpoint the extension registers, also for one from api.endpoints.
+     *
+     * @param class-string $class
+     * @return list<Authorize>
+     */
+    public static function rules(string $class): array
+    {
+        $reflection = new ReflectionClass($class);
+        foreach ($reflection->getMethods() as $method) {
+            if ($method->getAttributes(Authorize::class) !== []) {
+                // a rule that protects nothing must not look like one that does
+                throw new InvalidConfigurationException(sprintf(
+                    'Attribute #[Authorize] on method %s::%s() is ignored, the rules work only on the handler class. Move it above "class %s".',
+                    $method->getDeclaringClass()->getName(),
+                    $method->getName(),
+                    $method->getDeclaringClass()->getShortName(),
+                ));
+            }
+        }
+
+        try {
+            return Authorize::ofClass($class);
+        } catch (\Error | \InvalidArgumentException $e) {
+            throw new InvalidConfigurationException(sprintf(
+                "Invalid #[Authorize] on %s or on a parent class (%s). Use for example #[Authorize(role: 'admin')] or #[Authorize(resource: 'article', privilege: 'edit')].",
+                $class,
+                $e->getMessage(),
+            ), previous: $e);
+        }
     }
 
     /**

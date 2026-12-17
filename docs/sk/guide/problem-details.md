@@ -42,6 +42,7 @@ Nechajte len jednu službu error handlera: pri dvoch Nette DI nevie autowirovať
 | --- | --- | --- | --- | --- |
 | neplatné parametre, `handleInputParams()` | `400` | `validation-error` | `Request parameters are not valid.` | `errors`, vždy |
 | `authorized()` je false, `handleAuthorization()` | `401` | `unauthorized` | `getErrorMessage()` | |
+| volajúci je známy, ale nemá oprávnenie, `handleForbidden()` | `403` | `forbidden` | `getErrorMessage()`, pri [pravidle s rolou alebo ACL](/sk/guide/nette-security) `Access denied` | |
 | neznámy endpoint, `handleNotFound()` | `404` | `not-found` | `Unknown api endpoint` | |
 | vyčerpaný limit, `handleRateLimit()` | `429` | `rate-limited` | `Too many requests.`, ak je čas známy, aj `Retry after N seconds.` | `limit`, `retryAfter`, ak je známy |
 | endpoint po dátume sunsetu so zapnutým `gone`, `handleGone()` | `410` | `gone` | `This api endpoint is gone` | |

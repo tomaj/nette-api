@@ -48,6 +48,12 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
     }
 
     #[\Override]
+    public function handleForbidden(ApiAuthorizationInterface $auth, array $params): JsonApiResponse
+    {
+        return new JsonApiResponse(Response::S403_Forbidden, ['status' => 'error', 'message' => $auth->getErrorMessage()]);
+    }
+
+    #[\Override]
     public function handleAuthorizationException(Throwable $exception, array $params): JsonApiResponse
     {
         return $this->internalError($exception);

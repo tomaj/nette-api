@@ -23,6 +23,8 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
 
     public const string TYPE_UNAUTHORIZED = 'unauthorized';
 
+    public const string TYPE_FORBIDDEN = 'forbidden';
+
     public const string TYPE_NOT_FOUND = 'not-found';
 
     public const string TYPE_GONE = 'gone';
@@ -88,6 +90,12 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public function handleAuthorization(ApiAuthorizationInterface $auth, array $params): ProblemDetailsResponse
     {
         return $this->problem(Response::S401_UNAUTHORIZED, 'Unauthorized', self::TYPE_UNAUTHORIZED, $auth->getErrorMessage());
+    }
+
+    #[\Override]
+    public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ProblemDetailsResponse
+    {
+        return $this->problem(Response::S403_Forbidden, 'Forbidden', self::TYPE_FORBIDDEN, $auth->getErrorMessage());
     }
 
     #[\Override]

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Middleware;
 
+use Nette\Security\IIdentity;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
+use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
 use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
 use Tomaj\NetteApi\Input\UnsupportedMediaTypeException;
@@ -51,6 +53,11 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         }
 
         $handler = $api->getHandler();
+        if ($handler instanceof BaseHandler) {
+            $identity = $request->getAttribute(RequestAttributes::SECURITY_IDENTITY);
+            $handler->setSecurityIdentity($identity instanceof IIdentity ? $identity : null);
+        }
+
         try {
             if ($handler instanceof PsrHandlerInterface) {
                 return $handler->handlePsr($request);

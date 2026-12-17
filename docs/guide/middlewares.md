@@ -21,7 +21,7 @@ The order is the one the single `run()` method had in 3.x, now as middlewares. T
 | 4. your middlewares | global, then of the API version, then of the endpoint, in the order you registered them |
 | 5. `RateLimitMiddleware` | the limit of the endpoint before the authorization, `429` |
 | 6. `ParamsMiddleware` | reads and validates the params |
-| 7. `AuthorizationMiddleware` | `401` or `500`; sets the `identity` attribute |
+| 7. `AuthorizationMiddleware` | `401`, `403` or `500`; sets the `identity` attributes |
 | 8. `RateLimitMiddleware` | the limit that needs the identity, after the authorization |
 | 9. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
 | 10. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
@@ -108,10 +108,11 @@ A header you set this way replaces the header of the same name that the response
 | `API` | the `Api` (endpoint, handler, authorization, rate limit) | from your middlewares on |
 | `PARAMS` | the validated params, `array` | after `ParamsMiddleware` |
 | `IDENTITY` | the caller from `AuthorizationIdentityInterface`, `string` or `null` | after the authorization |
+| `SECURITY_IDENTITY` | the caller from `IdentityAuthorizationInterface`, a `Nette\Security\IIdentity` or `null`, see [Roles and ACL](/guide/nette-security) | after the authorization |
 | `APPLICATION_REQUEST` | the `Nette\Application\Request` | always |
 | `STARTED` | `microtime(true)` of the start, `float` | always |
 
-`PARAMS` and `IDENTITY` exist only for the steps and the handler after the authorization. A middleware of yours runs before them and sees the endpoint, the handler and the API. To act on the identity, wrap the answer on the way out only if you need nothing but the response, or use [`PsrHandlerInterface`](#a-handler-with-the-psr-7-request).
+`PARAMS`, `IDENTITY` and `SECURITY_IDENTITY` exist only for the steps and the handler after the authorization. A middleware of yours runs before them and sees the endpoint, the handler and the API. To act on the identity, wrap the answer on the way out only if you need nothing but the response, or use [`PsrHandlerInterface`](#a-handler-with-the-psr-7-request).
 
 ## A handler with the PSR-7 request
 

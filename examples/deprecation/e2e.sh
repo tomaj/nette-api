@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 [[ -f vendor/autoload.php ]] || { echo "fail: vendor/ is missing, run composer install first" >&2; exit 1; }
 source ../ci/lib.sh
 rm -rf temp/cache log
-serve 8103
+serve 8104
 
 request "$BASE/api/v1/customers"
 expect_status 200 "customers"

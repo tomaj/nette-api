@@ -20,6 +20,7 @@ All classes live under `Tomaj\NetteApi`.
 | `Attribute\Get`, `Post`, `Put`, `Patch`, `Delete`, `Endpoint` | endpoint attributes on a handler class (4.0.0) | [Attribute endpoints](/guide/attributes) |
 | `Attribute\Authorization`, `Attribute\RateLimit` | authorization and rate limit of the attribute endpoints of a class (4.0.0) | [Attribute endpoints](/guide/attributes#authorization-and-rate-limit) |
 | `Attribute\DeprecatedEndpoint`, `Deprecation\Deprecation` | the announced end of the endpoints of a class, and its value for `addApi()` (4.0.0) | [Deprecation](/guide/deprecation) |
+| `Attribute\Authorize` | a role or ACL rule of `nette/security` for the endpoints of a handler class, repeatable (4.0.0) | [Roles and ACL](/guide/nette-security#the-rules) |
 | `Console\OpenApiExportCommand` | the `api:openapi:export` command, needs `symfony/console` (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | builds the OpenAPI document outside of a request (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `DI\EndpointDefinition` | one endpoint for `NetteApiExtension::addEndpoint()` from another extension (4.0.0) | [DI extension](/guide/di-extension#can-another-extension-add-endpoints) |
@@ -82,6 +83,9 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | --- | --- | --- |
 | `Authorization\NoAuthorization`, `BearerTokenAuthorization`, `HeaderApiKeyAuthentication`, `QueryApiKeyAuthentication`, `CookieApiKeyAuthentication`, `BasicAuthentication` | built-in authorization | [Authorization](/guide/authorization) |
 | `Authorization\ApiAuthorizationInterface`, `TokenAuthorization` | your own | [Authorization](/guide/authorization#your-own-authorization) |
+| `Authorization\AclAuthorization`, `NetteUserAuthorization` | role and ACL rules added to another authorization, and the user logged in to `Nette\Security\User`; need `nette/security` (4.0.0) | [Roles and ACL](/guide/nette-security) |
+| `Authorization\IdentityAuthorizationInterface`, `IdentityResolverInterface` | an authorization that knows the `Nette\Security\IIdentity` of the caller, and who a token belongs to (4.0.0) | [Roles and ACL](/guide/nette-security#who-is-the-caller) |
+| `Authorization\AuthorizationForbiddenInterface` | an authorization that answers `403` for a caller it knows and does not allow (4.0.0) | [Roles and ACL](/guide/nette-security#_403-without-nette-security) |
 | `Misc\TokenRepositoryInterface`, `StaticTokenRepository` | tokens and their IPs | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
 | `Misc\IpDetectorInterface`, `IpDetector`, `StaticIpDetector` | the client IP | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
 | `RateLimit\RateLimiterInterface`, `RateLimitResult`, `RateLimitContext`, `RateLimitStage` (enum), `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `StorageRateLimiter`, `RateLimiterChain`, `NoRateLimit` | the limiters and what they get and return (4.0.0) | [Rate limiting](/guide/rate-limit) |
@@ -117,7 +121,7 @@ The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error
 | `Middleware\LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` | [Logging](/guide/logging) |
 | `Middleware\RateLimitMiddleware` | one of the two rate limit steps, `BeforeAuthorization` or `AfterAuthorization` | [Rate limiting](/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | answers an exception of a middleware after it as Problem Details | [Middlewares](/guide/middlewares) |
-| `Middleware\RequestAttributes` | the names of the request attributes: endpoint, handler, API, params, identity | [Middlewares](/guide/middlewares#request-attributes) |
+| `Middleware\RequestAttributes` | the names of the request attributes: endpoint, handler, API, params, identity, security identity | [Middlewares](/guide/middlewares#request-attributes) |
 | `Handlers\PsrHandlerInterface` | a handler that takes the PSR-7 request and returns a PSR-7 response | [Middlewares](/guide/middlewares) |
 | `Psr\HttpBridge` | converts the Nette request and responses to PSR-7 and back; one instance per request | [Middlewares](/guide/middlewares) |
 | `Psr\PsrApiResponse` | the Nette response that sends a PSR-7 response | [Middlewares](/guide/middlewares) |

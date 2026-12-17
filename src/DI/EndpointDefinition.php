@@ -7,12 +7,14 @@ namespace Tomaj\NetteApi\DI;
 use Nette\DI\Definitions\Statement;
 use Nette\DI\InvalidConfigurationException;
 use Tomaj\NetteApi\Deprecation\Deprecation;
+use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Input\EndpointTemplate;
 
 /**
  * One endpoint as written in neon (api.endpoints) or found by discovery, before it becomes an addApi() call.
  *
  * Authorization and rate limit: null means "use api.defaults", false means "none".
+ * The rules in authorize are added to the #[Authorize] attributes of the handler class.
  * Another extension can pass it to NetteApiExtension::addEndpoint() in its loadConfiguration().
  */
 final readonly class EndpointDefinition
@@ -38,6 +40,8 @@ final readonly class EndpointDefinition
         /** @var list<string|Statement> PSR-15 middlewares of this endpoint only: class names, "@service" references or statements */
         public array $middlewares = [],
         public ?Deprecation $deprecation = null,
+        /** @var list<Authorize> role and ACL rules the caller must pass, all of them */
+        public array $authorize = [],
     ) {
         $this->method = strtoupper(trim($method));
         $this->version = (string) $version;

@@ -64,7 +64,7 @@ public function authorized(): bool;
 public function getErrorMessage(): ?string;
 ```
 
-`false` answers `401` with the message. Built in are `NoAuthorization`, `BearerTokenAuthorization`, header, query and cookie API keys, and `BasicAuthentication`. Write your own for roles or sessions, as in the [custom authorization example](/examples/custom-authorization). See [Authorization](/guide/authorization).
+`false` answers `401` with the message. Built in are `NoAuthorization`, `BearerTokenAuthorization`, header, query and cookie API keys, and `BasicAuthentication`. Since 4.0.0 the roles and the ACL of `nette/security` limit an endpoint with `#[Authorize]`, and a known caller that is not allowed gets `403`, see [Roles and ACL](/guide/nette-security). Write your own for anything else, as in the [custom authorization example](/examples/custom-authorization). See [Authorization](/guide/authorization).
 
 ## Params: what came in
 
@@ -113,6 +113,7 @@ public function handle(array $params): ResponseInterface
 | `handleInputParams()` | wrong params, or `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema()` | the output did not match | `500` |
 | `handleAuthorization()` | `authorized()` returned false | `401` with the message |
+| `handleForbidden()` | the caller is known and not allowed | `403` with the message |
 | `handleAuthorizationException()` | `authorized()` threw | `500 Internal server error`, the message only as `detail` when error details are on (3.x: `500` with the message) |
 | `handleUnsupportedMediaType()` | a typed handler got a body of another content type | `415` |
 

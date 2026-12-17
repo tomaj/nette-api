@@ -18,7 +18,7 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'deprecation', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'deprecation', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
@@ -31,14 +31,16 @@ final readonly class ConfigSchema implements Schema
         'pagination' => ['defaultLimit', 'maxLimit', 'cursorSecret', 'keys'],
         'pagination.keys' => ['data', 'meta', 'links'],
         'deprecation' => ['gone'],
+        'security' => ['identityResolver', 'authorizator'],
         'defaults' => ['authorization', 'rateLimit'],
         'defaults.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
         'endpoints.*.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
         'openapi' => ['export', 'format', 'version', 'baseUrl', 'initData', 'allowedEndpoints', 'specBuilder', 'ui'],
         'openapi.ui' => ['type', 'spec', 'title', 'version', 'package', 'action', 'scriptUrl', 'scriptIntegrity'],
         'discovery' => ['paths', 'namespace'],
-        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'rateLimit', 'middlewares', 'deprecation'],
+        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'authorize', 'rateLimit', 'middlewares', 'deprecation'],
         'endpoints.*.deprecation' => ['since', 'sunset', 'link', 'replacement'],
+        'endpoints.*.authorize.*' => ['role', 'resource', 'privilege'],
     ];
 
     private const array SERVICES = [
@@ -59,6 +61,8 @@ final readonly class ConfigSchema implements Schema
         'rateLimiting.clock' => 'a class implementing Psr\Clock\ClockInterface',
         'rateLimiting.logger' => 'a class implementing Tracy\ILogger',
         'openapi.specBuilder' => 'a class implementing Tomaj\NetteApi\OpenApi\SpecBuilderInterface',
+        'security.identityResolver' => 'a class implementing Tomaj\NetteApi\Authorization\IdentityResolverInterface',
+        'security.authorizator' => 'a class implementing Nette\Security\Authorizator (for example Nette\Security\Permission)',
         'defaults.authorization' => 'a name from api.authorizations (leave it out for no default), a class implementing Tomaj\NetteApi\Authorization\ApiAuthorizationInterface',
         'defaults.rateLimit' => 'a name from api.rateLimits (leave it out for no default), a list of names like [perIp, perUser], {limit: 60, interval: 1 minute}, a class implementing Tomaj\NetteApi\RateLimit\RateLimiterInterface',
         'endpoints.*.handler' => 'a handler class name',
@@ -118,6 +122,7 @@ final readonly class ConfigSchema implements Schema
         'endpoints.*.deprecation.sunset' => 'Use a date not before since, for example sunset: 2027-06-30.',
         'endpoints.*.deprecation.link' => 'Use an absolute http(s) URL, for example link: https://api.example.com/docs/migrate-v2.',
         'endpoints.*.deprecation.replacement' => 'Use a path or an absolute URL, optionally after a method, for example replacement: GET /v2/users.',
+        'security' => 'security is a map, for example security: {identityResolver: App\Api\TokenIdentityResolver}.',
         'defaults' => 'defaults is a map, for example defaults: {authorization: bearer}.',
         'openapi' => 'openapi is a map, for example openapi: {export: %appDir%/../openapi.yaml}.',
         'openapi.export' => 'Use a file path, for example export: %appDir%/../openapi.yaml.',
@@ -144,6 +149,11 @@ final readonly class ConfigSchema implements Schema
         'endpoints.*.version' => 'Use a number or a string, for example version: 1.',
         'endpoints.*.package' => 'Use one URL segment, for example package: users.',
         'endpoints.*.action' => 'Use one URL segment, for example action: detail.',
+        'endpoints.*.authorize' => 'Use a rule or a list of rules, for example authorize: {role: admin} or authorize: [{role: editor}, {resource: article, privilege: edit}].',
+        'endpoints.*.authorize.*' => 'A rule is a map, for example {resource: article, privilege: edit}.',
+        'endpoints.*.authorize.*.role' => 'Use the name of a role, for example role: admin.',
+        'endpoints.*.authorize.*.resource' => 'Use the name of a resource, for example resource: article.',
+        'endpoints.*.authorize.*.privilege' => 'Use the name of a privilege, for example privilege: edit.',
     ];
 
     public function __construct(

@@ -53,6 +53,7 @@ Každá položka `api.endpoints` je jeden endpoint:
 | `action` | nie | druhá časť, `/api/v1/users/detail` má akciu `detail`, bez lomky; `'{id}/detail'` (v úvodzovkách) je šablóna URL, pozrite [Typovaný vstup](/sk/guide/typed-input#hodnoty-z-cesty-a-sablony-url) |
 | `handler` | áno | handler, pozrite nižšie |
 | `authorization` | nie | kto ho smie volať, pozrite [Autorizácia](#autorizacia-a-obmedzenie-poziadaviek) |
+| `authorize` | nie | ktoré roly a oprávnenia z `nette/security` volajúci potrebuje, pozrite [Roly a ACL](#roly-a-acl) |
 | `rateLimit` | nie | ako často, pozrite [Autorizácia](#autorizacia-a-obmedzenie-poziadaviek) |
 | `deprecation` | nie | `since`, `sunset`, `link`, `replacement`: endpoint končí, pozrite [Zastarávanie](/sk/guide/deprecation) |
 
@@ -179,6 +180,31 @@ Unknown authorization 'tokne' in the authorization of endpoint GET /v1/users (ap
 ```
 
 Triedy, ktoré môžete použiť, sú na stránkach [Autorizácia](/sk/guide/authorization) a [Obmedzenie požiadaviek](/sk/guide/rate-limit).
+
+### Roly a ACL
+
+S nainštalovaným `nette/security` sa endpoint môže pýtať na roly a oprávnenia aplikácie. Kľúč `authorize` je jedno pravidlo alebo zoznam pravidiel a prejsť musí každé:
+
+```yaml
+api:
+	security:
+		identityResolver: App\Security\ApiUsers
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+	defaults:
+		authorization: token
+	endpoints:
+		- {method: GET, version: 1, package: reports, handler: App\Api\ReportHandler, authorize: {role: admin}}
+		- {method: DELETE, version: 1, package: articles, handler: App\Api\ArticleDeleteHandler, authorize: [{role: editor}, {resource: article, privilege: delete}]}
+```
+
+| Kľúč | Význam |
+| --- | --- |
+| `endpoints: authorize` | `{role, resource, privilege}` alebo ich zoznam; atribúty `#[Authorize]` triedy handlera sa k nim pridajú |
+| `security: identityResolver` | `IdentityResolverInterface`, ktorý z prijatého tokenu urobí `Nette\Security\IIdentity`; dostane ho každá tokenová autorizácia v kontajneri |
+| `security: authorizator` | `Nette\Security\Authorizator`, ktorý odpovedá na pravidlá so zdrojom; predvolene jediná služba toho typu |
+
+Rozšírenie obalí autorizáciu takého endpointu do `AclAuthorization`. Keď nie je nikto známy, odpoveď je `401`, známy volajúci, ktorého pravidlo odmietne, dostane `403`. Pozrite si [Roly a ACL](/sk/guide/nette-security).
 
 ## Chyby
 
@@ -338,6 +364,9 @@ api:
 		maxLimit: 100          # najväčší limit, ktorý môže požiadavka žiadať
 		cursorSecret: null     # reťazec s 16 alebo viac znakmi, podpisuje kurzory
 		keys: {data: data, meta: meta, links: links}
+	security:
+		identityResolver: null # Trieda | Trieda(args) | @sluzba s IdentityResolverInterface (potrebuje nette/security)
+		authorizator: null     # Trieda | Trieda(args) | @sluzba s Nette\Security\Authorizator, predvolene jediná
 	defaults:
 		authorization: null    # názov | Trieda | Trieda(args) | @sluzba
 		rateLimit: null        # názov | zoznam názvov | {limit, interval, ...} | Trieda | Trieda(args) | @sluzba
@@ -359,7 +388,7 @@ api:
 			action: null
 			scriptUrl: null    # skript prehliadača, predvolene pripnutý build z CDN
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares, deprecation}
+	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation}
 ```
 
 Neznámy kľúč je chyba, takže preklep ako `cors: {origins: ...}` nemôže potichu nič nerobiť.
@@ -400,6 +429,10 @@ Každá chyba v sekcii `api:` zastaví kompiláciu kontajnera výnimkou `Nette\D
 | Nastavenia `api.openapi` pre príkaz bez `export` alebo pre stránku bez `ui.type` | `openapi: {baseUrl: https://example.com}`, `ui: {title: Books}` | ktoré kľúče nemajú čo nastavovať, a že treba pridať `export` alebo `type`, alebo ich odstrániť |
 | `export` bez `symfony/console` | `openapi: {export: openapi.yaml}` | že treba spustiť `composer require symfony/console`, alebo odstrániť `export` |
 | `ui.type` bez `ui.spec` alebo verzie | `ui: {type: scalar}` | že treba pridať adresu špecifikácie a verziu, s príkladom |
+| Roly a ACL bez `nette/security` | `authorize: {role: admin}`, `security: {...}` | že treba spustiť `composer require nette/security` |
+| Neplatné pravidlo | `authorize: {privilege: edit}`, `authorize: {}`, `#[Authorize]` na metóde | že pravidlo potrebuje rolu alebo zdroj, že oprávnenie patrí k zdroju, alebo že atribút patrí na triedu |
+| Pravidlá na endpointe, ktorý volajúceho nepozná | `authorization: false` s `authorize`, pravidlá s `BasicAuthentication` | že treba použiť tokenovú autorizáciu so `security.identityResolver`, `NetteUserAuthorization` alebo implementovať `IdentityAuthorizationInterface` |
+| Pravidlo so zdrojom a žiadny autorizátor, alebo viac autorizátorov | `authorize: {resource: article}` bez služby typu `Nette\Security\Authorizator` | že ju treba zaregistrovať alebo vybrať cez `security: {authorizator: @meno}` |
 | Voľba a vlastná služba rovnakého typu | `logger: ...` a logger v `services:` | že treba jedno z nich odstrániť |
 
 ## Prechod zo services

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Middleware;
 
+use Nette\Http\Request;
+use Nette\Http\UrlScript;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Nyholm\Psr7\Response;
+use Tomaj\NetteApi\Psr\HttpBridge;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
 use Tomaj\NetteApi\Logger\ApiLoggerInterface;
@@ -15,6 +18,10 @@ use Tomaj\NetteApi\Middleware\RequestAttributes;
 use Tomaj\NetteApi\Misc\StaticIpDetector;
 use Tomaj\NetteApi\Misc\StaticTokenRepository;
 use Tomaj\NetteApi\Test\Error\LogDirectory;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
+use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
 
 /**
  * The request log of 3.x as a middleware: the logger gets the answer's code, the masked headers and URI, the address
@@ -77,6 +84,48 @@ final class LoggingMiddlewareTest extends TestCase
         $this->assertSame('curl/8', $agent);
         $this->assertGreaterThanOrEqual(2000, $time);
         $this->assertLessThan(5000, $time);
+    }
+
+    /**
+     * Issue 208: an API key behind role and ACL rules is a secret like any other API key.
+     * The names are ones the default lists do not mask, and the Cookie header is taken off the list, so only the authorizations can hide the values.
+     */
+    public function testTheKeysOfAuthorizationsBehindRulesAreMaskedToo(): void
+    {
+        $tokens = new StaticTokenRepository(['k' => '*']);
+        $ip = new StaticIpDetector('127.0.0.1');
+        $rules = [new Authorize(role: 'admin')];
+        $authorizations = [
+            new AclAuthorization(new HeaderApiKeyAuthentication('X-Newsroom-Badge', $tokens, $ip), $rules),
+            new AclAuthorization(new CookieApiKeyAuthentication('newsroom', $tokens, $ip), $rules),
+            new AclAuthorization(new QueryApiKeyAuthentication('badge', $tokens, $ip), $rules),
+        ];
+        $masking = new LogMasking();
+        $masking->removeHeader('Cookie', 'removeLogMaskedHeader');
+        $logger = $this->logger();
+        $middleware = new LoggingMiddleware(
+            static fn (): ApiLoggerInterface => $logger,
+            $masking,
+            static fn (): array => $authorizations,
+            static fn (): StaticIpDetector => new StaticIpDetector('198.51.100.1'),
+        );
+        $uri = '/api/v1/articles?badge=badge-in-query&page=2';
+        $bridge = new HttpBridge(new Request(new UrlScript('https://api.example.com' . $uri, '/')));
+        $request = $bridge->request([
+            'REQUEST_URI' => $uri,
+            'HTTP_X_NEWSROOM_BADGE' => 'badge-in-header',
+            'HTTP_COOKIE' => 'newsroom=badge-in-cookie; theme=dark',
+        ]);
+
+        $middleware->process($request, Support::handler(new Response(200)));
+
+        $this->assertCount(1, $logger->calls);
+        [, , $headers, $uri] = $logger->calls[0];
+        $this->assertStringNotContainsString('badge-in-header', (string) $headers);
+        $this->assertStringNotContainsString('badge-in-cookie', (string) $headers);
+        $this->assertStringContainsString('theme=dark', (string) $headers, 'only the key cookie is masked');
+        $this->assertStringNotContainsString('badge-in-query', (string) $uri);
+        $this->assertStringContainsString('page=2', (string) $uri);
     }
 
     public function testWithoutAnAddressOfThePresenterTheIpDetectorIsAsked(): void

@@ -24,4 +24,4 @@ curl -i http://127.0.0.1:8000/api/v1/customers
 ./e2e.sh
 ```
 
-`e2e.sh` starts the PHP built-in server on port 8103 and checks every response with curl. CI runs it against the current code of the library with `examples/ci/example.sh deprecation`.
+`e2e.sh` starts the PHP built-in server on port 8104 and checks every response with curl. CI runs it against the current code of the library with `examples/ci/example.sh deprecation`.

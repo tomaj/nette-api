@@ -9,6 +9,7 @@ use League\Fractal\ScopeFactoryInterface;
 use Nette\Application\LinkGenerator;
 use Nette\Application\UI\InvalidLinkException;
 use Nette\InvalidStateException;
+use Nette\Security\IIdentity;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Link\ApiLink;
 use Tomaj\NetteApi\Pagination\PaginationLinks;
@@ -24,6 +25,8 @@ abstract class BaseHandler implements ApiHandlerInterface
     private ?EndpointInterface $endpoint = null;
 
     protected ?LinkGenerator $linkGenerator = null;
+
+    private ?IIdentity $securityIdentity = null;
 
     public function __construct(?ScopeFactoryInterface $scopeFactory = null)
     {
@@ -106,6 +109,25 @@ abstract class BaseHandler implements ApiHandlerInterface
     final public function getEndpoint(): ?EndpointInterface
     {
         return $this->endpoint;
+    }
+
+    /**
+     * Called by the pipeline before every handle(), also with null, so one request never sees the caller of another.
+     *
+     * @internal
+     */
+    final public function setSecurityIdentity(?IIdentity $identity): void
+    {
+        $this->securityIdentity = $identity;
+    }
+
+    /**
+     * The Nette Security identity of the caller that the authorization of the endpoint found, for example for a check
+     * of who owns a record. Null when the authorization has none: no authorization, Basic, a token without an identity resolver.
+     */
+    final public function getSecurityIdentity(): ?IIdentity
+    {
+        return $this->securityIdentity;
     }
 
     /**

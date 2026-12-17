@@ -11,6 +11,7 @@ use Nette\Forms\FormRenderer;
 use Nette\Http\IRequest;
 use Nette\Utils\ArrayHash;
 use Tomaj\Form\Renderer\BootstrapVerticalRenderer;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
@@ -30,15 +31,19 @@ class ApiConsoleControl extends Control
 
     private ?string $templateFilePath = null;
 
+    /** the one that reads the credentials: the form asks for the token or the API key of it, also behind role and ACL rules */
+    private readonly ApiAuthorizationInterface $authorization;
+
     public function __construct(
         private readonly IRequest $request,
         private readonly EndpointInterface $endpoint,
         private readonly ApiHandlerInterface $handler,
-        private readonly ApiAuthorizationInterface $authorization,
+        ApiAuthorizationInterface $authorization,
         private readonly ?ApiLink $apiLink = null,
         ?ApiConsoleFormFactoryInterface $formFactory = null,
         private readonly ?Deprecation $deprecation = null,
     ) {
+        $this->authorization = AclAuthorization::unwrap($authorization);
         $this->formFactory = $formFactory ?: new DefaultApiConsoleFormFactory();
     }
 

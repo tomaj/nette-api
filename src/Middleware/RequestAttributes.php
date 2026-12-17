@@ -8,7 +8,7 @@ namespace Tomaj\NetteApi\Middleware;
  * Names of the attributes of the PSR-7 request that ApiPresenter fills.
  *
  * The middlewares you register run after the endpoint lookup and before the rate limit, the params and the authorization,
- * so they read ENDPOINT, HANDLER, API and APPLICATION_REQUEST. PARAMS is added by the params stage, IDENTITY when the
+ * so they read ENDPOINT, HANDLER, API and APPLICATION_REQUEST. PARAMS is added by the params stage, IDENTITY and SECURITY_IDENTITY when the
  * authorization has run: the request that reaches a handler implementing PsrHandlerInterface has them, and so do the rate limit
  * after the authorization and the log.
  */
@@ -28,6 +28,9 @@ final class RequestAttributes
 
     /** The identity string of an authorization that implements AuthorizationIdentityInterface, null for others */
     public const string IDENTITY = 'nette-api.identity';
+
+    /** The Nette\Security\IIdentity of an authorization that implements IdentityAuthorizationInterface, null for others and when nobody is known */
+    public const string SECURITY_IDENTITY = 'nette-api.security-identity';
 
     /** The Nette\Application\Request the router made */
     public const string APPLICATION_REQUEST = 'nette-api.application-request';

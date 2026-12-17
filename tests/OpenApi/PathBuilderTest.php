@@ -22,6 +22,9 @@ use Tomaj\NetteApi\Params\PostInputParam;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\ApiFixtures;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\ConfigurableHandler;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\UserListHandler;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Test\Security\NewsroomPermission;
 
 final class PathBuilderTest extends TestCase
 {
@@ -134,6 +137,23 @@ final class PathBuilderTest extends TestCase
         $this->assertTrue($operation['deprecated']);
         $this->assertSame('Returns paginated list of users', $operation['description']);
         $this->assertArrayNotHasKey('x-sunset', $operation);
+    }
+
+    /**
+     * Issue 208: the rules of an endpoint are in its operation as x-acl, with 401 and 403 and the scheme of the wrapped authorization
+     */
+    public function testOperationWithRulesListsThemAsAnExtension(): void
+    {
+        $bearer = new BearerTokenAuthorization(new StaticTokenRepository(), new StaticIpDetector('127.0.0.1'));
+        $acl = new AclAuthorization($bearer, [new Authorize(role: 'editor'), new Authorize(resource: 'article', privilege: 'publish')], new NewsroomPermission());
+        $api = new Api(new EndpointIdentifier('POST', '1', 'articles', 'publish'), new ConfigurableHandler(), $acl);
+
+        $operation = new PathBuilder()->buildOperation($api, new SchemaRegistry());
+
+        $this->assertSame(['summary', 'description', 'tags', 'security', 'x-acl', 'responses'], array_keys($operation));
+        $this->assertSame([['role' => 'editor'], ['resource' => 'article', 'privilege' => 'publish']], $operation['x-acl']);
+        $this->assertSame([['Bearer' => []]], $operation['security']);
+        $this->assertSame([401, 403, 500], array_keys($operation['responses']));
     }
 
     public function testOperationWithoutInputHasNoBadRequestResponse(): void

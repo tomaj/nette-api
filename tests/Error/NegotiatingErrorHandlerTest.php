@@ -77,18 +77,19 @@ final class NegotiatingErrorHandlerTest extends TestCase
             $handler->handleInputParams(['a' => ['b']]),
             $handler->handleSchema([], []),
             $handler->handleAuthorization(new NoAuthorization(), []),
+            $handler->handleForbidden(new NoAuthorization(), []),
             $handler->handleAuthorizationException(new RuntimeException('x'), []),
             $handler->handleNotFound(new EndpointIdentifier('GET', '1', 'x')),
             $handler->handleRateLimit(new RateLimitResponse(1, 0, 1)),
             $handler->handleGone(new EndpointIdentifier('GET', '1', 'x')),
         ];
-        $this->assertSame([500, 400, 500, 401, 500, 404, 429, 410], array_map(fn (ResponseInterface $r): int => $r->getCode(), $responses));
+        $this->assertSame([500, 400, 500, 401, 403, 500, 404, 429, 410], array_map(fn (ResponseInterface $r): int => $r->getCode(), $responses));
         foreach ($responses as $response) {
             $this->assertInstanceOf(JsonApiResponse::class, $response);
             $this->assertSame($contentType, $response->getContentType());
         }
 
         // both formats depend on Accept, so every error response varies by it
-        $this->assertSame(array_fill(0, 8, ['Vary', 'Accept']), $this->addedHeaders);
+        $this->assertSame(array_fill(0, 9, ['Vary', 'Accept']), $this->addedHeaders);
     }
 }
