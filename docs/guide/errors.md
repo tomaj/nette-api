@@ -21,11 +21,12 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 | `handleRateLimit(RateLimitResponse)` | the rate limit is reached and has no own response | `429 Too many requests.`, plus `Retry after N seconds.` when the time is known |
 | `handleUnsupportedMediaType(string $detail)` | a typed handler gets a body of a content type it does not accept | `415 unsupported media type`, with the accepted types in `detail` only when error details are on |
 | `handleGone(EndpointInterface)` of `GoneErrorHandlerInterface` (4.0.0) | the endpoint is past its sunset date and `gone` is on, see [Deprecation](/guide/deprecation); a handler without the interface gets the default answer | `410 This api endpoint is gone` |
+| `handlePreconditionFailed()` | `If-Match` or `If-None-Match` does not fit the current version, see [Caching](/guide/caching) | `412 precondition failed` |
 
 All of them return a `ResponseInterface`; `DefaultErrorHandler` returns a `JsonApiResponse` with `status: error` and `message`.
 
 ::: tip Since 4.0.0
-`handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` and `handleForbidden()` are new, so `404`, `429`, `415` and `403` can be changed in one place. Your own error handler must add them. The methods return `ResponseInterface` instead of `JsonApiResponse`. `handleAuthorizationException()` no longer sends the exception message unless error details are on. See the [upgrade guide](/upgrade).
+`handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` and `handleForbidden()` are new, so `404`, `429`, `415` and `403` can be changed in one place, and so is `handlePreconditionFailed()` for `412`. Your own error handler must add them. The methods return `ResponseInterface` instead of `JsonApiResponse`. `handleAuthorizationException()` no longer sends the exception message unless error details are on. See the [upgrade guide](/upgrade).
 :::
 
 For new projects we recommend RFC 9457 `application/problem+json` errors with `ProblemDetailsErrorHandler`, see [Problem Details](/guide/problem-details). `DefaultErrorHandler` stays the default so that clients reading `message` keep working.

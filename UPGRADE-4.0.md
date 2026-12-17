@@ -230,6 +230,19 @@ public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
 }
 ```
 
+An own error handler also needs `handlePreconditionFailed()`, the `412` of a [conditional request](https://tomaj.github.io/nette-api/guide/caching):
+
+```php
+public function handlePreconditionFailed(): ResponseInterface
+{
+    return $this->inner->handlePreconditionFailed();
+}
+```
+
+## HEAD requests reach GET endpoints
+
+A `HEAD` request to a URL with a `GET` endpoint and no `HEAD` endpoint of its own used to get `404`. Now it runs the `GET` endpoint, with its authorization, rate limit and `handle()`, and answers with its status and headers without a body. A `GET` handler that counts or changes something does it for `HEAD` too.
+
 ## Rate limits
 
 4.0 has built-in rate limits (#195), see the [documentation](https://tomaj.github.io/nette-api/guide/rate-limit).
