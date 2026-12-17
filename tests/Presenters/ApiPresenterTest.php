@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Presenters;
 
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tracy\Logger;
 use Nette\Application\Request;
 use Nette\DI\Container;
@@ -85,6 +86,7 @@ final class ApiPresenterTest extends TestCase
         $this->assertEquals('application/json', $result->getContentType());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testWithParams(): void
     {
         $apiDecider = new ApiDecider($this->container);
@@ -217,6 +219,7 @@ final class ApiPresenterTest extends TestCase
         $this->assertSame(200, $this->presenter($apiDecider)->run($this->request())->getCode());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAuthorizationExceptionDoesNotLeakMessage(): void
     {
         $authorization = new class implements ApiAuthorizationInterface {

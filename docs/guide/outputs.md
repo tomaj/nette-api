@@ -61,7 +61,7 @@ Both accept `addExample($name, $value)` for OpenAPI. The [params example](/examp
 
 | Configurator | Validates and shows error details when |
 | --- | --- |
-| `DebuggerConfigurator` | Tracy is not in production mode |
+| `DebuggerConfigurator` | Tracy is installed and not in production mode |
 | `EnvConfigurator($envVariable = 'APP_ENV', $productionValue = 'production')` | the variable is not the production value |
 | `QueryConfigurator($request, 'schema_validate', 'error_detail')` | validates with `?schema_validate=1`, shows details with `?error_detail=1` (anything but `0` and `false`) |
 

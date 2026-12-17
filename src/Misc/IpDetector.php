@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\Misc;
 
 use Nette\Http\IRequest;
-use Tracy\ILogger;
 
 /**
  * The address of the client from Nette\Http\IRequest::getRemoteAddress(). Nette trusts the forwarded headers
@@ -41,7 +40,7 @@ final class IpDetector implements IpDetectorInterface
                     'The request has a %s header, but http: proxy: is empty, so the IP of every client is the address %s. Behind a reverse proxy or a load balancer list it, for example http: proxy: 10.0.0.0/8, otherwise logs, rate limits and IP restrictions of tokens see the proxy. Without a proxy ignore this, the header came from the client.',
                     $header,
                     $ip,
-                ), ILogger::WARNING);
+                ), SafeLog::WARNING);
             }
         }
 

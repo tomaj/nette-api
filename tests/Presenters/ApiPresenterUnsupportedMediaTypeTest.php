@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Presenters;
 
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Nette\Application\Request;
 use Nette\DI\Container;
 use Nette\DI\MissingServiceException;
@@ -60,6 +61,7 @@ final class ApiPresenterUnsupportedMediaTypeTest extends TestCase
         PathValues::reset();
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testUnsupportedMediaTypeIsAnsweredWith415AndLogged(): void
     {
         $presenter = $this->presenter(new NoAuthorization());
@@ -124,6 +126,7 @@ final class ApiPresenterUnsupportedMediaTypeTest extends TestCase
         $this->assertFalse(PathValues::has('id'));
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAFailureWhileReadingTheParamsIsAnsweredAfterTheAuthorization(): void
     {
         $handler = new class extends AlwaysOkHandler {

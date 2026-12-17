@@ -68,7 +68,7 @@ Return it from the handler: `new JsonApiResponse(404, [...])`. Error handlers ar
 
 ### Where do I see the exception?
 
-In the Tracy log directory, `exception.log` and an HTML file per exception. The [logging example](/examples/logging-errors) checks it.
+In the Tracy log directory, `exception.log` and an HTML file per exception; without `tracy/tracy`, in PHP's `error_log`. The [logging example](/examples/logging-errors) checks it.
 
 ### Can authorization errors carry their own status code?
 

@@ -344,6 +344,9 @@ api:
 		originValidator: null  # Trieda | Trieda(args) | @sluzba s CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | mapa hlavičiek
+	debug:
+		panel: null            # true | false, predvolene %debugMode%
+		bodyPreview: 4096      # bajty alebo "4 kB", 0 telo neukáže
 	logging:
 		maskHeaders: true      # false | zoznam hlavičiek | {names, add, remove, patterns}
 		maskQueryParams: true  # false | zoznam parametrov | {names, add, remove}

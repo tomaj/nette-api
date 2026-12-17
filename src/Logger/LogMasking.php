@@ -171,21 +171,47 @@ final class LogMasking
      */
     public function headers(array $headers, array $authHeaders = [], array $authCookies = []): string
     {
-        $masked = $this->headers + ($this->headersOn ? self::keyed($authHeaders) : []);
         $result = '';
         foreach ($headers as $name => $value) {
             $name = (string)$name;
-            $value = is_scalar($value) ? (string)$value : '';
-            if ($this->isMaskedHeader($name, $masked)) {
-                $value = $this->masker->mask($value);
-            } elseif ($this->headersOn && strtolower($name) === 'cookie' && $authCookies !== []) {
-                $value = $this->cookies($value, $authCookies);
-            }
+            $value = $this->header($name, is_scalar($value) ? (string)$value : '', $authHeaders, $authCookies);
             if ($value !== null) {
                 $result .= sprintf('%s: %s%s', $name, $value, PHP_EOL);
             }
         }
         return $result;
+    }
+
+    /**
+     * One header as headers() writes it: the value itself, its masked form, or null when the header is left out
+     *
+     * @param list<string> $authHeaders
+     * @param list<string> $authCookies
+     */
+    public function header(string $name, string $value, array $authHeaders = [], array $authCookies = []): ?string
+    {
+        if ($this->isMaskedHeader($name, $this->headers + ($this->headersOn ? self::keyed($authHeaders) : []))) {
+            return $this->masker->mask($value);
+        }
+        if ($this->headersOn && strtolower($name) === 'cookie' && $authCookies !== []) {
+            return $this->cookies($value, $authCookies);
+        }
+        return $value;
+    }
+
+    /**
+     * Whether the value of a field of this name is a secret: a param, a body or payload key. It is one when the name is
+     * masked as a query parameter or as a header, patterns included.
+     *
+     * @param list<string> $authNames header and query parameter names read by the registered authorizations
+     */
+    public function isSecretName(string $name, array $authNames = []): bool
+    {
+        $auth = self::keyed($authNames);
+        if ($this->queryParamsOn && isset(($this->queryParams + $auth)[strtolower($name)])) {
+            return true;
+        }
+        return $this->headersOn && $this->isMaskedHeader($name, $this->headers + $auth);
     }
 
     /**

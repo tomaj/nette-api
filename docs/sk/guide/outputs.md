@@ -61,7 +61,7 @@ Obe prijímajú `addExample($name, $value)` pre OpenAPI. [Príklad parametrov](/
 
 | Konfigurátor | Validuje a zobrazuje detaily chýb, keď |
 | --- | --- |
-| `DebuggerConfigurator` | Tracy nie je v produkčnom režime |
+| `DebuggerConfigurator` | Tracy je nainštalovaná a nie je v produkčnom režime |
 | `EnvConfigurator($envVariable = 'APP_ENV', $productionValue = 'production')` | premenná nemá produkčnú hodnotu |
 | `QueryConfigurator($request, 'schema_validate', 'error_detail')` | validuje s `?schema_validate=1`, detaily zobrazí s `?error_detail=1` (čokoľvek okrem `0` a `false`) |
 

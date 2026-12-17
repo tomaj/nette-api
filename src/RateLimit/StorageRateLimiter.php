@@ -152,6 +152,6 @@ abstract class StorageRateLimiter implements RateLimiterInterface
 
     private function warn(string $message): void
     {
-        SafeLog::write($message, ILogger::WARNING, $this->logger);
+        SafeLog::write($message, SafeLog::WARNING, $this->logger);
     }
 }

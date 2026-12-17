@@ -344,6 +344,9 @@ api:
 		originValidator: null  # Class | Class(args) | @service implementing CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | map of headers
+	debug:
+		panel: null            # true | false, default %debugMode%
+		bodyPreview: 4096      # bytes or "4 kB", 0 shows no body
 	logging:
 		maskHeaders: true      # false | list of headers | {names, add, remove, patterns}
 		maskQueryParams: true  # false | list of parameters | {names, add, remove}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\RateLimit\Storage;
 
+use Tracy\Debugger;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tomaj\NetteApi\RateLimit\Storage\AlgorithmStep;
 use Tomaj\NetteApi\RateLimit\Storage\InMemoryStorage;
 use Tomaj\NetteApi\RateLimit\Algorithm\FixedWindow;
@@ -228,6 +230,7 @@ final class KeyValueStorageTest extends TestCase
         }
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testErrorsOfAnOwnStorageLetTheRequestPass(): void
     {
         $storage = new FailingStorage(new \PDOException('server has gone away'));

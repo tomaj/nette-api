@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>nette-api Tracy panel</title>
+    <style>
+        body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+        button { font: inherit; margin: 0 .5rem .5rem 0; padding: .3rem .7rem; }
+        pre { background: #f4f4f4; padding: .8rem; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>nette-api Tracy panel</h1>
+    <p>Each button calls the API from this page. Tracy adds the call to its bar at the bottom: open its <b>API</b> tab.</p>
+    <p>
+        <button type="button" data-url="/api/v1/users?role=admin" data-token="demo-secret-token">List users</button>
+        <button type="button" data-url="/api/v1/users?role=admin" data-token="wrong-token">Wrong token</button>
+        <button type="button" data-url="/api/v1/users?role=guest" data-token="demo-secret-token">Wrong input</button>
+        <button type="button" data-url="/api/v1/orders">Unknown endpoint</button>
+        <button type="button" data-url="/api/v1/login" data-method="POST" data-body="email=ada%40example.com&password=demo-password">Log in</button>
+    </p>
+    <pre id="answer">No call yet.</pre>
+    <script>
+        for (const button of document.querySelectorAll('button')) {
+            button.addEventListener('click', async () => {
+                const { url, method = 'GET', body, token } = button.dataset;
+                const headers = {};
+                if (token) headers.Authorization = 'Bearer ' + token;
+                if (body) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+                const response = await fetch(url, { method, headers, body });
+                document.getElementById('answer').textContent = method + ' ' + url + ' → ' + response.status + '\n' + await response.text();
+            });
+        }
+    </script>
+</body>
+</html>

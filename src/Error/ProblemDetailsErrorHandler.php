@@ -9,10 +9,10 @@ use Nette\Utils\Json;
 use Throwable;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
-use Tracy\Debugger;
 
 /**
  * RFC 9457 error format: application/problem+json
@@ -81,7 +81,7 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     #[\Override]
     public function handleSchema(array $errors, array $params): ProblemDetailsResponse
     {
-        Debugger::log($errors, Debugger::ERROR);
+        SafeLog::tracy($errors, SafeLog::ERROR);
         $extensions = $this->outputConfigurator->showErrorDetail() ? ['outputErrors' => $errors] : [];
         return $this->problem(Response::S500_INTERNAL_SERVER_ERROR, 'Internal Server Error', self::TYPE_INVALID_OUTPUT, null, $extensions);
     }
@@ -138,7 +138,7 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
 
     private function internalError(Throwable $exception): ProblemDetailsResponse
     {
-        Debugger::log($exception, Debugger::EXCEPTION);
+        SafeLog::tracy($exception, SafeLog::EXCEPTION);
         $detail = $this->outputConfigurator->showErrorDetail() ? $exception->getMessage() : null;
         return $this->problem(Response::S500_INTERNAL_SERVER_ERROR, 'Internal Server Error', self::TYPE_INTERNAL, $detail);
     }

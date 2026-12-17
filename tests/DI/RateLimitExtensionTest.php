@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\DI;
 
+use Tracy\Debugger;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Handlers\EchoHandler;
 use Tomaj\NetteApi\Api;
@@ -662,6 +664,7 @@ final class RateLimitExtensionTest extends TestCase
         $this->assertInstanceOf(NoRateLimit::class, $none->getRateLimit());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testLoggerOfTheWarnings(): void
     {
         $neon = <<<'NEON'

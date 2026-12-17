@@ -18,7 +18,6 @@ use Tomaj\NetteApi\Logger\ApiLoggerInterface;
 use Tomaj\NetteApi\Logger\LogMasking;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
 use Tomaj\NetteApi\Misc\SafeLog;
-use Tracy\ILogger;
 
 /**
  * Passes the request and its response to the ApiLoggerInterface of the project, with the masked headers and URI.
@@ -55,7 +54,7 @@ final readonly class LoggingMiddleware implements MiddlewareInterface
             $this->log($request, $logger, $response->getStatusCode());
         } catch (Throwable $throwable) {
             // the handler has run, a broken logger or IP detector must not lose its response, so the error is only logged
-            SafeLog::write($throwable, ILogger::EXCEPTION, context: 'The request log failed: ');
+            SafeLog::write($throwable, SafeLog::EXCEPTION, context: 'The request log failed: ');
         }
 
         return $response;

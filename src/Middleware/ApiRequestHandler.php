@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Handlers\BaseHandler;
@@ -58,6 +59,8 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             $handler->setSecurityIdentity($identity instanceof IIdentity ? $identity : null);
         }
 
+        $trace = RequestTrace::of($request);
+        $trace?->start('handler');
         try {
             if ($handler instanceof PsrHandlerInterface) {
                 return $handler->handlePsr($request);
@@ -66,6 +69,8 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             $response = $handler instanceof DefaultHandler
                 ? $this->errorHandler->handleNotFound($api->getEndpoint())
                 : $handler->handle($params);
+            $trace?->stop('handler');
+            $trace?->start('output');
 
             if ($this->outputConfigurator->validateSchema()) {
                 $outputs = $handler->outputs();
@@ -88,9 +93,11 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
 
             return $bridge->response($response);
         } catch (InvalidPaginationException $exception) {
+            $trace?->params($params, [$exception->getParam() => [$exception->getMessage()]]);
             // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
             return $bridge->response($this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]));
         } catch (Throwable $throwable) {
+            $trace?->failed($throwable);
             return $bridge->response($this->errorHandler->handle($throwable, $params));
         }
     }

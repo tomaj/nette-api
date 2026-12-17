@@ -68,7 +68,7 @@ Vráťte ho z handlera: `new JsonApiResponse(404, [...])`. Error handlery sú na
 
 ### Kde uvidím výnimku?
 
-V adresári logov Tracy, `exception.log` a HTML súbor pre každú výnimku. [Príklad logovania](/sk/examples/logging-errors) to kontroluje.
+V adresári logov Tracy, `exception.log` a HTML súbor pre každú výnimku; bez `tracy/tracy` v PHP `error_log`. [Príklad logovania](/sk/examples/logging-errors) to kontroluje.
 
 ### Môžu chyby autorizácie mať vlastný stavový kód?
 
