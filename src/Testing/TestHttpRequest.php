@@ -49,13 +49,13 @@ final class TestHttpRequest extends Request
     #[\Override]
     public function getQuery(?string $key = null): mixed
     {
-        return func_num_args() === 0 ? $this->current->getQuery() : $this->current->getQuery($key);
+        return $key === null ? $this->current->getQuery() : $this->current->getQuery($key);
     }
 
     #[\Override]
     public function getPost(?string $key = null): mixed
     {
-        return func_num_args() === 0 ? $this->current->getPost() : $this->current->getPost($key);
+        return $key === null ? $this->current->getPost() : $this->current->getPost($key);
     }
 
     #[\Override]

@@ -201,7 +201,7 @@ final class TestRequest
     /** @internal the path without the query string */
     public function path(): string
     {
-        return explode('?', $this->path, 2)[0];
+        return $this->split()[0];
     }
 
     /**
@@ -210,7 +210,7 @@ final class TestRequest
      */
     public function query(): array
     {
-        parse_str(explode('?', $this->path, 2)[1] ?? '', $query);
+        parse_str($this->split()[1], $query);
         parse_str(http_build_query(array_replace($query, $this->query)), $query);
         return $query;
     }
@@ -270,5 +270,14 @@ final class TestRequest
     public function user(): ?array
     {
         return $this->user;
+    }
+
+    /**
+     * @return array{string, string} the path and the query string, which may hold a question mark of its own
+     */
+    private function split(): array
+    {
+        $parts = explode('?', $this->path, 2);
+        return [$parts[0], $parts[1] ?? ''];
     }
 }

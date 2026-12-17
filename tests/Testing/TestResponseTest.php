@@ -24,6 +24,7 @@ use Tomaj\NetteApi\RateLimit\Key\IpKey;
 use Tomaj\NetteApi\Testing\FrozenClock;
 use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
 use Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler;
+use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Testing\TestResponse;
 use Tracy\Debugger;
@@ -91,7 +92,7 @@ final class TestResponseTest extends TestCase
     {
         yield 'status' => ['id=1', 'assertStatus', [201], "Expected status 201.\nGET /v1/article?id=1 answered 200: {\"id\":1"];
         yield 'ok' => ['', 'assertOk', [], "Expected status 200.\nGET /v1/article answered 400: {\"status\":\"error\""];
-        yield 'not JSON' => ['id=moved', 'assertJson', [], 'The body is not JSON'];
+        yield 'not JSON' => ['id=moved', 'assertJson', [], 'The body is not JSON: Syntax error.'];
         yield 'another value' => ['id=1', 'assertJson', [['id' => 2]], 'The JSON body does not contain the expected values.'];
         yield 'a missing member' => ['id=1', 'assertJson', [['missing' => null]], 'The JSON body does not contain the expected values.'];
         yield 'a path with another value' => ['id=1', 'assertJsonPath', ['id', '1'], "Unexpected value at JSON path 'id'."];
@@ -106,7 +107,7 @@ final class TestResponseTest extends TestCase
         yield 'another validation error' => ['', 'assertValidationError', ['name'], "Expected a validation error of 'name'. Refused: {\"id\":[\"Field is required\"]}"];
         yield 'another schema' => ['id=1', 'assertJsonMatchesSchema', [['type' => 'object', 'required' => ['name']]], 'The JSON body does not match the schema. [Property name] The property name is required'];
         yield 'an exception' => ['id=boom', 'assertOk', [], 'RuntimeException: the database is gone at '];
-        yield 'a response outside the outputs' => ['id=wrong', 'assertOk', [], 'UnexpectedValueException: The response matches no output of the handler:'];
+        yield 'a response outside the outputs' => ['id=wrong', 'assertOk', [], "UnexpectedValueException: The response matches no output of the handler: [[\"[Property title] The property title is required\",\"[Property id] String value found, but an integer is required\"],[\"Response code doesn't match\"],[]] at "];
     }
 
     /**
@@ -160,6 +161,85 @@ final class TestResponseTest extends TestCase
 
         $this->assertSame($response, $response->assertRateLimited(60));
         $this->assertFails($response, 'assertRateLimited', [30], 'Unexpected value of the header Retry-After.');
+    }
+
+    public function testProblemDetailsThatAreNotAnObjectOrDisagreeWithTheStatus(): void
+    {
+        $problem = ['Content-Type' => ['application/problem+json']];
+
+        $this->assertFails($this->respond(400, '"nope"', $problem), 'assertProblem', [], 'Expected a JSON object.');
+        $this->assertFails($this->respond(400, '{"status":500}', $problem), 'assertProblem', [], 'The status of the problem differs from the status of the response.');
+        $this->respond(400, '{"status":400}', $problem)->assertProblem(400);
+    }
+
+    public function testNullableValueOfAnotherTypeIsNotInTheSpec(): void
+    {
+        $this->assertFails($this->respond(200, '{"id":1,"title":5}'), 'assertMatchesOpenApi', [], 'The body does not match the schema of the OpenAPI spec.');
+        $this->respond(203, '{"author":{"name":"Ada"},"tags":[{"label":"math"}]}')->assertMatchesOpenApi();
+    }
+
+    public function testNumericParamIsNamedByItsDigits(): void
+    {
+        $api = $this->api(new FixedResponseHandler(200, '{}', param: '123'));
+
+        $api->get('/v1/article')->send()->assertValidationError('123');
+    }
+
+    public function testJsonOfAnotherShapeThanExpected(): void
+    {
+        $body = '{"author":{"name":"Ada","born":1815},"tags":[{"name":"math","id":3},{"name":"code","id":4}],"ids":[1,2],"id":7}';
+
+        $this->respond(200, $body)->assertJson(['author' => ['name' => 'Ada'], 'tags' => [['name' => 'math'], ['name' => 'code']], 'ids' => [1, 2]]);
+        foreach ([
+            'a list of other length' => ['ids' => [1]],
+            'a missing member before a present one' => ['missing' => 1, 'id' => 7],
+            'a list instead of a value' => ['id' => [7]],
+            'a value instead of a list' => ['ids' => 1],
+            'an object instead of a value' => ['author' => 'Ada'],
+        ] as $case => $expected) {
+            $this->assertFails($this->respond(200, $body), 'assertJson', [$expected], 'The JSON body does not contain the expected values.');
+        }
+        $this->assertFails($this->respond(200, '"text"'), 'assertJson', [['a' => 1]], 'Expected a JSON object or array.');
+    }
+
+    public function testHeaderOfMoreValues(): void
+    {
+        $response = $this->respond(200, '{}', ['Content-Type' => ['application/json'], 'X-Multi' => ['a', 'b']]);
+
+        $this->assertSame($response, $response->assertHeader('X-Multi', 'a, b'));
+        $response->assertHeader('X-Multi', 'b');
+        $this->assertFails($response, 'assertHeader', ['X-Multi', 'c'], 'Unexpected value of the header X-Multi.');
+    }
+
+    public function testMediaTypeOfTheResponseIsReadWithoutCaseAndSpaces(): void
+    {
+        $body = '{"id":1,"title":"Hello"}';
+
+        $this->respond(200, $body, ['Content-Type' => ['Application/JSON ; charset=utf-8']])->assertMatchesOpenApi();
+        $this->assertFails(
+            $this->respond(200, $body, ['Content-Type' => ['text/plain']]),
+            'assertMatchesOpenApi',
+            [],
+            'The OpenAPI spec documents this response as application/json, not text/plain.',
+        );
+        $this->assertFails(
+            $this->respond(200, $body, []),
+            'assertMatchesOpenApi',
+            [],
+            'The OpenAPI spec documents this response as application/json, not without a Content-Type.',
+        );
+    }
+
+    public function testBodyOfTheShownLengthIsNotCut(): void
+    {
+        $response = $this->respond(200, str_repeat('a', 2000));
+
+        try {
+            $response->assertStatus(201);
+            $this->fail('the assertion passed');
+        } catch (AssertionFailedError $error) {
+            $this->assertStringContainsString('answered 200: ' . str_repeat('a', 2000) . "\n", $error->getMessage());
+        }
     }
 
     public function testValidationErrorWithoutAnyRefusedParam(): void
@@ -224,6 +304,14 @@ final class TestResponseTest extends TestCase
     /**
      * @param list<mixed> $arguments
      */
+    /**
+     * @param array<string, list<string>> $headers
+     */
+    private function respond(int $code, string $body, array $headers = ['Content-Type' => ['application/json']]): TestResponse
+    {
+        return $this->api(new FixedResponseHandler($code, $body, $headers), productionMode: true)->get('/v1/article')->send();
+    }
+
     private function assertFails(TestResponse $response, string $assertion, array $arguments, string $message): void
     {
         try {

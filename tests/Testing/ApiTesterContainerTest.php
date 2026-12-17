@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Testing;
 
+use Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\EchoHandler;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Nette\DI\Container;
 use Nette\Http\IRequest;
+use Nette\Http\IResponse;
+use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
 use Nette\Http\Request as HttpRequest;
 use Nette\Security\SimpleIdentity;
+use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Test\DI\ContainerFactory;
@@ -144,6 +149,62 @@ final class ApiTesterContainerTest extends TestCase
         $api = ApiTester::fromContainer($container);
 
         $this->assertSame($api->getHttpRequest(), $container->getService('http.request'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function specsOfTheApplication(): iterable
+    {
+        yield 'documents another media type' => [
+            '{"paths": {"/endpoint": {"get": {"responses": {"200": {"content": {"text/plain": {}}}}}}}}',
+            'The OpenAPI spec documents this response as text/plain, not application/json.',
+        ];
+        yield 'documents no operation' => ['{"paths": {}}', 'The OpenAPI spec documents no response 200, only .'];
+    }
+
+    #[DataProvider('specsOfTheApplication')]
+    public function testSpecOfTheApplicationIsTheOneTheResponseIsComparedWith(string $spec, string $message): void
+    {
+        $container = ContainerFactory::create(<<<NEON
+            services:
+                - Tomaj\NetteApi\ApiDecider
+                - Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator
+                - Tomaj\NetteApi\Error\DefaultErrorHandler
+                - Tomaj\NetteApi\Test\Testing\Fixtures\StubSpecBuilder('$spec')
+            NEON);
+        $container->getByType(ApiDecider::class)->addApi(new EndpointIdentifier('GET', 1, 'article'), new ArticleHandler(), new NoAuthorization());
+        $response = ApiTester::fromContainer($container)->get('/v1/article?id=1')->send();
+
+        try {
+            $response->assertMatchesOpenApi();
+            $this->fail('the response matched the spec');
+        } catch (AssertionFailedError $error) {
+            $this->assertStringContainsString($message, $error->getMessage());
+        }
+    }
+
+    public function testCookiesAreSentWithTheSettingsOfTheResponseOfTheApplication(): void
+    {
+        Debugger::$productionMode = true;
+        $container = ContainerFactory::create(<<<'NEON'
+            services:
+                - Tomaj\NetteApi\ApiDecider
+                - Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator
+                - Tomaj\NetteApi\Error\DefaultErrorHandler
+                http.response:
+                    create: Nette\Http\Response
+                    setup:
+                        - $cookiePath(/app)
+            NEON);
+        $container->getByType(ApiDecider::class)->addApi(
+            new EndpointIdentifier('GET', 1, 'cookie'),
+            new FixedResponseHandler(200, '', whenSent: static fn (IResponse $response) => $response->setCookie('visit', '1', null)),
+            new NoAuthorization(),
+        );
+
+        ApiTester::fromContainer($container)->get('/v1/cookie')->send()->assertOk()
+            ->assertHeader('Set-Cookie', 'visit=1; path=/app; HttpOnly; SameSite=Lax');
     }
 
     public function testPathOutsideTheRouterIsReadByItsVersion(): void

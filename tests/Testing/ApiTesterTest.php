@@ -49,6 +49,9 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\LoggerSpyHandler;
 use Tomaj\NetteApi\Testing\FrozenClock;
 use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
 use Tracy\Debugger;
+use Tomaj\NetteApi\Input\RequestInput;
+use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
+use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
 
 /**
  * Issue #199: endpoints are tested in the process, through the real pipeline of ApiPresenter
@@ -62,14 +65,19 @@ final class ApiTesterTest extends TestCase
     /** @var list<string> */
     private array $fixtures = [];
 
+    /** @var array<array-key, mixed> */
+    private array $server = [];
+
     #[\Override]
     protected function tearDown(): void
     {
+        $_SERVER = $this->server;
         array_map(unlink(...), array_filter($this->fixtures, is_file(...)));
     }
 
     protected function setUp(): void
     {
+        $this->server = $_SERVER;
         Debugger::$productionMode = false;
         $this->decider = new ApiDecider(new Container());
         $this->api = ApiTester::fromApiDecider($this->decider);
@@ -79,14 +87,14 @@ final class ApiTesterTest extends TestCase
     {
         $this->add('POST', 'dump', new RequestDumpHandler());
 
-        $response = $this->api->post('/v1/dump?page=2&search=a+b')
+        $response = $this->api->post('/v1/dump?page=2&search=a+b?')
             ->withQuery(['tags' => [1, true], 'skipped' => null])
             ->withForm(['count' => 7])
             ->withCookie('session', 'abc')
             ->send();
 
         $this->assertSame(200, $response->status(), $response->body());
-        $this->assertSame(['params' => ['page' => 2, 'tags' => ['1', '1'], 'search' => 'a b', 'count' => 7, 'session' => 'abc']], $response->json());
+        $this->assertSame(['params' => ['page' => 2, 'tags' => ['1', '1'], 'search' => 'a b?', 'count' => 7, 'session' => 'abc']], $response->json());
     }
 
     public function testValueOfAnotherShapeIsLeftOutLikeFromAClient(): void
@@ -315,22 +323,103 @@ final class ApiTesterTest extends TestCase
         $_SERVER['HTTP_X_STALE'] = 'left by the runner';
         $_SERVER['CONTENT_TYPE'] = 'text/left-by-the-runner';
         $_SERVER['PHP_AUTH_USER'] = 'runner';
+        $_SERVER['APP_ENV'] = 'test';
 
-        $this->api->post('/v1/server?page=2')->withForm(['name' => 'Ada'])->send()
+        $this->api->request('post', '/v1/server?page=2')->withForm(['name' => 'Ada'])->send()
             ->assertJsonPath('server', [
+                'REQUEST_METHOD' => 'POST',
                 'REQUEST_URI' => '/v1/server?page=2',
                 'QUERY_STRING' => 'page=2',
                 'HTTP_X_STALE' => null,
                 'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+                'CONTENT_LENGTH' => '8',
                 'PHP_AUTH_USER' => null,
+                'APP_ENV' => 'test',
             ])
-            ->assertJsonPath('request', ['page' => '2', 'name' => 'Ada']);
+            ->assertJsonPath('request', ['page' => '2', 'name' => 'Ada'])
+            ->assertJsonPath('post', ['name' => 'Ada']);
         $this->api->post('/v1/server')->send()->assertJsonPath('server.REQUEST_URI', '/v1/server');
 
         $request = $this->api->getHttpRequest();
         $this->api->post('/v1/server')->withForm(['name' => 'Ada'])->send();
         $this->assertSame(['name' => 'Ada'], $request->getPost());
         $this->assertSame('Ada', $request->getPost('name'));
+    }
+
+    public function testFormIsPostedOnlyByAPostRequestWithAFormContentType(): void
+    {
+        $this->decider->addApi(new EndpointIdentifier('PUT', 1, 'server'), new ServerDumpHandler(), new NoAuthorization());
+        $this->add('POST', 'server', new ServerDumpHandler());
+
+        $this->api->put('/v1/server')->withForm(['name' => 'Ada'])->send()->assertJsonPath('post', []);
+        $this->api->post('/v1/server')->withBody('name=Ada', 'text/plain')->send()->assertJsonPath('post', []);
+        $this->api->post('/v1/server')->withBody('name=Ada', 'Application/X-WWW-Form-Urlencoded')->send()->assertJsonPath('post', ['name' => 'Ada']);
+        $this->api->post('/v1/server')->withHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8')->withForm(['name' => 'Ada'])->send()
+            ->assertJsonPath('server.CONTENT_TYPE', 'application/x-www-form-urlencoded; charset=UTF-8');
+    }
+
+    public function testLengthOfAnUploadIsTheSizeOfItsFiles(): void
+    {
+        $this->add('POST', 'server', new ServerDumpHandler());
+
+        $this->api->post('/v1/server')->withFile('a', $this->file('abc'))->withFile('b', $this->file('defgh'))->send()
+            ->assertJsonPath('server.CONTENT_LENGTH', '8');
+    }
+
+    public function testNothingOfTheBodyStaysAfterTheRequest(): void
+    {
+        $this->add('POST', 'raw', new BodyHandler('raw'));
+        $this->add('POST', 'upload', new UploadHandler());
+
+        $this->api->post('/v1/raw')->withBody('{"name":"Ada"}', 'text/plain')->send()->assertOk();
+        $this->assertSame('', RequestInput::rawContents());
+
+        $this->api->post('/v1/upload')->withForm(['label' => 'Q3'])->withFile('document', $this->file('report'))->send()->assertOk();
+
+        $this->assertNull(RequestInput::mediaType());
+    }
+
+    public function testBufferOfTheResponseIsClosedWhenSendingFails(): void
+    {
+        Debugger::$productionMode = true;
+        $this->add('GET', 'fails', new FixedResponseHandler(200, '', whenSent: static fn (): never => throw new \LogicException('cannot send')));
+        $level = ob_get_level();
+
+        try {
+            $this->api->get('/v1/fails')->send();
+            $this->fail('the response failed to send');
+        } catch (\LogicException $exception) {
+            $this->assertSame('cannot send', $exception->getMessage());
+        } finally {
+            $leaked = ob_get_level() - $level;
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+        $this->assertSame(0, $leaked);
+    }
+
+    public function testErrorDetailFollowsTheConfiguratorOfTheTester(): void
+    {
+        $hidden = new class implements ConfiguratorInterface {
+            public function validateSchema(): bool
+            {
+                return false;
+            }
+
+            public function showErrorDetail(): bool
+            {
+                return false;
+            }
+        };
+        $this->add('GET', 'article', new ArticleHandler());
+
+        $shown = $this->api->get('/v1/article?id=boom')->send();
+        $kept = ApiTester::fromApiDecider($this->decider, outputConfigurator: $hidden)->get('/v1/article?id=boom')->send();
+
+        $this->assertStringContainsString('the database is gone', $shown->body());
+        $this->assertSame(500, $kept->status());
+        $this->assertStringNotContainsString('the database is gone', $kept->body());
     }
 
     public function testEveryMethodOfARequestLeavesItAsItWas(): void

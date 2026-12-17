@@ -213,11 +213,9 @@ final readonly class TestResponse
             Assert::fail($this->message('No endpoint answers this request, so there is no spec to compare with.'));
         }
         $spec = $this->spec($api);
-        $operation = self::at($spec, ['paths', '/endpoint', strtolower($api->getEndpoint()->getMethod())]);
-        Assert::assertIsArray($operation, $this->message('The OpenAPI spec documents no operation for this request.'));
-        $responses = self::at($operation, ['responses']);
+        $responses = self::at($spec, ['paths', '/endpoint', strtolower($api->getEndpoint()->getMethod()), 'responses']);
         $responses = is_array($responses) ? $responses : [];
-        $documented = $responses[$this->status] ?? $responses['default'] ?? null;
+        $documented = $responses[$this->status] ?? null;
         Assert::assertIsArray($documented, $this->message(sprintf(
             'The OpenAPI spec documents no response %d, only %s. Add an output for it to outputs() of the handler.',
             $this->status,
@@ -279,7 +277,7 @@ final readonly class TestResponse
     private function assertSchema(string $schema, string $message): void
     {
         $result = new JsonSchemaValidator()->validate($this->decode(false), $schema);
-        Assert::assertTrue($result->isOk(), $this->message($message . ' ' . implode('; ', array_map(TypeHelper::toString(...), $result->getErrors()))));
+        Assert::assertTrue($result->isOk(), $this->message($message . ' ' . implode('; ', TypeHelper::toStringList($result->getErrors()))));
     }
 
     /**
@@ -313,15 +311,10 @@ final readonly class TestResponse
             return $schema;
         }
         $nullable = ($schema['nullable'] ?? null) === true;
-        if ($nullable) {
-            unset($schema['nullable']);
-        }
         $schema = array_map(self::jsonSchema(...), $schema);
-        // an empty properties or components section has to stay a JSON object
-        foreach (['properties', 'schemas'] as $key) {
-            if (($schema[$key] ?? null) === []) {
-                unset($schema[$key]);
-            }
+        // an empty properties section would be encoded as a JSON list, not an object
+        if (($schema['properties'] ?? null) === []) {
+            unset($schema['properties']);
         }
 
         return $nullable ? ['anyOf' => [$schema, ['type' => 'null']]] : $schema;
@@ -380,10 +373,7 @@ final readonly class TestResponse
             return $actual;
         }
         $result = [];
-        foreach ($expected as $key => $value) {
-            if (!array_key_exists($key, $actual)) {
-                continue;
-            }
+        foreach (array_intersect_key($expected, $actual) as $key => $value) {
             $result[$key] = is_array($value) && is_array($actual[$key]) ? self::subset($value, $actual[$key]) : $actual[$key];
         }
         return $result;

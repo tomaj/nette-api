@@ -17,10 +17,10 @@ final class ServerDumpHandler extends BaseHandler
     public function handle(array $params): ResponseInterface
     {
         $server = [];
-        foreach (['REQUEST_URI', 'QUERY_STRING', 'HTTP_X_STALE', 'CONTENT_TYPE', 'PHP_AUTH_USER'] as $key) {
+        foreach (['REQUEST_METHOD', 'REQUEST_URI', 'QUERY_STRING', 'HTTP_X_STALE', 'CONTENT_TYPE', 'CONTENT_LENGTH', 'PHP_AUTH_USER', 'APP_ENV'] as $key) {
             $server[$key] = $_SERVER[$key] ?? null;
         }
 
-        return new JsonApiResponse(200, ['server' => $server, 'request' => $_REQUEST]);
+        return new JsonApiResponse(200, ['server' => $server, 'request' => $_REQUEST, 'post' => $_POST]);
     }
 }

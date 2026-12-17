@@ -259,7 +259,7 @@ final readonly class ApiTester
         try {
             $response->send($this->httpRequest, $recording);
         } finally {
-            $content = (string) ob_get_clean();
+            $content = ob_get_clean() ?: '';
         }
 
         return new TestResponse(
@@ -301,20 +301,23 @@ final readonly class ApiTester
     {
         $params = $this->router?->match($this->httpRequest);
         if (!isset($params['version'], $params['package'])) {
-            if (preg_match('~/v(?<version>\d+(?:\.\d+)*)/(?<package>[^/]+)(?:/(?<apiAction>[^/]+))?(?:/(?<params>.+?))?/?$~D', rawurldecode($path), $match) !== 1) {
+            if (preg_match('~/v(?<version>\d+(?:\.\d+)*)/(?<package>[^/]+)(?:/(?<apiAction>[^/]+))?(?:/(?<params>.+?))?/?$~', rawurldecode($path), $match) !== 1) {
                 throw new \InvalidArgumentException("ApiTester: '$path' is not the path of an endpoint. Write it as in the router, for example '/api/v1/users', or '/v1/users' without a router.");
             }
-            $params = $query + ['action' => 'default'];
+            $params = [];
+            foreach ($query as $key => $value) {
+                // PHP turns a query key of digits only into an int
+                $params[(string) $key] = $value;
+            }
             foreach (['version', 'package', 'apiAction', 'params'] as $name) {
                 if (($match[$name] ?? '') !== '') {
                     $params[$name] = $match[$name];
                 }
             }
         }
-        $presenter = $params['presenter'] ?? self::PRESENTER;
         unset($params['presenter']);
 
-        return new ApplicationRequest(is_string($presenter) ? $presenter : self::PRESENTER, $method, array_combine(array_map(strval(...), array_keys($params)), $params));
+        return new ApplicationRequest(self::PRESENTER, $method, $params);
     }
 
     /**
