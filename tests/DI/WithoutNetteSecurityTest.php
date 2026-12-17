@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\Test\DI;
 
 use Nette\Application\Request;
 use Nette\DI\InvalidConfigurationException;
+use Nette\Security\IIdentity;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Response\JsonApiResponse;
@@ -67,7 +68,7 @@ final class WithoutNetteSecurityTest extends TestCase
                 endpoints:
                     - {method: GET, version: 1, package: hello, handler: Tomaj\NetteApi\Test\DI\Fixtures\GreetingHandler('Hi'), authorization: Tomaj\NetteApi\Authorization\BearerTokenAuthorization}
             NEON);
-        $this->assertFalse(interface_exists('Nette\Security\IIdentity'), 'nette/security is hidden from this process');
+        $this->assertFalse(interface_exists(IIdentity::class), 'nette/security is hidden from this process');
         $presenter = $container->getService('api.presenter');
         $this->assertInstanceOf(ApiPresenter::class, $presenter);
         $request = new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'hello', 'apiAction' => null]);
@@ -81,7 +82,6 @@ final class WithoutNetteSecurityTest extends TestCase
         $response = $presenter->run($request);
         $this->assertInstanceOf(JsonApiResponse::class, $response);
         $this->assertSame([401, ['status' => 'error', 'message' => "Token doesn't exists or isn't active"]], [$response->getCode(), $response->getPayload()]);
-
     }
 
     public function testAnOwnForbiddenAuthorizationWorksWithoutThePackage(): void

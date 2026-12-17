@@ -97,7 +97,7 @@ final class TokenIdentityTest extends TestCase
         $authorization = self::create($kind, $identities);
         self::send($kind, 'token-of-anna-the-admin');
         $this->assertTrue($authorization->authorized());
-        $this->assertNotNull($authorization->getSecurityIdentity());
+        $this->assertInstanceOf(IIdentity::class, $authorization->getSecurityIdentity());
 
         self::send($kind, 'token-that-nobody-has');
         $this->assertFalse($authorization->authorized());

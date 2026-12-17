@@ -171,13 +171,9 @@ final class AclAuthorization implements IdentityAuthorizationInterface, Authoriz
             return true;
         }
 
-        assert($this->authorizator !== null, 'accept() refuses a resource rule without an authorizator');
-        foreach ($roles as $role) {
-            if ($this->authorizator->isAllowed($role, $rule->resource, $rule->privilege)) {
-                return true;
-            }
-        }
+        $authorizator = $this->authorizator;
+        assert($authorizator !== null, 'accept() refuses a resource rule without an authorizator');
 
-        return false;
+        return array_any($roles, static fn (string $role): bool => $authorizator->isAllowed($role, $rule->resource, $rule->privilege));
     }
 }

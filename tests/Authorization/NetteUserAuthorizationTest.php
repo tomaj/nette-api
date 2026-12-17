@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Authorization;
 
+use Nette\Security\IIdentity;
 use Nette\Security\SimpleIdentity;
 use Nette\Security\User;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +52,7 @@ final class NetteUserAuthorizationTest extends TestCase
         $this->assertTrue($authorization->authorized());
 
         $user->logout(false);
-        $this->assertNotNull($user->getIdentity());
+        $this->assertInstanceOf(IIdentity::class, $user->getIdentity());
         $this->assertFalse($authorization->authorized());
         $this->assertNull($authorization->getSecurityIdentity());
         $this->assertNull($authorization->getIdentity());

@@ -7,6 +7,8 @@ namespace Tomaj\NetteApi\Test\Middleware;
 use Nette\Security\SimpleIdentity;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
@@ -33,7 +35,7 @@ final class AuthorizationMiddlewareTest extends TestCase
 {
     use LogDirectory;
 
-    /** @var \Psr\Http\Server\RequestHandlerInterface&object{seen: \Psr\Http\Message\ServerRequestInterface|null} */
+    /** @var RequestHandlerInterface&object{seen: ServerRequestInterface|null} */
     private object $next;
 
     private function process(ApiAuthorizationInterface $authorization, ?ApiHandlerInterface $handler = null): ResponseInterface
@@ -87,7 +89,7 @@ final class AuthorizationMiddlewareTest extends TestCase
         $response = $this->process(new AclAuthorization(new GivenCaller(true, $clara), [new Authorize(resource: 'article', privilege: 'publish')], new NewsroomPermission()));
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertNotNull($this->next->seen);
+        $this->assertInstanceOf(ServerRequestInterface::class, $this->next->seen);
         $this->assertSame('user-3', $this->next->seen->getAttribute(RequestAttributes::IDENTITY));
         $this->assertSame($clara, $this->next->seen->getAttribute(RequestAttributes::SECURITY_IDENTITY));
     }
@@ -97,7 +99,7 @@ final class AuthorizationMiddlewareTest extends TestCase
         $response = $this->process(new NoAuthorization());
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertNotNull($this->next->seen);
+        $this->assertInstanceOf(ServerRequestInterface::class, $this->next->seen);
         $this->assertSame(
             [RequestAttributes::IDENTITY => null, RequestAttributes::SECURITY_IDENTITY => null],
             array_intersect_key($this->next->seen->getAttributes(), [RequestAttributes::IDENTITY => true, RequestAttributes::SECURITY_IDENTITY => true]),
@@ -145,6 +147,6 @@ final class AuthorizationMiddlewareTest extends TestCase
         $response = $this->process(new AclAuthorization($anna, [new Authorize(role: 'admin')]), new AdminReportHandler());
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertNotNull($this->next->seen);
+        $this->assertInstanceOf(ServerRequestInterface::class, $this->next->seen);
     }
 }

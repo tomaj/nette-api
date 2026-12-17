@@ -42,6 +42,20 @@ final class SecuritySchemeBuilderTest extends TestCase
     }
 
     /**
+     * The authorizations rules can be added to, with the schemes provideAuthorizations() expects of them
+     *
+     * @return \Iterator<string, array{IdentityAuthorizationInterface, array<string, array<string, string>>}>
+     */
+    public static function provideAuthorizationsThatKnowTheCaller(): \Iterator
+    {
+        foreach (self::provideAuthorizations() as $name => [$authorization, $expectedScheme]) {
+            if ($authorization instanceof IdentityAuthorizationInterface) {
+                yield $name => [$authorization, $expectedScheme];
+            }
+        }
+    }
+
+    /**
      * @param array<string, array<string, string>> $expectedScheme
      */
     #[DataProvider('provideAuthorizations')]
@@ -78,13 +92,9 @@ final class SecuritySchemeBuilderTest extends TestCase
     /**
      * Issue 208: role and ACL rules do not change how the caller signs in, the scheme is the one of the authorization they wrap
      */
-    #[DataProvider('provideAuthorizations')]
-    public function testRulesKeepTheSchemeOfTheAuthorizationTheyWrap(ApiAuthorizationInterface $authorization, array $expectedScheme): void
+    #[DataProvider('provideAuthorizationsThatKnowTheCaller')]
+    public function testRulesKeepTheSchemeOfTheAuthorizationTheyWrap(IdentityAuthorizationInterface $authorization, array $expectedScheme): void
     {
-        if (!$authorization instanceof IdentityAuthorizationInterface) {
-            $this->assertInstanceOf(BasicAuthentication::class, $authorization, 'only Basic knows no identity');
-            return;
-        }
         $acl = new AclAuthorization($authorization, [new Authorize(role: 'admin')]);
         $builder = new SecuritySchemeBuilder();
 
