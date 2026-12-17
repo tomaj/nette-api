@@ -169,7 +169,7 @@ Stav, hlavičky a telo prvej odpovede tak, ako boli poslané. Opakovanie ich dos
 | --- | --- |
 | `2xx`, `3xx` a `4xx` handlera | áno, `404` alebo `422` handlera sa posiela znova ako úspech |
 | `5xx` alebo výnimka handlera | nie, kľúč je voľný a opakovanie spustí handler znova |
-| požiadavka odmietnutá pred handlerom: `400` neplatného vstupu, `401`, `403`, `415`, `429` | nie, požiadavka si kľúč nevezme; klient ju opraví a pošle s rovnakým kľúčom |
+| požiadavka odmietnutá pred handlerom: `400` neplatného vstupu, `401`, `403`, `410` endpointu [po dátume sunsetu](/sk/guide/deprecation#_410-gone-po-datume-sunsetu), `415`, `429` | nie, požiadavka si kľúč nevezme; klient ju opraví a pošle s rovnakým kľúčom |
 | hlavičky `Set-Cookie` | nie, zvyšok odpovede sa uchová bez nich |
 
 Opakovaná požiadavka prejde obmedzením požiadaviek, autorizáciou a validáciou vstupu ako každá iná a [zaloguje sa](/sk/guide/logging). Preskočí sa len handler a kontrola výstupu.

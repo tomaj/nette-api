@@ -169,7 +169,7 @@ The status, the headers and the body of the first response, as they were sent. A
 | --- | --- |
 | `2xx`, `3xx` and `4xx` of the handler | yes, a `404` or a `422` of the handler is sent again like a success |
 | `5xx`, or an exception of the handler | no, the key is free and the retry runs the handler again |
-| a request refused before the handler: `400` of invalid input, `401`, `403`, `415`, `429` | no, the request takes no key; the client corrects it and sends it with the same key |
+| a request refused before the handler: `400` of invalid input, `401`, `403`, `410` of an endpoint [after its sunset date](/guide/deprecation#_410-gone-after-the-sunset-date), `415`, `429` | no, the request takes no key; the client corrects it and sends it with the same key |
 | `Set-Cookie` headers | no, the rest of the response is kept without them |
 
 A repeated request goes through the rate limit, the authorization and the input validation like any other, and it is [logged](/guide/logging). Only the handler and the output check are skipped.
