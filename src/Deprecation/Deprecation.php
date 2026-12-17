@@ -108,7 +108,7 @@ final readonly class Deprecation
     /**
      * A date as written in the docs: the day when it is midnight UTC, otherwise the day and the time in UTC
      */
-    public static function day(\DateTimeImmutable $date): string
+    private static function day(\DateTimeImmutable $date): string
     {
         $utc = $date->setTimezone(new \DateTimeZone('UTC'));
         return $utc->format('H:i:s') === '00:00:00' ? $utc->format('Y-m-d') : $utc->format('Y-m-d H:i:s') . ' UTC';
@@ -124,7 +124,8 @@ final readonly class Deprecation
         foreach (['!Y-m-d', 'Y-m-d\TH:i:sP'] as $format) {
             $date = \DateTimeImmutable::createFromFormat($format, $value, $utc);
             $errors = \DateTimeImmutable::getLastErrors();
-            if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+            // getLastErrors() is false unless there was an error or a warning, such as for 2026-02-31 rolled over to March
+            if ($date !== false && $errors === false) {
                 return $date;
             }
         }

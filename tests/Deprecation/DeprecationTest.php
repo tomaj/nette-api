@@ -58,12 +58,21 @@ final class DeprecationTest extends TestCase
         yield 'a path' => ['/v2/users', '/v2/users'];
         yield 'an absolute URL' => ['https://api.example.com/v2/users', 'https://api.example.com/v2/users'];
         yield 'a method and an absolute URL' => ['POST http://localhost/v2/users', 'http://localhost/v2/users'];
+        yield 'a scheme in capitals (RFC 3986 reads it the same)' => ['HTTPS://api.example.com/v2/users', 'HTTPS://api.example.com/v2/users'];
     }
 
     #[DataProvider('replacements')]
     public function testTheReplacementIsALinkTarget(string $replacement, string $target): void
     {
         $this->assertSame(sprintf('<%s>; rel="successor-version"', $target), new Deprecation('2026-11-01', replacement: $replacement)->headers()['Link'][0]);
+    }
+
+    public function testALinkMayWriteItsSchemeInCapitals(): void
+    {
+        $this->assertSame(
+            '<HTTPS://api.example.com/docs>; rel="deprecation"',
+            new Deprecation('2026-11-01', link: 'HTTPS://api.example.com/docs')->headers()['Link'][0],
+        );
     }
 
     /**
