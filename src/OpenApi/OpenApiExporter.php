@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi\OpenApi;
 use Symfony\Component\Yaml\Yaml;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\Link\ApiLink;
 
 /**
@@ -31,6 +32,7 @@ final readonly class OpenApiExporter
         private ?string $version = null,
         private array $initData = [],
         private array $allowedEndpoints = [],
+        private ?CachingConfig $caching = null,
     ) {
     }
 
@@ -52,7 +54,7 @@ final readonly class OpenApiExporter
      */
     public function spec(?string $version = null): array
     {
-        $builder = $this->specBuilder ?? new SpecBuilder();
+        $builder = $this->specBuilder ?? new SpecBuilder(new PathBuilder(caching: $this->caching));
 
         return $builder->build(
             $this->apiDecider->getApis(),

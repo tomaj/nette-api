@@ -13,9 +13,10 @@ use Nette\SmartObject;
  * @method mixed __call(string $name, array<mixed> $args)
  * @method static void __callStatic(string $name, array<mixed> $args)
  */
-class XmlApiResponse implements ResponseInterface
+class XmlApiResponse implements CacheableResponseInterface
 {
     use SmartObject;
+    use CacheableResponse;
 
     public function __construct(private int $code, private string $data, private DateTimeInterface|false|null $expiration = null)
     {
@@ -42,10 +43,12 @@ class XmlApiResponse implements ResponseInterface
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
         $httpResponse->setContentType('text/xml');
-        if ($this->expiration !== false) {
+        // the expiration sends Cache-Control too, withCacheControl() replaces it
+        if ($this->expiration !== false && $this->cacheControl === null) {
             $httpResponse->setExpiration($this->getExpiration() ? $this->getExpiration()->format('c') : null);
         }
 
+        $this->sendCachingHeaders($httpResponse, $this->data);
         $httpResponse->setHeader('Content-Length', (string) strlen($this->data));
 
         echo $this->data;

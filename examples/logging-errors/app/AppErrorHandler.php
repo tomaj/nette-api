@@ -68,4 +68,9 @@ final class AppErrorHandler implements ErrorHandlerInterface
     {
         return $this->inner->handleUnsupportedMediaType($detail);
     }
+
+    public function handlePreconditionFailed(): ResponseInterface
+    {
+        return $this->inner->handlePreconditionFailed();
+    }
 }

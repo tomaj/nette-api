@@ -158,6 +158,11 @@ final class HttpBridge
             return $placeholder;
         }
 
+        return $this->record($response, $code);
+    }
+
+    private function record(IResponse $response, int $code): PsrResponse
+    {
         $recording = new RecordingHttpResponse($this->httpResponse);
         $recording->setCode($code);
         $body = '';
@@ -183,6 +188,31 @@ final class HttpBridge
         }
 
         return $psr->withBody($this->factory->createStream($body));
+    }
+
+    /** The response of this library behind a PSR-7 response that response() left unrendered, null for any other */
+    public function unrendered(PsrResponse $response): ?IResponse
+    {
+        $origin = $this->unrendered[$response->getBody()] ?? null;
+        return $origin !== null && $origin['code'] === $response->getStatusCode() ? $origin['response'] : null;
+    }
+
+    /**
+     * A response that response() left unrendered, with the headers and the body it sends; any other one is returned as it is.
+     * For a stage of the library that has to read them.
+     */
+    public function render(PsrResponse $response): PsrResponse
+    {
+        $origin = $this->unrendered($response);
+        if ($origin === null) {
+            return $response;
+        }
+
+        $rendered = $this->record($origin, $response->getStatusCode());
+        foreach ($response->getHeaders() as $name => $values) {
+            $rendered = $rendered->withAddedHeader((string) $name, $values);
+        }
+        return $rendered;
     }
 
     /**

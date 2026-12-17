@@ -143,6 +143,20 @@ final class ProblemDetailsErrorHandlerTest extends TestCase
         $this->assertSame('Too many requests.', $problem->detail);
     }
 
+    /** issue 202: a failed If-Match */
+    public function testPreconditionFailed(): void
+    {
+        $response = $this->handler(false, 'https://e.com/p/')->handlePreconditionFailed();
+
+        $this->assertSame(412, $response->getCode());
+        $this->assertSame([
+            'type' => 'https://e.com/p/precondition-failed',
+            'status' => 412,
+            'title' => 'Precondition Failed',
+            'detail' => 'The resource has another version than the request expects.',
+        ], $response->getProblem()->toArray());
+    }
+
     public function testEveryResponseMatchesTheOpenApiSchema(): void
     {
         $handler = $this->handler(true, 'https://e.com/p/');
@@ -157,6 +171,7 @@ final class ProblemDetailsErrorHandlerTest extends TestCase
             $handler->handleAuthorizationException(new RuntimeException('secret'), []),
             $handler->handleNotFound(new EndpointIdentifier('GET', 1, 'missing')),
             $handler->handleRateLimit(new RateLimitResponse(100, 0, 42)),
+            $handler->handlePreconditionFailed(),
         ];
         $schema = json_encode(ResponseBuilder::problemDetailsSchema(), JSON_THROW_ON_ERROR);
         foreach ($responses as $response) {

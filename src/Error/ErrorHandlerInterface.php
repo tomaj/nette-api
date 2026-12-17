@@ -73,4 +73,9 @@ interface ErrorHandlerInterface
      * Body content type is missing or not accepted by the handler (415)
      */
     public function handleUnsupportedMediaType(string $detail): ResponseInterface;
+
+    /**
+     * If-Match or If-None-Match of the request does not fit the current version (412)
+     */
+    public function handlePreconditionFailed(): ResponseInterface;
 }

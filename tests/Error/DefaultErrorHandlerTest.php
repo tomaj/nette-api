@@ -103,6 +103,14 @@ final class DefaultErrorHandlerTest extends TestCase
         $this->assertSame(['status' => 'error', 'message' => 'Unknown api endpoint'], $response->getPayload());
     }
 
+    /** issue 202: a failed If-Match */
+    public function testPreconditionFailed(): void
+    {
+        $response = new DefaultErrorHandler(new StaticConfigurator(true))->handlePreconditionFailed();
+        $this->assertSame(412, $response->getCode());
+        $this->assertSame(['status' => 'error', 'message' => 'precondition failed'], $response->getPayload());
+    }
+
     public function testRateLimit(): void
     {
         $response = new DefaultErrorHandler(new StaticConfigurator(true))->handleRateLimit(new RateLimitResponse(10, 0, 30));

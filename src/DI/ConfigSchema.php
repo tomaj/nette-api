@@ -18,7 +18,8 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'deprecation', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'deprecation', 'caching', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        'caching' => ['defaultCacheControl', 'autoETag'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
@@ -122,6 +123,9 @@ final readonly class ConfigSchema implements Schema
         'endpoints.*.deprecation.sunset' => 'Use a date not before since, for example sunset: 2027-06-30.',
         'endpoints.*.deprecation.link' => 'Use an absolute http(s) URL, for example link: https://api.example.com/docs/migrate-v2.',
         'endpoints.*.deprecation.replacement' => 'Use a path or an absolute URL, optionally after a method, for example replacement: GET /v2/users.',
+        'caching' => 'caching is a map, for example caching: {defaultCacheControl: no-store, autoETag: true}.',
+        'caching.defaultCacheControl' => 'Use a Cache-Control value, for example defaultCacheControl: no-store.',
+        'caching.autoETag' => 'Use true or false.',
         'security' => 'security is a map, for example security: {identityResolver: App\Api\TokenIdentityResolver}.',
         'defaults' => 'defaults is a map, for example defaults: {authorization: bearer}.',
         'openapi' => 'openapi is a map, for example openapi: {export: %appDir%/../openapi.yaml}.',
