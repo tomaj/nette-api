@@ -89,6 +89,15 @@ final class CachingBuilderTest extends TestCase
         $this->assertSame(['description' => 'Precondition failed: If-Match does not name the current version'], $responses[412]);
     }
 
+    public function testAnOwnDescriptionOfThe304AndThe412IsKept(): void
+    {
+        $read = $this->responses('GET', [new JsonOutput(200, self::SCHEMA)->documentCaching(), new JsonOutput(304, self::SCHEMA, 'Still the same list')]);
+        $write = $this->responses('PUT', [new JsonOutput(200, self::SCHEMA)->documentCaching(), new JsonOutput(412, self::SCHEMA, 'Somebody was faster')]);
+
+        $this->assertSame('Still the same list', $read[304]['description']);
+        $this->assertSame('Somebody was faster', $write[412]['description']);
+    }
+
     public function testADeclaredErrorResponseGetsNoCachingHeaders(): void
     {
         $responses = $this->responses('GET', [new JsonOutput(404, self::SCHEMA)->documentCaching(), new JsonOutput(200, self::SCHEMA)], new CachingConfig('no-store'));

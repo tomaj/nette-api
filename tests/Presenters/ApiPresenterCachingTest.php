@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi\Test\Presenters;
 use Closure;
 use DateTimeImmutable;
 use Nette\Application\Request;
+use Nette\Application\UI\ITemplate;
 use Nette\DI\Container;
 use Nette\Http\IRequest;
 use Nette\Http\Request as HttpRequest;
@@ -26,6 +27,7 @@ use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
+use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Response\HtmlApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
@@ -178,7 +180,7 @@ final class ApiPresenterCachingTest extends TestCase
         $handle = static function (BaseHandler $handler) use (&$built): ResponseInterface {
             $updated = new DateTimeImmutable('2026-01-15T10:00:00+00:00');
             $cache = CacheControl::private();
-            if ($notModified = $handler->testNotModified('v1', $updated, false, $cache)) {
+            if ($notModified = $handler->testNotModified('v1', $updated, cacheControl: $cache)) {
                 return $notModified;
             }
             $built++;
@@ -192,6 +194,60 @@ final class ApiPresenterCachingTest extends TestCase
         $this->assertSame('Thu, 15 Jan 2026 10:00:00 GMT', $headers['last-modified']);
         $this->assertSame('private', $headers['cache-control']);
         $this->assertSame([200, 1], [$this->call($handle, ['If-None-Match' => '"v0"'])[0], $built]);
+    }
+
+    public function testThe304OfNotModifiedIsNotCheckedAgainstTheDeclaredOutputs(): void
+    {
+        $handler = new class extends BaseHandler {
+            public function outputs(): array
+            {
+                return [new JsonOutput(200, '{"type": "object"}')];
+            }
+
+            public function handle(array $params): ResponseInterface
+            {
+                return $this->notModified('v1') ?? new JsonApiResponse(200, ['id' => 1]);
+            }
+        };
+        $presenter = $this->presenter(static fn (): ResponseInterface => new JsonApiResponse(200, []), 'GET', ['If-None-Match' => '"v1"']);
+        $presenter->apiDecider->addApi(new EndpointIdentifier('GET', '1', 'declared'), $handler, new NoAuthorization());
+
+        $this->assertSame(304, $this->send($presenter, 'GET', 'declared')[0]);
+    }
+
+    /** a handler called without the presenter, as a unit test of an application does */
+    public function testAHandlerWithoutARequestAnswersNothing(): void
+    {
+        $handler = $this->handler(static fn (): ResponseInterface => new JsonApiResponse(200, []));
+
+        $this->assertNull($handler->testNotModified('v1'));
+        $this->assertNull($handler->testPreconditionFailed('v1'));
+    }
+
+    public function testATemplateIsRenderedWithItsCachingHeaders(): void
+    {
+        $template = new class implements ITemplate {
+            public function render(): void
+            {
+                echo '<h1>Article</h1>';
+            }
+
+            public function setFile(string $file): static
+            {
+                return $this;
+            }
+
+            public function getFile(): ?string
+            {
+                return null;
+            }
+        };
+
+        [, $own, $body] = $this->call(static fn (): ResponseInterface => new TextApiResponse(200, $template)->withETag('v1'));
+        $this->assertSame(['"v1"', '<h1>Article</h1>'], [$own['etag'], $body]);
+
+        [, $automatic, $body] = $this->call(static fn (): ResponseInterface => new TextApiResponse(200, $template)->withETag());
+        $this->assertSame(['"' . hash('sha256', '<h1>Article</h1>') . '"', '<h1>Article</h1>'], [$automatic['etag'], $body]);
     }
 
     public function testNotModifiedWorksWithOneValidator(): void
@@ -410,9 +466,9 @@ final class ApiPresenterCachingTest extends TestCase
                 return ($this->respond)($this);
             }
 
-            public function testNotModified(?string $etag = null, ?DateTimeImmutable $lastModified = null, bool $weak = false, ?CacheControl $cacheControl = null): ?ResponseInterface
+            public function testNotModified(mixed ...$arguments): ?ResponseInterface
             {
-                return $this->notModified($etag, $lastModified, $weak, $cacheControl);
+                return $this->notModified(...$arguments);
             }
 
             public function testPreconditionFailed(?string $etag): ?ResponseInterface
