@@ -102,6 +102,8 @@ api:
 
 It only reads the login state. It logs nobody in or out, and a request without a login answers `401 User is not logged in`.
 
+The browser sends the session cookie with requests from other websites too, so restrict such endpoints to JSON with `#[Consumes('application/json')]` and keep `SameSite` on the cookie, as [Forms and cookie-authenticated endpoints](/guide/typed-input-body#forms-and-cookie-authenticated-endpoints) explains.
+
 ### Your own authorization
 
 Implement `IdentityAuthorizationInterface`: `authorized()`, `getErrorMessage()`, `getIdentity()` with a string for the [rate limit](/guide/rate-limit), and `getSecurityIdentity()` with the `IIdentity`, or `null` before a successful `authorized()`.

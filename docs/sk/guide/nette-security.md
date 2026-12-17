@@ -102,6 +102,8 @@ api:
 
 Stav prihlásenia iba číta. Nikoho neprihlási ani neodhlási a požiadavka bez prihlásenia odpovie `401 User is not logged in`.
 
+Prehliadač posiela session cookie aj s požiadavkami z iných webov, preto také endpointy obmedzte na JSON cez `#[Consumes('application/json')]` a nastavte cookie `SameSite`, ako vysvetľuje časť [Formuláre a endpointy autentifikované cez cookie](/sk/guide/typed-input-body#formulare-a-endpointy-autentifikovane-cez-cookie).
+
 ### Vlastná autorizácia
 
 Implementujte `IdentityAuthorizationInterface`: `authorized()`, `getErrorMessage()`, `getIdentity()` s reťazcom pre [obmedzenie požiadaviek](/sk/guide/rate-limit) a `getSecurityIdentity()` s `IIdentity`, alebo `null` pred úspešným `authorized()`.
