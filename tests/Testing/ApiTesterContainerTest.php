@@ -67,14 +67,16 @@ final class ApiTesterContainerTest extends TestCase
     public function testEndpointAfterItsSunsetAnswersWithTheProblemDetailsOfTheApplication(): void
     {
         $container = ContainerFactory::create(<<<'NEON'
+            services:
+                router: Tomaj\NetteApi\Test\Testing\Fixtures\RouterFactory::create
             api:
                 errors: {format: problemDetails}
                 deprecation: {gone: true}
                 endpoints:
-                    - {method: GET, version: 1, package: old, handler: Tomaj\NetteApi\Handlers\EchoHandler, authorization: false, deprecation: {since: '2020-01-01 00:00:00 UTC', sunset: '2021-01-01 00:00:00 UTC'}}
+                    - {method: GET, version: 1, package: old, handler: Tomaj\NetteApi\Handlers\EchoHandler, authorization: false, deprecation: {since: '2020-01-01', sunset: '2021-01-01'}}
             NEON, application: true);
 
-        ApiTester::fromContainer($container)->get('/api/v1/old?status=ok')->send()
+        ApiTester::fromContainer($container)->get('/backend/v1/old?status=ok')->send()
             ->assertProblem(410)
             ->assertHeader('Sunset', 'Fri, 01 Jan 2021 00:00:00 GMT');
     }

@@ -40,6 +40,10 @@ use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\Testing\DiscardingLogger;
 use Tomaj\NetteApi\Testing\FakeTokenRepository;
 use Tracy\ILogger;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Test\Testing\Fixtures\LoggerSpyHandler;
 use Tomaj\NetteApi\Testing\FrozenClock;
 use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
@@ -399,7 +403,7 @@ final class ApiTesterTest extends TestCase
 
     public function testCallerOfADeprecatedEndpointGetsItsHeaders(): void
     {
-        $deprecation = new Deprecation('2026-01-01 00:00:00 UTC', '2099-01-01 00:00:00 UTC');
+        $deprecation = new Deprecation('2026-01-01', '2099-01-01');
         $this->decider->addApi(new EndpointIdentifier('GET', 1, 'echo'), new EchoHandler(), new BearerTokenAuthorization(new FakeTokenRepository(), new IpDetector()), deprecation: $deprecation);
 
         $this->api->get('/v1/echo?status=ok')->asUser(1)->send()
@@ -410,9 +414,17 @@ final class ApiTesterTest extends TestCase
 
     public function testHeaderNamedWithDigitsOnly(): void
     {
-        $this->add('GET', 'dump', new RequestDumpHandler());
+        $stamp = new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                return $handler->handle($request)->withHeader('123', $request->getHeaderLine('456'));
+            }
+        };
+        $this->decider->addApi(new EndpointIdentifier('GET', 1, 'echo'), new EchoHandler(), new NoAuthorization(), middlewares: [$stamp]);
 
-        $this->api->get('/v1/dump')->withHeaders(['123' => 'x'])->send()->assertOk();
+        $this->api->get('/v1/echo?status=ok')->withHeaders(['456' => 'x'])->send()
+            ->assertHeader('123', 'x')
+            ->assertHeader('Content-Type');
     }
 
     public function testWithoutALogDirectoryNothingIsLogged(): void
