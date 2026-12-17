@@ -44,6 +44,7 @@ Keep only one error handler service: with two, Nette DI cannot autowire `ErrorHa
 | `authorized()` is false, `handleAuthorization()` | `401` | `unauthorized` | `getErrorMessage()` | |
 | the caller is known and not allowed, `handleForbidden()` | `403` | `forbidden` | `getErrorMessage()`, `Access denied` for a [role or ACL rule](/guide/nette-security) | |
 | unknown endpoint, `handleNotFound()` | `404` | `not-found` | `Unknown api endpoint` | |
+| [precondition](/guide/caching) failed, `handlePreconditionFailed()` | `412` | `precondition-failed` | `The resource has another version than the request expects.` | |
 | rate limit reached, `handleRateLimit()` | `429` | `rate-limited` | `Too many requests.`, plus `Retry after N seconds.` when known | `limit`, `retryAfter` when known |
 | endpoint past its sunset date with `gone` on, `handleGone()` | `410` | `gone` | `This api endpoint is gone` | |
 | body content type not accepted, `handleUnsupportedMediaType()` | `415` | `unsupported-media-type` | the received type and the accepted types | |

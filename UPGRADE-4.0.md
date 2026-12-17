@@ -239,6 +239,12 @@ public function handlePreconditionFailed(): ResponseInterface
 }
 ```
 
+## New methods of handlers and responses
+
+`BaseHandler` has new `final` methods: `notModified()`, `preconditionFailed()` and `setPreconditions()`. A handler with a method of the same name no longer loads, rename it.
+
+`JsonApiResponse`, `XmlApiResponse`, `TextApiResponse`, `HtmlApiResponse` and `RedirectResponse` have new `withETag()`, `withLastModified()`, `withCacheControl()`, `getETag()`, `getLastModified()`, `getCacheControl()` and `hasValidators()`. Check your subclasses of them for methods of the same name.
+
 ## HEAD requests reach GET endpoints
 
 A `HEAD` request to a URL with a `GET` endpoint and no `HEAD` endpoint of its own used to get `404`. Now it runs the `GET` endpoint, with its authorization, rate limit and `handle()`, and answers with its status and headers without a body. A `GET` handler that counts or changes something does it for `HEAD` too.

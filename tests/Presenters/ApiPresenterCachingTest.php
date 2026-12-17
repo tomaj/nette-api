@@ -14,11 +14,14 @@ use Nette\Http\Request as HttpRequest;
 use Nette\Http\Response as HttpResponse;
 use Nette\Http\UrlScript;
 use Nyholm\Psr7\Response;
+use Nyholm\Psr7\Stream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface as PsrResponse;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Caching\CacheControl;
@@ -29,6 +32,7 @@ use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
+use Tomaj\NetteApi\Psr\HttpBridge;
 use Tomaj\NetteApi\Response\HtmlApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\RedirectResponse;
@@ -433,6 +437,75 @@ final class ApiPresenterCachingTest extends TestCase
         [, $headers] = $this->send($presenter, 'GET', 'psr');
 
         $this->assertSame('private', $headers['cache-control']);
+    }
+
+    /** a middleware of the project has the response rendered before the default is applied */
+    public function testTheDefaultCacheControlAppliesInAProjectWithItsOwnMiddleware(): void
+    {
+        $sent = [];
+        foreach ([new JsonApiResponse(200, []), new XmlApiResponse(200, '<a/>'), new JsonApiResponse(200, [])->withCacheControl(CacheControl::private())] as $response) {
+            $presenter = $this->presenter(static fn (): ResponseInterface => $response, 'GET', [], new CachingConfig('no-store'));
+            $presenter->addMiddleware(self::passingMiddleware());
+            $sent[] = $this->send($presenter, 'GET')[1]['cache-control'];
+        }
+
+        $this->assertSame(['no-store', 'no-store', 'private'], $sent);
+    }
+
+    public function testAPsrHandlerKeepsTheCacheControlItSetsOnAResponseOfTheLibrary(): void
+    {
+        $handler = new class extends BaseHandler implements PsrHandlerInterface {
+            public function handle(array $params): ResponseInterface
+            {
+                throw new \LogicException('handlePsr() answers');
+            }
+
+            public function handlePsr(ServerRequestInterface $request): PsrResponse
+            {
+                return HttpBridge::of($request)->response(new JsonApiResponse(200, []))->withHeader('Cache-Control', 'private');
+            }
+        };
+        $presenter = $this->presenter(static fn (): ResponseInterface => new JsonApiResponse(200, []), 'GET', [], new CachingConfig('no-store'));
+        $presenter->apiDecider->addApi(new EndpointIdentifier('GET', '1', 'psr'), $handler, new NoAuthorization());
+        $presenter->addMiddleware(self::passingMiddleware());
+
+        [, $headers] = $this->send($presenter, 'GET', 'psr');
+
+        $this->assertSame('private', $headers['cache-control']);
+    }
+
+    public function testABodyThatCanBeReadOnlyOnceGetsNoAutomaticETagAndIsSentWhole(): void
+    {
+        $handler = new class extends BaseHandler implements PsrHandlerInterface {
+            public function handle(array $params): ResponseInterface
+            {
+                throw new \LogicException('handlePsr() answers');
+            }
+
+            public function handlePsr(ServerRequestInterface $request): PsrResponse
+            {
+                $pipe = popen('echo streamed', 'r');
+                assert($pipe !== false);
+                return new Response(200, ['Content-Type' => 'text/plain'], Stream::create($pipe));
+            }
+        };
+        $presenter = $this->presenter(static fn (): ResponseInterface => new JsonApiResponse(200, []), 'GET', [], new CachingConfig(autoETag: true));
+        $presenter->apiDecider->addApi(new EndpointIdentifier('GET', '1', 'stream'), $handler, new NoAuthorization());
+
+        [, $headers, $body] = $this->send($presenter, 'GET', 'stream');
+
+        $this->assertSame("streamed\n", $body);
+        $this->assertArrayNotHasKey('etag', $headers);
+    }
+
+    private static function passingMiddleware(): MiddlewareInterface
+    {
+        return new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): PsrResponse
+            {
+                return $handler->handle($request);
+            }
+        };
     }
 
     private static function versioned(): JsonApiResponse

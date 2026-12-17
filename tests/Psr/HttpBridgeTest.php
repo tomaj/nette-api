@@ -19,6 +19,7 @@ use Tomaj\NetteApi\Psr\HttpBridge;
 use Tomaj\NetteApi\Psr\PsrApiResponse;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
+use Tomaj\NetteApi\Response\NotModifiedResponse;
 use Tomaj\NetteApi\Response\RedirectResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
 use Tomaj\NetteApi\Response\TextApiResponse;
@@ -494,6 +495,25 @@ final class HttpBridgeTest extends TestCase
 
         $this->assertSame(['x'], $psr->getHeader('123'));
         $this->assertSame('sent', (string) $psr->getBody());
+    }
+
+    /** Nette's HttpExtension sends a Content-Type when the container starts, a 304 must not keep it */
+    public function testA304DropsTheContentTypeNetteSentAtItsStart(): void
+    {
+        $factory = new Psr17Factory();
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $rendered = new HttpBridge($this->request());
+
+        $sent = [];
+        foreach ([[$bridge, $bridge->response(new NotModifiedResponse())], [$rendered, $factory->createResponse(304)]] as [$through, $psr]) {
+            $http = new RecordingHttpResponse();
+            $http->setHeader('Content-Type', 'text/html; charset=utf-8');
+            $through->toNette($psr, $http);
+            $sent[] = $http->recordedHeaders();
+        }
+
+        $this->assertSame([[], []], $sent);
     }
 
     #[RequiresFunction('xdebug_get_headers')]

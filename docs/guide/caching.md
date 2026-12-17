@@ -94,7 +94,7 @@ A request without these headers goes on. When you require `If-Match`, check the 
 
 The check and the write are two steps, so guard the write too, for example `UPDATE ... WHERE id = ? AND version = ?`. Send strong ETags for data clients write back.
 
-A `GET` whose `If-Match` does not fit gets `412` as well, without any code.
+A `GET` or `HEAD` answered `200` with an ETag or `Last-Modified` gets `412` as well when its `If-Match` does not fit, without any code. A response without either is not checked.
 
 `If-Unmodified-Since` and `If-Range` are not supported.
 

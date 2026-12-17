@@ -94,7 +94,7 @@ Požiadavka bez týchto hlavičiek pokračuje. Ak `If-Match` vyžadujete, skontr
 
 Kontrola a zápis sú dva kroky, preto chráňte aj zápis, napríklad `UPDATE ... WHERE id = ? AND version = ?`. Pre dáta, ktoré klienti zapisujú späť, posielajte silné ETagy.
 
-`GET`, ktorého `If-Match` nesedí, dostane `412` tiež, bez akéhokoľvek kódu.
+`GET` alebo `HEAD` s odpoveďou `200`, ktorá má ETag alebo `Last-Modified`, dostane `412` tiež, keď jeho `If-Match` nesedí, bez akéhokoľvek kódu. Odpoveď bez oboch sa nekontroluje.
 
 `If-Unmodified-Since` a `If-Range` nie sú podporované.
 

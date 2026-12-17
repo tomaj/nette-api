@@ -16,6 +16,7 @@ use Tomaj\NetteApi\Caching\HttpDate;
 use Tomaj\NetteApi\Caching\Preconditions;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\Response\CacheableResponseInterface;
 use Tomaj\NetteApi\Response\XmlApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
@@ -50,8 +51,8 @@ final readonly class ConditionalRequestMiddleware implements MiddlewareInterface
         $read = $preconditions->isRead() && $status === self::OK;
         $bridge = HttpBridge::of($request);
 
-        // null for the PSR-7 response of a PsrHandlerInterface and once the response is already in PSR-7
-        $origin = $bridge->unrendered($response);
+        // null for the PSR-7 response a PsrHandlerInterface built on its own
+        $origin = $bridge->origin($response);
         if ($origin !== null && $this->needsHeaders($origin, $read)) {
             $response = $bridge->render($response);
         }
@@ -61,7 +62,8 @@ final readonly class ConditionalRequestMiddleware implements MiddlewareInterface
             return $response;
         }
 
-        if ($this->config->autoETag && !$response->hasHeader('ETag')) {
+        // hashing a stream that cannot be rewound would leave nothing of the body to send
+        if ($this->config->autoETag && !$response->hasHeader('ETag') && $response->getBody()->isSeekable()) {
             $response = $response->withHeader('ETag', ETag::ofBody((string) $response->getBody()));
         }
 
@@ -93,11 +95,10 @@ final readonly class ConditionalRequestMiddleware implements MiddlewareInterface
             return $response;
         }
 
-        $own = match (true) {
-            $origin instanceof JsonApiResponse, $origin instanceof XmlApiResponse => $origin->getCacheControl() !== null || $origin->getExpiration() !== null,
-            $origin instanceof CacheableResponseInterface => $origin->getCacheControl() !== null,
-            default => $response->hasHeader('Cache-Control'),
-        };
+        $sent = $response->getHeaderLine('Cache-Control');
+        $own = $origin instanceof JsonApiResponse || $origin instanceof XmlApiResponse
+            ? $origin->getCacheControl() !== null || $origin->getExpiration() !== null || ($sent !== '' && $sent !== RecordingHttpResponse::CACHE_OFF)
+            : $sent !== '';
 
         return $own ? $response : $response
             ->withoutHeader('Expires')

@@ -51,6 +51,7 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 ### Changed (BC breaks)
 * `ErrorHandlerInterface` has a new method `handlePreconditionFailed()` for `412` (#202).
 * A `HEAD` request to a `GET` endpoint runs it and gets its status and headers, before it was not found (#202).
+* `BaseHandler` has new `final` methods `notModified()`, `preconditionFailed()` and `setPreconditions()`, and the JSON, XML, text, HTML and redirect responses have new methods for ETag, `Last-Modified` and `Cache-Control`; methods of the same name in your classes clash with them (#202).
 * PSR packages are required: `nyholm/psr7`, `psr/http-factory`, `psr/http-message`, `psr/http-server-handler` and `psr/http-server-middleware`. The protected methods `sendCorsHeaders()`, `getRequestDomain()`, `checkAuth()`, `checkRateLimit()`, `logRequest()`, `logResponse()` and `assertPathParams()` of `ApiPresenter` are replaced by middlewares. See `UPGRADE-4.0.md` (#209).
 * Renamed the unsafe CORS mode `'auto'` (any website can make credentialed requests) to `'reflect-unsafe'` (`CorsMode::ReflectUnsafe`) with the same behaviour plus `Vary: Origin, Referer`: `setCorsHeader('auto')` throws and `api: cors: mode: auto` fails the compilation, both with the allowlist to use instead and the new name (#186).
 * `ApiPresenter` sends no CORS headers by default (`'off'` instead of `'*'`), with or without the DI extension; set `setCorsAllowedOrigins()` / `cors: allowedOrigins` or `'*'` explicitly. See `UPGRADE-4.0.md` (#186).

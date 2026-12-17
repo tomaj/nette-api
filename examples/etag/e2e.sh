@@ -29,6 +29,7 @@ ok "the detail has an ETag, Last-Modified and its own Cache-Control"
 request "$url" -H 'If-None-Match: "v1"'
 expect_status 304 "strong"
 empty_body "strong"
+no_header 'Content-Type:' "strong"
 expect_header 'ETag: "v1"' "strong"
 expect_header 'Cache-Control: private' "strong"
 request "$url" -H 'If-None-Match: "other", W/"v1"'
