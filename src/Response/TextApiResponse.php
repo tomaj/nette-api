@@ -19,13 +19,17 @@ class TextApiResponse implements ResponseInterface
     /** @var mixed */
     private $data;
 
+    /** @var string|null */
+    private $contentType;
+
     /**
      * @param mixed $data
      */
-    public function __construct(int $code, $data)
+    public function __construct(int $code, $data, ?string $contentType = null)
     {
         $this->code = $code;
         $this->data = $data;
+        $this->contentType = $contentType;
     }
 
     /**
@@ -41,6 +45,10 @@ class TextApiResponse implements ResponseInterface
      */
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
+        if ($this->contentType !== null) {
+            $httpResponse->setContentType($this->contentType);
+        }
+
         if ($this->data instanceof ITemplate) {
             $this->data->render();
         } else {

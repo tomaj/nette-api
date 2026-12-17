@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\Test\OpenApi;
 
 use Nette\Application\LinkGenerator;
 use Nette\Application\Routers\RouteList;
+use Nette\Http\IResponse;
 use Nette\Http\Response;
 use Nette\Http\UrlScript;
 use PHPUnit\Framework\TestCase;
@@ -77,6 +78,20 @@ class OpenApiSnapshotTest extends TestCase
         $response = $handler->handle(['format' => 'json']);
         $output = json_encode($response->getPayload(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
         $this->assertMatchesSnapshot('no-endpoint.json', $output);
+    }
+
+    public function testYamlResponseUsesApplicationYamlContentType(): void
+    {
+        $handler = new OpenApiHandler(ApiFixtures::apiDecider(), ApiFixtures::apiLink(), ApiFixtures::request());
+        $response = $handler->handle(['format' => 'yaml']);
+        $httpResponse = $this->createMock(IResponse::class);
+        $httpResponse->expects($this->once())
+            ->method('setContentType')
+            ->with('application/yaml');
+
+        ob_start();
+        $response->send(ApiFixtures::request(), $httpResponse);
+        ob_end_clean();
     }
 
     public function testCustomSpecBuilder(): void

@@ -3,6 +3,9 @@ All notable changes to this project will be documented in this file.
 Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## [Unreleased][unreleased]
+### Added
+* OpenApiHandler now sets the `Content-Type` header to `application/yaml` for YAML responses.
+* TextApiResponse now accepts a third parameter for the content type.
 
 ## 3.7.0 - 2026-11-07
 

@@ -12,7 +12,7 @@ description: Return JSON, text, XML or redirects from Nette API handlers, declar
 | Class | Constructor | Sends |
 | --- | --- | --- |
 | `JsonApiResponse` | `(int $code, array\|JsonSerializable $payload, string $contentType = 'application/json', string $charset = 'utf-8', $expiration = null)` | JSON with `Content-Length` |
-| `TextApiResponse` | `(int $code, $data)` | the string as it is, or renders a Latte template; no content type is set |
+| `TextApiResponse` | `(int $code, $data, ?string $contentType = null)` | the string as it is, or renders a Latte template; optionally sets the content type |
 | `XmlApiResponse` | `(int $code, string $data, $expiration = null)` | an XML string as `text/xml` with `Content-Length` |
 | `RedirectResponse` | `(string $url, int $httpCode = 302)` | a redirect |
 
@@ -30,12 +30,12 @@ use Tomaj\NetteApi\Response\XmlApiResponse;
 // XML, sent as text/xml with Content-Length
 return new XmlApiResponse(IResponse::S200_OK, '<?xml version="1.0"?><user><id>7</id><name>Ann</name></user>');
 
-// Plain text or a Latte template, echoed as it is
-return new TextApiResponse(IResponse::S200_OK, "id,name\n7,Ann\n");
+// CSV, echoed as it is with the given content type
+return new TextApiResponse(IResponse::S200_OK, "id,name\n7,Ann\n", 'text/csv');
 ```
 
 - `XmlApiResponse` takes a ready XML string; build it with `SimpleXMLElement`, `DOMDocument` or a template.
-- `TextApiResponse` sets no content type, so the default applies (PHP `default_mimetype`, usually `text/html`). For CSV, YAML or files set it in your own class. The built-in `OpenApiHandler` uses `TextApiResponse` for its YAML output.
+- `TextApiResponse` sets the content type only when you pass the optional third argument. Otherwise, the default applies (PHP `default_mimetype`, usually `text/html`). The built-in `OpenApiHandler` sets `application/yaml` for YAML output.
 - For any other format write a class implementing `ResponseInterface`: a Nette `IResponse` with `getCode()`.
 - Only `JsonApiResponse` and `RedirectResponse` have an output class. With validation on, an endpoint whose `outputs()` is not empty must return one of those, so leave `outputs()` empty on XML or text endpoints.
 
