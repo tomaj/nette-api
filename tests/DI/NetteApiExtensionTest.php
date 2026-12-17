@@ -11,6 +11,7 @@ use Tomaj\NetteApi\Response\JsonApiResponse;
 use Nette\DI\Container;
 use Nette\DI\InvalidConfigurationException;
 use Nette\DI\ServiceCreationException;
+use Nette\Utils\AssertionException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -1073,6 +1074,36 @@ api:
         $this->assertSame('hash:' . substr(hash('sha256', 'v'), 0, 16), $masker('{masking: hash}')->mask('v'));
         $this->assertInstanceOf(UpperMasker::class, $masker('{masking: Tomaj\\NetteApi\\Test\\DI\\Fixtures\\UpperMasker}'));
         $this->assertSame('[X]', $masker("{masking: Tomaj\\NetteApi\\Test\\DI\\Fixtures\\UpperMasker('[%s]')}")->mask('x'));
+    }
+
+    /**
+     * The logging guide and the error hint both write the key as %env.API_LOG_HASH_KEY%, and env passed
+     * to addDynamicParameters() has no value yet when the container is compiled
+     */
+    public function testTheHashKeyCanComeFromADynamicEnvParameter(): void
+    {
+        $container = ContainerFactory::create(
+            "api:\n    logging: {masking: hash, hashKey: %env.API_LOG_HASH_KEY%}",
+            dynamic: ['env' => ['API_LOG_HASH_KEY' => 'my-long-random-key']],
+        );
+
+        // the Authorization header of the logging guide, hashed with the key of the guide
+        $this->assertSame('hash:7fc0ed98d7c6352e', $container->getService('api.presenter')->getLogMasking()->mask('Bearer eyJhbGciOiJIUzI1NiJ9'));
+    }
+
+    /**
+     * Without the check the log would silently get plain SHA-256 hashes, which can be reversed for short secrets
+     */
+    public function testAMissingHashKeyFromEnvFailsWhenTheContainerStarts(): void
+    {
+        $container = ContainerFactory::create(
+            "api:\n    logging: {masking: hash, hashKey: %env.API_LOG_HASH_KEY%}",
+            dynamic: ['env' => ['API_LOG_HASH_KEY' => null]],
+        );
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("The dynamic parameter used in 'api\u{a0}›\u{a0}logging\u{a0}›\u{a0}hashKey' expects to be string, null given.");
+        $container->initialize();
     }
 
 

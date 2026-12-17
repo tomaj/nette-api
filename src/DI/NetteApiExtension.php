@@ -16,6 +16,7 @@ use Nette\DI\Extensions\InjectExtension;
 use Nette\DI\InvalidConfigurationException;
 use Nette\Http\UrlScript;
 use Nette\Routing\Router;
+use Nette\Schema\DynamicParameter;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Predis\ClientInterface as PredisClientInterface;
@@ -106,7 +107,7 @@ use Tracy\ILogger;
  *     logger: ServiceValue|null,
  *     errors: object{format: string|null, typeBaseUri: string|null, handler: ServiceValue|null},
  *     cors: object{mode: string|null, allowedOrigins: list<string>|null, originValidator: ServiceValue|null, allowCredentials: bool, preflight: bool|array<string, string|list<string>>},
- *     logging: object{maskHeaders: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>, patterns: bool|list<string>|object{add: list<string>, remove: list<string>}}, maskQueryParams: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>}, masking: ServiceValue, hashKey: string|Statement|null},
+ *     logging: object{maskHeaders: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>, patterns: bool|list<string>|object{add: list<string>, remove: list<string>}}, maskQueryParams: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>}, masking: ServiceValue, hashKey: string|Statement|DynamicParameter|null},
  *     authorizations: array<string, ServiceValue>,
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
@@ -223,7 +224,9 @@ final class NetteApiExtension extends CompilerExtension
                     'remove' => Expect::listOf('string'),
                 ]))->default(true),
                 'masking' => $service()->default(LogMaskMode::Full->value),
-                'hashKey' => Expect::anyOf(Expect::string(), Expect::type(Statement::class))->nullable()->default(null),
+                // dynamic() on the string, not on anyOf(): only then Nette (nette/schema 1.3.6 and newer) checks the value when
+                // the container starts, so a missing env variable fails instead of turning the HMAC into a plain SHA-256
+                'hashKey' => Expect::anyOf(Expect::string()->dynamic(), Expect::type(Statement::class))->nullable()->default(null),
             ]),
             'authorizations' => Expect::arrayOf($service(), 'string'),
             'rateLimits' => Expect::arrayOf(Expect::anyOf(Expect::string(), Expect::type(Statement::class), $limit()), 'string'),
@@ -858,7 +861,7 @@ final class NetteApiExtension extends CompilerExtension
         }
     }
 
-    private function logMasking(string|Statement $masking, string|Statement|null $hashKey): Statement|Reference|null
+    private function logMasking(string|Statement $masking, string|Statement|DynamicParameter|null $hashKey): Statement|Reference|null
     {
         $mode = is_string($masking) ? LogMaskMode::tryFrom($masking) : null;
         if ($hashKey !== null && $mode !== LogMaskMode::Hash) {
