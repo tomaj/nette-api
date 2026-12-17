@@ -26,7 +26,7 @@ Poradie je to, ktoré mala jediná metóda `run()` v 3.x, teraz ako middlewary. 
 | 9. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
 | 10. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
 | 11. `ConditionalRequestMiddleware` | hlavičky [cachovania](/sk/guide/caching), `304` a `412` pre `GET` a `HEAD` |
-| 11. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
+| 12. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
 
 Vaše middlewary bežia po nájdení endpointu a kroku zastarávania a pred obmedzením požiadaviek, parametrami a autorizáciou. Z vášho kódu vidia požiadavku prvé a odpoveď posledné. Middleware môže odpovedať sám, napríklad `429` alebo `503`, a kroky za ním sa nespustia.
 

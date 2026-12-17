@@ -26,7 +26,7 @@ The order is the one the single `run()` method had in 3.x, now as middlewares. T
 | 9. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
 | 10. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
 | 11. `ConditionalRequestMiddleware` | [caching](/guide/caching) headers, `304` and `412` for `GET` and `HEAD` |
-| 11. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
+| 12. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
 
 Your middlewares run after the endpoint lookup and the deprecation step, and before the rate limit, the params and the authorization. Of your code they see the request first and the response last. A middleware can answer by itself, for example with `429` or `503`, and the steps after it do not run.
 
