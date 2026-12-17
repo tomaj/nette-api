@@ -28,7 +28,8 @@
                             <s n:tag-if="$api->getHandler()->deprecated() || $api->getDeprecation()" title="Deprecated">
                                 <a href="{link Select! $api->getEndpoint()->getMethod(), $api->getEndpoint()->getVersion(), $api->getEndpoint()->getPackage(), $api->getEndpoint()->getApiAction()}"><b>/{$api->getEndpoint()->getUrl()}</b></a>
                             </s>
-                            <div n:if="$api->getDeprecation()" class="text-muted small">{$api->getDeprecation()->describe()}</div>
+                            {* the column is narrow and a browser breaks a line after the hyphens of a date *}
+                            <div n:if="$api->getDeprecation()" class="text-muted small">{foreach preg_split('~(\d{4}-\d{2}-\d{2})~', $api->getDeprecation()->describe(), -1, \PREG_SPLIT_DELIM_CAPTURE) as $part}{if $iterator->even}<span class="text-nowrap">{$part}</span>{else}{$part}{/if}{/foreach}</div>
                         </td>
                         <td>{get_class($api->getHandler())}</td>
                         <td n:if="$showSummary">{$api->getHandler()->summary()}</td>

@@ -114,6 +114,6 @@ final class DeprecationTemplatesTest extends TestCase
 
         $this->assertSame(2, substr_count($html, '<s title="Deprecated">'), 'the attribute and deprecated() both strike the url through');
         $this->assertSame(1, substr_count($html, 'class="text-muted small"'));
-        $this->assertStringContainsString('<div class="text-muted small">Deprecated since 2026-11-01. Stops working on 2027-06-30. Use GET /v2/users instead. Migration guide: https://api.example.com/docs/migrate-v2</div>', $html);
+        $this->assertStringContainsString('<div class="text-muted small">Deprecated since <span class="text-nowrap">2026-11-01</span>. Stops working on <span class="text-nowrap">2027-06-30</span>. Use GET /v2/users instead. Migration guide: https://api.example.com/docs/migrate-v2</div>', $html, 'a date never breaks across two lines');
     }
 }
