@@ -790,6 +790,20 @@ final class IdempotencyMiddlewareTest extends TestCase
         $this->assertSame([201, ['X-Kept' => ['yes'], 'Idempotent-Replayed' => ['true']], 'created'], self::sent($repeated), 'on an endpoint without an authorization everyone who knows the key gets the response');
     }
 
+    /**
+     * A header name of digits only, such as 123, is a valid HTTP token that PHP keeps under an int key
+     */
+    public function testAHeaderNamedWithDigitsOnlyIsSentAgain(): void
+    {
+        $middleware = $this->middleware();
+        $handler = self::handler(static fn (): ResponseInterface => new Response(201, ['123' => 'x'], 'created'));
+
+        $middleware->process(self::request(), $handler);
+        $repeated = $middleware->process(self::request(), $handler);
+
+        $this->assertSame([201, ['x'], ['true'], 'created'], [$repeated->getStatusCode(), $repeated->getHeader('123'), $repeated->getHeader('Idempotent-Replayed'), (string) $repeated->getBody()]);
+    }
+
     public function testTheHandlerReadsTheBodyAndTheFilesFromTheirStart(): void
     {
         $middleware = $this->middleware();
