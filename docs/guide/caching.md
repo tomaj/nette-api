@@ -120,7 +120,12 @@ and call `setCaching()` on the `ApiPresenter` in its setup.
 
 ## CORS
 
-A browser app on another origin sees `ETag` only with `Access-Control-Expose-Headers: ETag`, and may send `If-Match` only when the preflight allows it in `Access-Control-Allow-Headers`. See [CORS](/guide/cors).
+A browser app on another origin needs two things:
+
+- to send `If-Match` or `If-None-Match`, the preflight has to allow them, for example `api: cors: preflight: {Access-Control-Allow-Headers: [Authorization, If-Match, If-None-Match]}`
+- to read `ETag`, the response needs `Access-Control-Expose-Headers: ETag`, which the library does not send; add it with a [middleware](/guide/middlewares)
+
+See [CORS](/guide/cors).
 
 ## OpenAPI
 

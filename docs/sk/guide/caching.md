@@ -120,7 +120,12 @@ a v setupe `ApiPresenter` zavolajte `setCaching()`.
 
 ## CORS
 
-Aplikácia v prehliadači z iného originu uvidí `ETag` len s `Access-Control-Expose-Headers: ETag` a `If-Match` smie poslať, len keď ju preflight povolí v `Access-Control-Allow-Headers`. Pozrite si [CORS](/sk/guide/cors).
+Aplikácia v prehliadači z iného originu potrebuje dve veci:
+
+- aby mohla poslať `If-Match` alebo `If-None-Match`, musí ich povoliť preflight, napríklad `api: cors: preflight: {Access-Control-Allow-Headers: [Authorization, If-Match, If-None-Match]}`
+- aby mohla čítať `ETag`, odpoveď potrebuje `Access-Control-Expose-Headers: ETag`, ktorú knižnica neposiela; pridajte ju cez [middleware](/sk/guide/middlewares)
+
+Pozrite si [CORS](/sk/guide/cors).
 
 ## OpenAPI
 
