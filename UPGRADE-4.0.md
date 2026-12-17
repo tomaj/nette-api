@@ -7,6 +7,7 @@
 * PHP 8.4 or newer.
 * `nette/application` ^3.2, `nette/http` ^3.3, `tracy/tracy` ^2.10, `latte/latte` ^3.0.20, `league/fractal` ^0.21, `justinrainbow/json-schema` ^6.0, `nette/di` ^3.2, `nette/schema` ^1.3.6, `nette/caching` ^3.2, `psr/clock` ^1.0, `tomaj/nette-bootstrap-form` ^2.1.
 * The extensions `curl`, `json`, `session` and `filter`.
+* The PSR packages `nyholm/psr7` ^1.8, `psr/http-factory` ^1.0, `psr/http-message` ^1.1 or ^2.0, `psr/http-server-handler` ^1.0 and `psr/http-server-middleware` ^1.0. Composer installs them with the library, see [PSR-15 middlewares](#psr-15-middlewares).
 
 ## IpDetector does not trust headers from any client
 
@@ -297,3 +298,15 @@ or with the extension `api: logging: {maskHeaders: {patterns: {remove: ['*key*']
 ## Attribute endpoints (optional)
 
 With the DI extension you can write `#[Get(1, 'users')]`, `#[Authorization]` and `#[RateLimit]` from `Tomaj\NetteApi\Attribute` on a handler class instead of an `api: endpoints:` entry. The extension reads them from autowired handler services and from `api: discovery: paths`. An autowired handler you already register in `services:` that happens to carry such an attribute becomes an endpoint, so do not add the attributes to handlers that are also listed in `api: endpoints:` (the compilation fails with a duplicate endpoint). See the [documentation](https://tomaj.github.io/nette-api/guide/attributes) and `examples/attributes`.
+
+## PSR-15 middlewares
+
+`ApiPresenter::run()` now runs the request through a PSR-15 pipeline ([#209](https://github.com/tomaj/nette-api/issues/209), which also closes [#7](https://github.com/tomaj/nette-api/issues/7)). The order of the steps is the one of 3.x: CORS, endpoint lookup, rate limit, params, authorization, rate limit after it, input errors, log, handler, output check. You can add your own middlewares globally, per API version and per endpoint, see the [documentation](https://tomaj.github.io/nette-api/guide/middlewares) and `examples/psr15-middlewares`. Nothing has to change in a project that adds none, except for the items below.
+
+* **PSR packages are required** (see Requirements). The handlers, authorizations and responses still use Nette's request and response; the pipeline converts them to PSR-7 and back.
+* **Removed protected methods of `ApiPresenter`**: `sendCorsHeaders()`, `getRequestDomain()`, `checkAuth()`, `checkRateLimit()`, `logRequest()`, `logResponse()` and `assertPathParams()`. The class is `final`, so only code that reaches them through reflection is affected. Use `CorsMiddleware`, `AuthorizationMiddleware`, `RateLimitMiddleware` and `LoggingMiddleware` from `Tomaj\NetteApi\Middleware`, or your own middleware.
+* **`PATCH` is in `Access-Control-Allow-Methods`**, which is now `POST, DELETE, PUT, PATCH, GET, OPTIONS`. A browser could not send a `PATCH` preflight before.
+* **The order of the response headers can differ** when a handler writes headers to the Nette response itself: the headers of the pipeline (CORS, rate limit) are added around it. A header that a middleware sets replaces the one of the same name that Nette sent by default; `Vary` and `Set-Cookie` add up.
+* **With a middleware of your own, the response of the handler is rendered once into PSR-7** before the middleware sees it and is sent from there, so a response that streams a file is read into memory. Without one, nothing is rendered and the response is sent as before.
+* **Every request reads the Nette HTTP request**, also one for a static endpoint, so a middleware can read it. The raw body is read only when a middleware reads it. A container without the `Nette\Http\IRequest` service falls back to the PHP globals.
+* **`ApiDecider::addApi()` and `EndpointDefinition`** take an optional last argument, `middlewares`. Code that calls them as before is not affected.

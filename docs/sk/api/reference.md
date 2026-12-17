@@ -106,6 +106,19 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 
 Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
+## Middlewary (PSR-15, 4.0.0)
+
+| Trieda | Čo robí | Návod |
+| --- | --- | --- |
+| `Middleware\CorsMiddleware` | CORS hlavičky každej odpovede, `ApiPresenter` ho registruje ako prvý | [CORS](/sk/guide/cors) |
+| `Middleware\LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` | [Logovanie](/sk/guide/logging) |
+| `Middleware\RateLimitMiddleware` | jeden z dvoch krokov obmedzenia požiadaviek, `BeforeAuthorization` alebo `AfterAuthorization` | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `Middleware\ProblemDetailsMiddleware` | výnimku middlewaru za ním odpovie ako Problem Details | [Middlewary](/sk/guide/middlewares) |
+| `Middleware\RequestAttributes` | názvy atribútov požiadavky: endpoint, handler, API, parametre, identita | [Middlewary](/sk/guide/middlewares) |
+| `Handlers\PsrHandlerInterface` | handler, ktorý berie PSR-7 požiadavku a vracia PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |
+| `Psr\HttpBridge` | prevádza požiadavku a odpovede Nette na PSR-7 a späť; jedna inštancia na požiadavku | [Middlewary](/sk/guide/middlewares) |
+| `Psr\PsrApiResponse` | odpoveď Nette, ktorá pošle PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |
+
 ## Časté otázky
 
 ### Ktoré triedy sú final?

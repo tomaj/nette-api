@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi;
 use Nette\DI\Container;
 use Nette\DI\MissingServiceException;
 use Nette\Http\Response;
+use Psr\Http\Server\MiddlewareInterface;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
@@ -27,6 +28,9 @@ class ApiDecider
     private array $apis = [];
 
     private ?ApiHandlerInterface $globalPreflightHandler = null;
+
+    /** @var array<array-key, list<MiddlewareInterface>> */
+    private array $versionMiddlewares = [];
 
     public function __construct(
         private readonly Container $container,
@@ -56,7 +60,7 @@ class ApiDecider
                 $endpointIdentifier = new EndpointIdentifier($method, $version, $package, $apiAction);
                 $handler = $this->getHandler($api);
                 $handler->setEndpointIdentifier($endpointIdentifier);
-                return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit());
+                return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
             }
 
             if ($method === 'OPTIONS' && $this->globalPreflightHandler && $identifier->getVersion() === $version && $identifier->getPackage() === $package && $identifier->getApiAction() === $apiAction) {
@@ -83,7 +87,7 @@ class ApiDecider
             PathValues::set($captured);
             $handler = $this->getHandler($api);
             $handler->setEndpointIdentifier($api->getEndpoint());
-            return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit());
+            return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
         }
 
         if ($method === 'OPTIONS' && $this->globalPreflightHandler && $this->matchTemplate('', $version, $path) !== null) {
@@ -109,10 +113,11 @@ class ApiDecider
      *
      * @param RateLimiterInterface|RateLimitInterface|null $rateLimit a RateLimitInterface (deprecated) still works through LegacyRateLimitAdapter.
      *        Left out, the autowired RateLimitInterface service is used like in 3.x; null means no rate limit.
+     * @param list<MiddlewareInterface> $middlewares PSR-15 middlewares run only for this endpoint, after the global and the version ones
      * @throws \LogicException when it is left out and the container has more autowired RateLimitInterface services,
      *         or when the URL has a malformed {name} segment or can match the same request as another URL template
      */
-    public function addApi(EndpointInterface $endpointIdentifier, ApiHandlerInterface|string $handler, ApiAuthorizationInterface $apiAuthorization, RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit()): self
+    public function addApi(EndpointInterface $endpointIdentifier, ApiHandlerInterface|string $handler, ApiAuthorizationInterface $apiAuthorization, RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(), array $middlewares = []): self
     {
         if ($rateLimit instanceof AutowiredRateLimit) {
             // Nette DI does not autowire a union type, without this a limiter of 3.x would be dropped silently
@@ -136,8 +141,26 @@ class ApiDecider
                 }
             }
         }
-        $this->apis[] = new ApiHolder($endpointIdentifier, $handler, $apiAuthorization, $rateLimit);
+        $this->apis[] = new ApiHolder($endpointIdentifier, $handler, $apiAuthorization, $rateLimit, $middlewares);
         return $this;
+    }
+
+    /**
+     * Adds a PSR-15 middleware for every endpoint of one API version, after the global middlewares
+     * and before the middlewares of the endpoint. Version is written as in the endpoint, without the "v": '1', '2.1'.
+     */
+    public function addVersionMiddleware(string|int $version, MiddlewareInterface $middleware): self
+    {
+        $this->versionMiddlewares[$version][] = $middleware;
+        return $this;
+    }
+
+    /**
+     * @return list<MiddlewareInterface>
+     */
+    public function getVersionMiddlewares(string $version): array
+    {
+        return $this->versionMiddlewares[$version] ?? [];
     }
 
     /**
@@ -150,7 +173,7 @@ class ApiDecider
         $apis = [];
         foreach ($this->apis as $api) {
             $handler = $this->getHandler($api);
-            $apis[] = new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit());
+            $apis[] = new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
         }
 
         return $apis;

@@ -4,31 +4,22 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Presenters;
 
+use Nette\Http\UrlScript;
 use Nette\Application\IPresenter;
 use Nette\Application\IResponse;
 use Nette\Application\Request;
 use Nette\DI\Attributes\Inject;
 use Nette\DI\Container;
 use Nette\Http\IRequest;
+use Nette\Http\RequestFactory;
 use Nette\Http\Response;
-use Throwable;
-use Tracy\ILogger;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
-use Tomaj\NetteApi\Handlers\TypedHandler;
-use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
-use Tomaj\NetteApi\Handlers\CorsPreflightHandlerInterface;
-use Tomaj\NetteApi\Params\InputParam;
-use Tomaj\NetteApi\Params\ParamInterface;
-use Tomaj\NetteApi\Input\EndpointTemplate;
-use Tomaj\NetteApi\EndpointInterface;
-use Tomaj\NetteApi\EndpointIdentifier;
-use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
-use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
-use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
-use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
-use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
+use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
 use Tomaj\NetteApi\Logger\ApiLoggerInterface;
@@ -36,32 +27,30 @@ use Tomaj\NetteApi\Logger\LogMaskMode;
 use Tomaj\NetteApi\Logger\LogMasking;
 use Tomaj\NetteApi\Logger\LogValueMasker;
 use Tomaj\NetteApi\Logger\LogValueMaskerInterface;
+use Tomaj\NetteApi\Middleware\ApiRequestHandler;
+use Tomaj\NetteApi\Middleware\AuthorizationMiddleware;
+use Tomaj\NetteApi\Middleware\CorsMiddleware;
+use Tomaj\NetteApi\Middleware\Dispatcher;
+use Tomaj\NetteApi\Middleware\EndpointLookup;
+use Tomaj\NetteApi\Middleware\InputErrorMiddleware;
+use Tomaj\NetteApi\Middleware\LoggingMiddleware;
+use Tomaj\NetteApi\Middleware\ParamsMiddleware;
+use Tomaj\NetteApi\Middleware\RateLimitMiddleware;
+use Tomaj\NetteApi\Middleware\RequestAttributes;
 use Tomaj\NetteApi\Misc\CorsOriginAllowlist;
 use Tomaj\NetteApi\Misc\CorsOriginCallback;
 use Tomaj\NetteApi\Misc\CorsOriginPolicy;
 use Tomaj\NetteApi\Misc\CorsOriginValidatorInterface;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
-use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Params\PathValues;
-use Tomaj\NetteApi\Input\UnsupportedMediaTypeException;
-use Tomaj\NetteApi\Pagination\InvalidPaginationException;
-use Tomaj\NetteApi\Params\ParamsProcessor;
-use Tomaj\NetteApi\RateLimit\RateLimitContext;
-use Tomaj\NetteApi\RateLimit\RateLimiterChain;
-use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
-use Tomaj\NetteApi\RateLimit\RateLimitResponse;
-use Tomaj\NetteApi\RateLimit\RateLimitResult;
+use Tomaj\NetteApi\Psr\HttpBridge;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
 
 final class ApiPresenter implements IPresenter
 {
-    private const int TO_SECONDS = 1000;
-
-    private const int HTTP_PORT = 80;
-
     /**
      * Start of the error for the renamed 'auto' CORS mode, shared with NetteApiExtension
      *
@@ -118,6 +107,9 @@ final class ApiPresenter implements IPresenter
     private ?CorsOriginPolicy $corsAllowlist = null;
 
     private ?LogMasking $logMasking = null;
+
+    /** @var list<MiddlewareInterface> */
+    private array $middlewares = [];
 
     /**
      * Set cors header
@@ -299,20 +291,25 @@ final class ApiPresenter implements IPresenter
         return $this->logMasking ??= new LogMasking();
     }
 
+    /**
+     * Adds a PSR-15 middleware for every endpoint. It runs after CORS and the endpoint lookup, in the order of the calls,
+     * and before the middlewares of the version and of the endpoint.
+     */
+    public function addMiddleware(MiddlewareInterface $middleware): void
+    {
+        $this->middlewares[] = $middleware;
+    }
+
     #[\Override]
     public function run(Request $request): IResponse
     {
         RequestInput::reset();
         PathValues::reset();
-        $start = microtime(true);
 
-        $this->sendCorsHeaders();
+        $httpRequest = $this->context->getByType(IRequest::class, false);
+        $httpRequest = $httpRequest instanceof IRequest ? $httpRequest : $this->requestFromGlobals($request);
+        $bridge = new HttpBridge($httpRequest, $this->response);
 
-        $api = $this->getApi($request);
-        $handler = $api->getHandler();
-
-        $authorization = $api->getAuthorization();
-        $rateLimit = $api->getRateLimit();
         // read only by a limiter that needs it, an error of the detector must not fail the others;
         // read once per request, both stages of the rate limits and the request log get the same address
         $ipRead = false;
@@ -325,117 +322,62 @@ final class ApiPresenter implements IPresenter
             return $ipValue;
         };
 
-        $rateLimitResponse = $this->checkRateLimit($rateLimit, new RateLimitContext($api, $request, RateLimitStage::BeforeAuthorization, $ip), []);
-        if ($rateLimitResponse !== null) {
-            return $rateLimitResponse;
-        }
+        $psrRequest = $bridge->request($_SERVER)
+            ->withAttribute(HttpBridge::ATTRIBUTE, $bridge)
+            ->withAttribute(RequestAttributes::APPLICATION_REQUEST, $request)
+            ->withAttribute(RequestAttributes::STARTED, microtime(true))
+            ->withAttribute(RequestAttributes::IP, $ip);
 
-        // a body in a media type the typed handler does not accept is answered with 415 after the authorization,
-        // so a client without access learns nothing about the endpoint
-        // as does an exception while the params are read, for example from the constructor of a nested DTO or a caster
-        $params = [];
-        $handlerParams = null;
-        try {
-            $handlerParams = $handler->params();
-            $paramsProcessor = new ParamsProcessor($handlerParams);
-            $params = $paramsProcessor->isError() ? [] : $paramsProcessor->getValues();
-        } catch (Throwable $throwable) {
-            $paramsProcessor = $throwable;
-        }
-        if ($handlerParams !== null && !$handler instanceof TypedHandler && !$handler instanceof DefaultHandler && !$handler instanceof CorsPreflightHandlerInterface) {
-            // a configuration error of the project, thrown and not answered; a typed handler is checked in ApiDecider.
-            // The DefaultHandler of an unknown endpoint and the global preflight handler belong to an endpoint with the URL
-            // of the request, which may hold any braces
-            $this->assertPathParams($api->getEndpoint(), $handler, $handlerParams);
-        }
-
-        $authResponse = $this->checkAuth($authorization, $params);
-        if ($authResponse !== null) {
-            return $authResponse;
-        }
-
-        try {
-            $identity = $authorization instanceof AuthorizationIdentityInterface ? $authorization->getIdentity() : null;
-        } catch (Throwable $throwable) {
-            $response = $this->errorHandler->handleAuthorizationException($throwable, $params);
-            $this->response->setCode($response->getCode());
-            return $response;
-        }
-        $rateLimitResponse = $this->checkRateLimit($rateLimit, new RateLimitContext($api, $request, RateLimitStage::AfterAuthorization, $ip, $identity), $params);
-        if ($rateLimitResponse !== null) {
-            return $rateLimitResponse;
-        }
-
-        if ($paramsProcessor instanceof Throwable) {
-            $response = $paramsProcessor instanceof UnsupportedMediaTypeException
-                ? $this->errorHandler->handleUnsupportedMediaType($paramsProcessor->getMessage())
-                : $this->errorHandler->handle($paramsProcessor, $params);
-            $this->logResponse($request, $response->getCode(), $start, $ip);
-            $this->response->setCode($response->getCode());
-            return $response;
-        }
-
-        if ($paramsProcessor->isError()) {
-            $response = $this->errorHandler->handleInputParams($paramsProcessor->getErrors());
-            $this->response->setCode($response->getCode());
-            return $response;
-        }
-
-        try {
-            $response = $handler instanceof DefaultHandler
-                ? $this->errorHandler->handleNotFound($api->getEndpoint())
-                : $handler->handle($params);
-            $code = $response->getCode();
-
-            if ($this->outputConfigurator->validateSchema()) {
-                $outputs = $handler->outputs();
-                $outputValid = $outputs === []; // back compatibility for handlers with no outputs defined
-                $outputValidatorErrors = [];
-                foreach ($outputs as $output) {
-                    $validationResult = $output->validate($response);
-                    if ($validationResult->isOk()) {
-                        $outputValid = true;
-                        break;
-                    }
-
-                    $outputValidatorErrors[] = $validationResult->getErrors();
-                }
-
-                if (!$outputValid) {
-                    $response = $this->errorHandler->handleSchema($outputValidatorErrors, $params);
-                    $code = $response->getCode();
-                }
-            }
-        } catch (InvalidPaginationException $exception) {
-            // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
-            $response = $this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]);
-            $code = $response->getCode();
-        } catch (Throwable $throwable) {
-            $response = $this->errorHandler->handle($throwable, $params);
-            $code = $response->getCode();
-        }
-
-        $this->logResponse($request, $code, $start, $ip);
+        $psrResponse = $this->pipeline($request)->handle($psrRequest);
 
         // output to nette
-        $this->response->setCode($code);
-        return $response;
+        $this->response->setCode($psrResponse->getStatusCode());
+        return $bridge->toNette($psrResponse, $this->response);
     }
 
-    private function logResponse(Request $request, int $code, float $start, \Closure $ip): void
+    /**
+     * Only a container without the Nette HTTP request service gets here, such as a test setup. Globals that Nette cannot read
+     * (a REQUEST_URI that is not a string) must not stop the pipeline: the log of such a request has an empty URI.
+     */
+    private function requestFromGlobals(Request $request): IRequest
     {
-        $end = microtime(true);
-        if (!$this->context->findByType(ApiLoggerInterface::class)) {
-            return;
-        }
-        /** @var ApiLoggerInterface $apiLogger */
-        $apiLogger = $this->context->getByType(ApiLoggerInterface::class);
         try {
-            $this->logRequest($request, $apiLogger, $code, $end - $start, $ip);
-        } catch (Throwable $throwable) {
-            // the handler has run, a broken logger or IP detector must not lose its response, so the error is only logged
-            SafeLog::write($throwable, ILogger::EXCEPTION, context: 'The request log failed: ');
+            return new RequestFactory()->fromGlobals();
+        } catch (\TypeError) {
+            return new \Nette\Http\Request(new UrlScript('http://localhost/'), method: $request->getMethod() ?? 'GET');
         }
+    }
+
+    /**
+     * CORS, the endpoint lookup, the middlewares of the project, the rate limit before the authorization, the params,
+     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, and last the answer to a params
+     * error (415, 500), the handler and the output check.
+     */
+    private function pipeline(Request $request): RequestHandlerInterface
+    {
+        $stages = [
+            new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::BeforeAuthorization),
+            new ParamsMiddleware(),
+            new AuthorizationMiddleware($this->errorHandler),
+            new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::AfterAuthorization),
+            new InputErrorMiddleware($this->errorHandler),
+            new LoggingMiddleware(
+                fn (): ?ApiLoggerInterface => $this->context->findByType(ApiLoggerInterface::class) ? $this->context->getByType(ApiLoggerInterface::class) : null,
+                $this->logMasking(),
+                $this->apiDecider->getAuthorizations(...),
+                fn (): IpDetectorInterface => $this->context->getByType(IpDetectorInterface::class),
+            ),
+        ];
+
+        $lookup = new EndpointLookup(
+            fn (ServerRequestInterface $psrRequest): Api => $this->getApi($request),
+            $this->middlewares,
+            $this->apiDecider->getVersionMiddlewares(...),
+            $stages,
+            new ApiRequestHandler($this->errorHandler, $this->outputConfigurator),
+        );
+
+        return new Dispatcher([new CorsMiddleware($this->corsHeader, $this->corsAllowlist)], $lookup);
     }
 
     private function getApi(Request $request): Api
@@ -491,182 +433,5 @@ final class ApiPresenter implements IPresenter
         }
 
         return $this->apiDecider->matchPath($method, $version, $package, $apiAction, $params);
-    }
-
-    /**
-     * @param array<mixed> $params
-     */
-    private function checkAuth(ApiAuthorizationInterface $authorization, array $params): ?IResponse
-    {
-        try {
-            if (!$authorization->authorized()) {
-                $response = $this->errorHandler->handleAuthorization($authorization, $params);
-                $this->response->setCode($response->getCode());
-                return $response;
-            }
-        } catch (Throwable $throwable) {
-            $response = $this->errorHandler->handleAuthorizationException($throwable, $params);
-            $this->response->setCode($response->getCode());
-            return $response;
-        }
-
-        return null;
-    }
-
-    /**
-     * Sends RateLimit-Policy and RateLimit (draft-ietf-httpapi-ratelimit-headers) for every policy that applied,
-     * and answers 429 with Retry-After when any of them did not accept the request
-     *
-     * @param array<mixed> $params the values of the params, empty before the authorization (they are not read yet)
-     */
-    private function checkRateLimit(RateLimiterInterface $rateLimit, RateLimitContext $context, array $params): ?IResponse
-    {
-        try {
-            // the chain checks the results of each limiter, also of a single one, and names the limiter that returned a wrong one
-            $results = new RateLimiterChain($rateLimit)->consume($context);
-        } catch (Throwable $throwable) {
-            // a wrong configuration or a bug of an own limiter or IP detector, answered like an exception of a handler
-            $response = $this->errorHandler->handle($throwable, $params);
-            $this->response->setCode($response->getCode());
-            return $response;
-        }
-
-        $rejected = null;
-        foreach ($results as $result) {
-            // a structured field string: an own limiter may name its policy with any characters
-            $policy = '"' . addcslashes((string) preg_replace('~[^\x20-\x7E]~', '', $result->policy), '"\\') . '"';
-            // the numbers of the headers are non-negative, an own limiter may return less than 0
-            $this->response->addHeader('RateLimit-Policy', $policy . ';q=' . max(0, $result->limit) . ($result->window > 0 ? ';w=' . $result->window : ''));
-            $this->response->addHeader('RateLimit', $policy . ';r=' . max(0, $result->remaining) . ($result->resetAfter === null ? '' : ';t=' . max(0, $result->resetAfter)));
-            if (!$result->accepted && ($rejected === null || $result->retryAfter > $rejected->retryAfter)) {
-                $rejected = $result;
-            }
-        }
-
-        if (!$rejected instanceof RateLimitResult) {
-            return null;
-        }
-
-        $this->response->setCode(Response::S429_TOO_MANY_REQUESTS);
-        $retryAfter = $rejected->retryAfter === null ? null : max(0, $rejected->retryAfter);
-        if ($retryAfter !== null) {
-            $this->response->addHeader('Retry-After', (string) $retryAfter);
-        }
-
-        return $rejected->errorResponse
-            ?? $this->errorHandler->handleRateLimit(new RateLimitResponse(max(0, $rejected->limit), max(0, $rejected->remaining), $retryAfter));
-    }
-
-    /**
-     * @param \Closure(): ?string $ip the address read once per request
-     */
-    private function logRequest(Request $request, ApiLoggerInterface $logger, int $code, float $elapsed, \Closure $ip): void
-    {
-        $headers = [];
-        if (function_exists('getallheaders')) {
-            $headers = getallheaders();
-        } else {
-            foreach ($_SERVER as $name => $value) {
-                if (str_starts_with($name, 'HTTP_')) {
-                    $key = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($name, 5)))));
-                    $headers[$key] = $value;
-                }
-            }
-        }
-
-        $authHeaders = $authCookies = $authParams = [];
-        foreach ($this->apiDecider->getAuthorizations() as $authorization) {
-            if ($authorization instanceof HeaderApiKeyAuthentication) {
-                $authHeaders[] = $authorization->getHeaderName();
-            } elseif ($authorization instanceof CookieApiKeyAuthentication) {
-                $authCookies[] = $authorization->getCookieName();
-            } elseif ($authorization instanceof QueryApiKeyAuthentication) {
-                $authParams[] = $authorization->getQueryParamName();
-            }
-        }
-        $masking = $this->logMasking();
-
-        $logger->log(
-            $code,
-            $request->getMethod() ?? '',
-            $masking->headers($headers, $authHeaders, $authCookies),
-            $masking->uri(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '', $authParams),
-            $ip() ?? $this->context->getByType(IpDetectorInterface::class)->getRequestIp(),
-            (string)filter_input(INPUT_SERVER, 'HTTP_USER_AGENT'),
-            (int)($elapsed * self::TO_SECONDS),
-        );
-    }
-
-    protected function sendCorsHeaders(): void
-    {
-        $this->response->addHeader('Access-Control-Allow-Methods', 'POST, DELETE, PUT, GET, OPTIONS');
-
-        if ($this->corsAllowlist !== null) {
-            $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
-            foreach ($this->corsAllowlist->headers(is_string($origin) ? $origin : null) as $name => $value) {
-                $this->response->addHeader($name, $value);
-            }
-
-            return;
-        }
-
-        if ($this->corsHeader === 'reflect-unsafe') {
-            // the reflected value differs per request (it comes from the Referer), so shared caches must not reuse it for another site
-            $this->response->addHeader('Vary', 'Origin, Referer');
-            $domain = $this->getRequestDomain();
-            if ($domain !== null) {
-                $this->response->addHeader('Access-Control-Allow-Origin', $domain);
-                $this->response->addHeader('Access-Control-Allow-Credentials', 'true');
-            }
-
-            return;
-        }
-
-        if ($this->corsHeader === '*') {
-            $this->response->addHeader('Access-Control-Allow-Origin', '*');
-            return;
-        }
-
-        if ($this->corsHeader !== 'off') {
-            $this->response->addHeader('Access-Control-Allow-Origin', $this->corsHeader);
-        }
-    }
-
-    private function getRequestDomain(): ?string
-    {
-        // read like HTTP_ORIGIN in sendCorsHeaders(), from $_SERVER
-        $referer = $_SERVER['HTTP_REFERER'] ?? null;
-        if (!is_string($referer) || $referer === '') {
-            return null;
-        }
-
-        $refererParsedUrl = parse_url($referer);
-        if (!is_array($refererParsedUrl) || !(isset($refererParsedUrl['scheme']) && isset($refererParsedUrl['host']))) {
-            return null;
-        }
-
-        $url = $refererParsedUrl['scheme'] . '://' . $refererParsedUrl['host'];
-        if (isset($refererParsedUrl['port']) && $refererParsedUrl['port'] !== self::HTTP_PORT) {
-            $url .= ':' . $refererParsedUrl['port'];
-        }
-
-        return $url;
-    }
-
-    /**
-     * A URL template must match the path params of a plain handler, and a path param needs a {name} in the URL.
-     *
-     * @param array<ParamInterface> $params the params read from the handler
-     */
-    private function assertPathParams(EndpointInterface $endpoint, ApiHandlerInterface $handler, array $params): void
-    {
-        $names = [];
-        foreach ($params as $param) {
-            if ($param->getType() === InputParam::TYPE_PATH) {
-                $names[] = $param->getKey();
-            }
-        }
-
-        EndpointTemplate::assert($endpoint->getUrl(), $names, $handler::class);
     }
 }

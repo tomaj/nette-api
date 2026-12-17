@@ -12,6 +12,7 @@ use Nette\DI\ContainerBuilder;
 use Nette\DI\Definitions\Reference;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
+use Psr\Http\Server\MiddlewareInterface;
 use Nette\DI\Extensions\InjectExtension;
 use Nette\DI\InvalidConfigurationException;
 use Nette\Http\UrlScript;
@@ -108,6 +109,7 @@ use Tracy\ILogger;
  *     errors: object{format: string|null, typeBaseUri: string|null, handler: ServiceValue|null},
  *     cors: object{mode: string|null, allowedOrigins: list<string>|null, originValidator: ServiceValue|null, allowCredentials: bool, preflight: bool|array<string, string|list<string>>},
  *     logging: object{maskHeaders: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>, patterns: bool|list<string>|object{add: list<string>, remove: list<string>}}, maskQueryParams: bool|list<string>|object{names: list<string>|null, add: list<string>, remove: list<string>}, masking: ServiceValue, hashKey: string|Statement|DynamicParameter|null},
+ *     middlewares: list<string|Statement>|object{global: list<string|Statement>, versions: array<int|string, list<string|Statement>>},
  *     authorizations: array<string, ServiceValue>,
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
@@ -115,7 +117,7 @@ use Tracy\ILogger;
  *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
  *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
- *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, rateLimit: RateLimitValue|false|null}>
+ *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>}>
  * }
  */
 final class NetteApiExtension extends CompilerExtension
@@ -228,6 +230,10 @@ final class NetteApiExtension extends CompilerExtension
                 // the container starts, so a missing env variable fails instead of turning the HMAC into a plain SHA-256
                 'hashKey' => Expect::anyOf(Expect::string()->dynamic(), Expect::type(Statement::class))->nullable()->default(null),
             ]),
+            'middlewares' => Expect::anyOf(Expect::listOf($service()), Expect::structure([
+                'global' => Expect::listOf($service()),
+                'versions' => Expect::arrayOf(Expect::listOf($service()), 'string|int'),
+            ]))->default([]),
             'authorizations' => Expect::arrayOf($service(), 'string'),
             'rateLimits' => Expect::arrayOf(Expect::anyOf(Expect::string(), Expect::type(Statement::class), $limit()), 'string'),
             'rateLimiting' => Expect::structure([
@@ -282,6 +288,7 @@ final class NetteApiExtension extends CompilerExtension
                 'handler' => $service()->required(),
                 'authorization' => $endpointService()->nullable()->default(null),
                 'rateLimit' => Expect::anyOf($rateLimit(), false)->nullable()->default(null),
+                'middlewares' => Expect::listOf($service()),
             ])),
         ]));
     }
@@ -370,6 +377,7 @@ final class NetteApiExtension extends CompilerExtension
                 $endpoint->authorization,
                 $endpoint->rateLimit,
                 sprintf('api.endpoints[%d]', $index),
+                $endpoint->middlewares,
             ));
         }
 
@@ -601,6 +609,7 @@ final class NetteApiExtension extends CompilerExtension
 
         $this->configurePresenter($presenter, $config);
         $this->addPresenterMapping();
+        $this->configureMiddlewares($presenter, $decider, $config);
 
         if ($config->cors->preflight !== false) {
             $decider->addSetup('enableGlobalPreflight', $config->cors->preflight === true
@@ -617,6 +626,11 @@ final class NetteApiExtension extends CompilerExtension
                 $this->endpointService($endpoint->authorization, $config->defaults->authorization, 'authorization', $endpoint)
                     ?? new Statement(NoAuthorization::class),
                 $this->endpointRateLimit($endpoint, $config->defaults->rateLimit),
+                array_map(
+                    fn (string|Statement $middleware, int $index): Statement|Reference => $this->middleware($middleware, sprintf('the middlewares[%d] of endpoint %s (%s)', $index, $endpoint->describe(), $endpoint->source)),
+                    $endpoint->middlewares,
+                    array_keys($endpoint->middlewares),
+                ),
             ]);
         }
 
@@ -859,6 +873,33 @@ final class NetteApiExtension extends CompilerExtension
                 $presenter->addSetup($method, $arguments);
             }
         }
+    }
+
+    /**
+     * api.middlewares: a list is the middlewares of every endpoint, {global: [...], versions: {'1': [...]}} adds those of one version.
+     * Each is a service in the order it is written; the presenter and the decider run them in the order global, version, endpoint.
+     *
+     * @param Config $config
+     */
+    private function configureMiddlewares(ServiceDefinition $presenter, ServiceDefinition $decider, object $config): void
+    {
+        $configured = $config->middlewares;
+        $global = is_array($configured) ? $configured : $configured->global;
+        foreach ($global as $index => $middleware) {
+            $presenter->addSetup('addMiddleware', [$this->middleware($middleware, sprintf('api.middlewares[%d]', $index))]);
+        }
+
+        $versions = is_array($configured) ? [] : $configured->versions;
+        foreach ($versions as $version => $middlewares) {
+            foreach ($middlewares as $index => $middleware) {
+                $decider->addSetup('addVersionMiddleware', [$version, $this->middleware($middleware, sprintf('api.middlewares.versions[%s][%d]', $version, $index))]);
+            }
+        }
+    }
+
+    private function middleware(string|Statement $value, string $where): Statement|Reference
+    {
+        return $this->service($value, [], $where, MiddlewareInterface::class);
     }
 
     private function logMasking(string|Statement $masking, string|Statement|DynamicParameter|null $hashKey): Statement|Reference|null

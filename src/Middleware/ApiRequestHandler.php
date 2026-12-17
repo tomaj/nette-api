@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tomaj\NetteApi\Middleware;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Throwable;
+use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Error\ErrorHandlerInterface;
+use Tomaj\NetteApi\Handlers\DefaultHandler;
+use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
+use Tomaj\NetteApi\Input\UnsupportedMediaTypeException;
+use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
+use Tomaj\NetteApi\Pagination\InvalidPaginationException;
+use Tomaj\NetteApi\Params\ParamsProcessor;
+use Tomaj\NetteApi\Psr\HttpBridge;
+
+/**
+ * The end of the pipeline: answers a params error that is not invalid input (415, 500), calls the handler of the endpoint and checks its output against outputs().
+ * The params, the authorization and the answer to invalid input (400) are already done by the stages before it.
+ *
+ * @internal
+ */
+final readonly class ApiRequestHandler implements RequestHandlerInterface
+{
+    public function __construct(
+        private ErrorHandlerInterface $errorHandler,
+        private ConfiguratorInterface $outputConfigurator,
+    ) {
+    }
+
+    #[\Override]
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $api = $request->getAttribute(RequestAttributes::API);
+        $input = $request->getAttribute(RequestAttributes::PARAMS_INPUT);
+        if (!$api instanceof Api || !($input instanceof ParamsProcessor || $input instanceof Throwable)) {
+            throw new \LogicException('ApiRequestHandler needs the "' . RequestAttributes::API . '" and the params that ApiPresenter reads before it.');
+        }
+        $params = $request->getAttribute(RequestAttributes::PARAMS);
+        $params = is_array($params) ? $params : [];
+        $bridge = HttpBridge::of($request);
+
+        if ($input instanceof Throwable) {
+            return $bridge->response($input instanceof UnsupportedMediaTypeException
+                ? $this->errorHandler->handleUnsupportedMediaType($input->getMessage())
+                : $this->errorHandler->handle($input, $params));
+        }
+
+        $handler = $api->getHandler();
+        try {
+            if ($handler instanceof PsrHandlerInterface) {
+                return $handler->handlePsr($request);
+            }
+
+            $response = $handler instanceof DefaultHandler
+                ? $this->errorHandler->handleNotFound($api->getEndpoint())
+                : $handler->handle($params);
+
+            if ($this->outputConfigurator->validateSchema()) {
+                $outputs = $handler->outputs();
+                $outputValid = $outputs === []; // back compatibility for handlers with no outputs defined
+                $outputValidatorErrors = [];
+                foreach ($outputs as $output) {
+                    $validationResult = $output->validate($response);
+                    if ($validationResult->isOk()) {
+                        $outputValid = true;
+                        break;
+                    }
+
+                    $outputValidatorErrors[] = $validationResult->getErrors();
+                }
+
+                if (!$outputValid) {
+                    $response = $this->errorHandler->handleSchema($outputValidatorErrors, $params);
+                }
+            }
+
+            return $bridge->response($response);
+        } catch (InvalidPaginationException $exception) {
+            // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
+            return $bridge->response($this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]));
+        } catch (Throwable $throwable) {
+            return $bridge->response($this->errorHandler->handle($throwable, $params));
+        }
+    }
+}

@@ -34,6 +34,8 @@ final readonly class EndpointDefinition
         /** @var string|Statement|list<string>|array<string, mixed>|false|null a list of names, or an inline limit {algorithm, limit, interval, key, name} */
         public string|Statement|array|false|null $rateLimit,
         public string $source,
+        /** @var list<string|Statement> PSR-15 middlewares of this endpoint only: class names, "@service" references or statements */
+        public array $middlewares = [],
     ) {
         $this->method = strtoupper(trim($method));
         $this->version = (string) $version;

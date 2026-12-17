@@ -106,6 +106,19 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 
 The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 
+## Middlewares (PSR-15, 4.0.0)
+
+| Class | What it does | Guide |
+| --- | --- | --- |
+| `Middleware\CorsMiddleware` | the CORS headers of every response, registered first by `ApiPresenter` | [CORS](/guide/cors) |
+| `Middleware\LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` | [Logging](/guide/logging) |
+| `Middleware\RateLimitMiddleware` | one of the two rate limit steps, `BeforeAuthorization` or `AfterAuthorization` | [Rate limiting](/guide/rate-limit) |
+| `Middleware\ProblemDetailsMiddleware` | answers an exception of a middleware after it as Problem Details | [Middlewares](/guide/middlewares) |
+| `Middleware\RequestAttributes` | the names of the request attributes: endpoint, handler, API, params, identity | [Middlewares](/guide/middlewares#request-attributes) |
+| `Handlers\PsrHandlerInterface` | a handler that takes the PSR-7 request and returns a PSR-7 response | [Middlewares](/guide/middlewares) |
+| `Psr\HttpBridge` | converts the Nette request and responses to PSR-7 and back; one instance per request | [Middlewares](/guide/middlewares) |
+| `Psr\PsrApiResponse` | the Nette response that sends a PSR-7 response | [Middlewares](/guide/middlewares) |
+
 ## FAQ
 
 ### Which classes are final?

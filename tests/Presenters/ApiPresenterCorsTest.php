@@ -69,7 +69,7 @@ final class ApiPresenterCorsTest extends TestCase
     public function testDefaultSendsNoOrigin(): void
     {
         $_SERVER['HTTP_ORIGIN'] = 'https://app.example.com';
-        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS'], $this->runApi($this->presenter()));
+        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS'], $this->runApi($this->presenter()));
     }
 
     public function testAllowedOrigin(): void
@@ -79,7 +79,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsAllowedOrigins(['https://app.example.com']);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
             'Access-Control-Allow-Origin: https://app.example.com',
         ], $this->runApi($presenter));
@@ -93,7 +93,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsAllowedOrigins(['https://app.example.com'], true);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
             'Access-Control-Allow-Origin: https://app.example.com',
             'Access-Control-Allow-Credentials: true',
@@ -107,7 +107,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsAllowedOrigins(['https://app.example.com'], true);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
         ], $this->runApi($presenter));
     }
@@ -119,7 +119,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsAllowedOrigins(['https://app.example.com'], true);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
         ], $this->runApi($presenter));
     }
@@ -132,7 +132,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsOriginValidator(static fn (string $origin): bool => str_ends_with($origin, '.customer.example.com'), true);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
             'Access-Control-Allow-Origin: https://shop.customer.example.com',
             'Access-Control-Allow-Credentials: true',
@@ -146,7 +146,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter->setCorsOriginValidator(static fn (string $origin): bool => false);
 
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
         ], $this->runApi($presenter));
     }
@@ -162,7 +162,7 @@ final class ApiPresenterCorsTest extends TestCase
             return $origin === 'https://shop.customer.example.com';
         });
         $allowed = [
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Vary: Origin',
             'Access-Control-Allow-Origin: https://shop.customer.example.com',
         ];
@@ -170,7 +170,8 @@ final class ApiPresenterCorsTest extends TestCase
         $before = count(xdebug_get_headers());
         $result = $presenter->run(new Request('Api:Api:default', 'OPTIONS', ['version' => '1', 'package' => 'test', 'apiAction' => 'api']));
         $this->assertSame(200, $result->getCode());
-        $this->assertSame([...$allowed, 'Access-Control-Allow-Headers: Authorization'], array_slice(xdebug_get_headers(), $before), 'the preflight gets the same origin decision');
+        // the order of different headers does not matter, the preflight handler sets its own header before the CORS ones are added
+        $this->assertEqualsCanonicalizing([...$allowed, 'Access-Control-Allow-Headers: Authorization'], array_slice(xdebug_get_headers(), $before), 'the preflight gets the same origin decision');
 
         $before = count(xdebug_get_headers());
         $result = $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'test', 'apiAction' => 'unknown']));
@@ -183,7 +184,7 @@ final class ApiPresenterCorsTest extends TestCase
     {
         $presenter = $this->presenter();
         $presenter->setCorsHeader(CorsMode::Off);
-        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS'], $this->runApi($presenter));
+        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS'], $this->runApi($presenter));
     }
 
     public function testCorsModeEnumAny(): void
@@ -191,7 +192,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter = $this->presenter();
         $presenter->setCorsHeader(CorsMode::Any);
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Access-Control-Allow-Origin: *',
         ], $this->runApi($presenter));
     }
@@ -202,7 +203,7 @@ final class ApiPresenterCorsTest extends TestCase
         unset($_SERVER['HTTP_REFERER']);
         $presenter = $this->presenter();
         $presenter->setCorsHeader(CorsMode::ReflectUnsafe);
-        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS', 'Vary: Origin, Referer'], $this->runApi($presenter));
+        $this->assertSame(['Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS', 'Vary: Origin, Referer'], $this->runApi($presenter));
     }
 
     /**
@@ -229,7 +230,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter = $this->presenter();
         $presenter->setCorsHeader('reflect-unsafe');
         $this->assertSame(
-            array_merge(['Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS', 'Vary: Origin, Referer'], $expected),
+            array_merge(['Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS', 'Vary: Origin, Referer'], $expected),
             $this->runApi($presenter),
         );
     }
@@ -239,7 +240,7 @@ final class ApiPresenterCorsTest extends TestCase
         $presenter = $this->presenter();
         $presenter->setCorsHeader('https://fixed.example.com');
         $this->assertSame([
-            'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
             'Access-Control-Allow-Origin: https://fixed.example.com',
         ], $this->runApi($presenter));
     }
@@ -262,8 +263,9 @@ final class ApiPresenterCorsTest extends TestCase
             $this->assertSame(404, $result->getCode());
             $this->assertInstanceOf(JsonApiResponse::class, $result);
             $this->assertSame($contentType, $result->getContentType());
-            $this->assertSame([
-                'Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS',
+            // the error handler adds Vary: Accept itself, before the CORS headers of the pipeline are added
+            $this->assertEqualsCanonicalizing([
+                'Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS',
                 'Vary: Origin',
                 'Access-Control-Allow-Origin: https://app.example.com',
                 'Vary: Accept',

@@ -277,6 +277,18 @@ Tajné hlavičky a query parametre sa maskujú predvolene, aj bez sekcie `loggin
 
 Mapa použije `names`, potom `add`, potom `remove`. Maskujú sa aj mená, ktoré používajú vaše `HeaderApiKeyAuthentication`, `QueryApiKeyAuthentication` a `CookieApiKeyAuthentication`. To isté nemeňte zároveň v `setup:` vašej služby `ApiPresenter`; rozšírenie by ho nahradilo, takže kompilácia zlyhá. Všetky tvary, predvolené hodnoty, režimy a zalogovaný výstup nájdete v [Logovaní](/sk/guide/logging#referencia-neon).
 
+## Middlewary
+
+```yaml
+api:
+	middlewares:
+		- Middlewares\ResponseTime       # zoznam je globálny
+	endpoints:
+		- {method: GET, version: 1, package: users, handler: App\Api\UserListHandler, middlewares: [App\Api\CacheControlMiddleware('public, max-age=60')]}
+```
+
+`middlewares` je zoznam PSR-15 middlewarov pre každý endpoint, alebo `{global: [...], versions: {1: [...]}}`, ak niektoré majú bežať len pre jednu verziu API. Endpoint môže mať vlastné. Každý záznam je `Class`, `Class(args)` alebo `@service`, ktorý implementuje `Psr\Http\Server\MiddlewareInterface`; iná trieda zlyhá pri kompilácii. Pozrite si [Middlewary (PSR-15)](/sk/guide/middlewares).
+
 ## IP detektor
 
 ```yaml
@@ -326,6 +338,7 @@ api:
 	defaults:
 		authorization: null    # názov | Trieda | Trieda(args) | @sluzba
 		rateLimit: null        # názov | zoznam názvov | {limit, interval, ...} | Trieda | Trieda(args) | @sluzba
+	middlewares: []            # zoznam (globálny) | {global: [...], versions: {1: [...]}}, každý Class | Class(args) | @service
 	openapi:
 		export: null           # súbor so snapshotom, zaregistruje príkaz api:openapi:export (potrebuje symfony/console)
 		format: null           # json | yaml
@@ -343,7 +356,7 @@ api:
 			action: null
 			scriptUrl: null    # skript prehliadača, predvolene pripnutý build z CDN
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit}
+	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares}
 ```
 
 Neznámy kľúč je chyba, takže preklep ako `cors: {origins: ...}` nemôže potichu nič nerobiť.

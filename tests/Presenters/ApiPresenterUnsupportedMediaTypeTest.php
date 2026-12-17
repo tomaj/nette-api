@@ -100,10 +100,12 @@ final class ApiPresenterUnsupportedMediaTypeTest extends TestCase
         $this->assertSame(404, $response->getCode());
     }
 
-    public function testAStaticEndpointDoesNotReadTheRequestPath(): void
+    public function testEveryRequestReadsTheHttpRequestForTheMiddlewares(): void
     {
+        // the PSR-7 request that the PSR-15 middlewares get is built from the HTTP request, also for a static endpoint
         $presenter = $this->presenter(new NoAuthorization(), new \RuntimeException('broken http request'));
-        $this->assertSame(415, $presenter->run($this->request())->getCode());
+        $this->expectExceptionMessage('broken http request');
+        $presenter->run($this->request());
     }
 
     public function testARequestStartsWithoutPathValuesEvenWhenGetApiIsOverridden(): void

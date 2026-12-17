@@ -1,0 +1,27 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+services:
+	router: App\RouterFactory::create
+
+api:
+	outputConfigurator: Tomaj\NetteApi\Output\Configurator\EnvConfigurator('APP_ENV', 'production')
+
+	middlewares:
+		# for every endpoint, in this order, after the endpoint is found
+		global:
+			# a third-party PSR-15 middleware: X-Response-Time
+			- Middlewares\ResponseTime
+			# your own: X-Request-Id
+			- App\Middleware\RequestIdMiddleware
+		# only for the endpoints of one API version
+		versions:
+			1:
+				- App\Middleware\SunsetMiddleware('Thu, 01 Jul 2027 00:00:00 GMT')
+
+	endpoints:
+		- {method: GET, version: 1, package: notes, handler: App\Api\NoteListHandler}
+		# only this endpoint sends Cache-Control
+		- {method: GET, version: 2, package: notes, handler: App\Api\NoteListHandler, middlewares: [App\Middleware\CacheControlMiddleware('public, max-age=60')]}
+		# a handler that reads the PSR-7 request
+		- {method: GET, version: 2, package: whoami, handler: App\Api\WhoAmIHandler}

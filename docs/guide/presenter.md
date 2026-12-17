@@ -5,21 +5,21 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 
 # ApiPresenter pipeline
 
-`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request in one method. This page follows it step by step, from the source.
+`Tomaj\NetteApi\Presenters\ApiPresenter::run()` is the whole request. In 4.0 it runs as a [PSR-15 pipeline](/guide/middlewares) of the middlewares and the handlers named below, and you can add your own middlewares to it. This page follows the steps in their order, from the source.
 
 <Diagram name="presenter-1" alt="run() sends CORS headers, finds the endpoint, checks the rate limit, reads params, checks authorization, reports param errors, calls the handler, validates the output and logs the request; exits with 404, 429, 401, 400 and 500" />
 
 | Step | Code | Exit |
 | --- | --- | --- |
-| 1. CORS headers | `sendCorsHeaders()` | |
+| 1. CORS headers | `CorsMiddleware` | |
 | 2. Endpoint | `$this->apiDecider->getApi(...)`, then `matchPath(...)` for `{name}` URLs (first when the URL has segments after the action) | `404` through `DefaultHandler` and `handleNotFound()` |
-| 3. Rate limit | `checkRateLimit($rateLimit)` | `429`, not logged |
-| 4. Read params | `new ParamsProcessor($handler->params())` | |
-| 5. Authorization | `checkAuth($authorization, $params)` | `401` or `500`, not logged |
+| 3. Rate limit | `RateLimitMiddleware` | `429`, not logged |
+| 4. Read params | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
+| 5. Authorization | `AuthorizationMiddleware` | `401` or `500`, not logged |
 | 6. Param errors | `errorHandler->handleUnsupportedMediaType()`, `errorHandler->handleInputParams()` | `415` of a typed handler, logged; `400`, not logged |
-| 7. Handler | `$handler->handle($params)` | exception: `500`; `InvalidPaginationException`: `400`, logged |
+| 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | exception: `500`; `InvalidPaginationException`: `400`, logged |
 | 8. Output check | `$output->validate($response)` | no match: `500` |
-| 9. Logger | `logRequest()` | |
+| 9. Logger | `LoggingMiddleware` | |
 
 ## 1. CORS
 
@@ -111,4 +111,4 @@ Only for logged requests: the time from the start of `run()` to after the output
 
 ### Can I add a step, for example a request ID?
 
-Not inside `run()`. Do it in the authorization, the handler, or a Nette `onRequest` / `onResponse` event.
+Yes, with a [PSR-15 middleware](/guide/middlewares): globally, for one API version or for one endpoint. It runs after the endpoint lookup, before the rate limit.

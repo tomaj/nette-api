@@ -143,6 +143,7 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 | Export the OpenAPI spec, fail CI when it changes, Scalar and Redoc pages, TypeScript and PHP clients (4.0) | [OpenAPI export and CI check](https://tomaj.github.io/nette-api/guide/openapi-export), [API docs UI](https://tomaj.github.io/nette-api/guide/api-docs-ui), [Generating clients](https://tomaj.github.io/nette-api/guide/client-generation) |
 | One `api:` neon section instead of services (4.0) | [DI extension](https://tomaj.github.io/nette-api/guide/di-extension) |
 | Offset and cursor pagination with signed cursors and a `Link` header (4.0) | [Pagination](https://tomaj.github.io/nette-api/guide/pagination) |
+| PSR-15 middlewares: global, per version, per endpoint (4.0) | [Middlewares (PSR-15)](https://tomaj.github.io/nette-api/guide/middlewares), [Contributte integration](https://tomaj.github.io/nette-api/guide/contributte) |
 | `#[Get(1, 'users')]` on the handler class (4.0) | [Attribute endpoints](https://tomaj.github.io/nette-api/guide/attributes) |
 | Every class | [Reference](https://tomaj.github.io/nette-api/api/reference) |
 
@@ -154,8 +155,8 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 
 ## Examples
 
-Nineteen runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
-[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [OpenAPI snapshot](examples/openapi-snapshot), [client generation](examples/client-generation), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [typed input DTOs](examples/typed-input), [pagination](examples/pagination), [API versions](examples/versions), [rate limit](examples/rate-limit), [testing](examples/testing).
+Twenty runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
+[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [OpenAPI snapshot](examples/openapi-snapshot), [client generation](examples/client-generation), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [typed input DTOs](examples/typed-input), [pagination](examples/pagination), [API versions](examples/versions), [rate limit](examples/rate-limit), [testing](examples/testing), [PSR-15 middlewares](examples/psr15-middlewares).
 
 ## Upgrading
 

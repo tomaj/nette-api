@@ -5,7 +5,7 @@ description: How Nette API sends Access-Control-Allow-Origin with setCorsHeader(
 
 # CORS
 
-A browser app on another origin needs CORS headers. `ApiPresenter` adds them to every response, and `ApiDecider` can answer the preflight `OPTIONS` requests.
+A browser app on another origin needs CORS headers. `ApiPresenter` adds them to every response, and `ApiDecider` can answer the preflight `OPTIONS` requests. In 4.0 the headers come from the first [middleware](/guide/middlewares) of the pipeline, `CorsMiddleware`; the settings below configure it.
 
 <Diagram name="cors-1" alt="The browser sends OPTIONS, gets the Access-Control headers, then sends the POST and gets 201 with Access-Control-Allow-Origin" />
 
@@ -15,7 +15,7 @@ A browser app on another origin needs CORS headers. `ApiPresenter` adds them to 
 
 ## Access-Control-Allow-Origin
 
-Every response gets `Access-Control-Allow-Methods: POST, DELETE, PUT, GET, OPTIONS`, plus one of these, chosen with `ApiPresenter::setCorsHeader()`:
+Every response gets `Access-Control-Allow-Methods: POST, DELETE, PUT, PATCH, GET, OPTIONS`, plus one of these, chosen with `ApiPresenter::setCorsHeader()`:
 
 | Value | Headers sent |
 | --- | --- |

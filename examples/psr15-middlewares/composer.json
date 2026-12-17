@@ -1,0 +1,16 @@
+{
+    "name": "acme/psr15-middlewares-api",
+    "description": "tomaj/nette-api example: PSR-15 middlewares for every endpoint, one API version and one endpoint",
+    "type": "project",
+    "require": {
+        "php": ">=8.4",
+        "tomaj/nette-api": "^4.0",
+        "nette/bootstrap": "^3.2",
+        "middlewares/response-time": "^2.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    }
+}
