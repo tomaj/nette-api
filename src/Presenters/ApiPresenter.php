@@ -53,6 +53,7 @@ use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
 
 final class ApiPresenter implements IPresenter
@@ -125,6 +126,11 @@ final class ApiPresenter implements IPresenter
 
     /** @var (\Closure(): ?IdempotencyStorageInterface)|null */
     private ?\Closure $idempotencyStorage = null;
+
+    private ?RecordingHttpResponse $recording = null;
+
+    /** @var (\Closure(Api): Api)|null */
+    private ?\Closure $endpoint = null;
 
     /**
      * Set cors header
@@ -313,6 +319,19 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
+     * For Testing\ApiTester: the status and the headers go to $response in place of the Nette response, which sends them
+     * with header(), and $endpoint sees the endpoint of the request and returns the one that runs
+     *
+     * @internal
+     * @param \Closure(Api): Api $endpoint
+     */
+    public function record(RecordingHttpResponse $response, \Closure $endpoint): void
+    {
+        $this->recording = $response;
+        $this->endpoint = $endpoint;
+    }
+
+    /**
      * Adds a PSR-15 middleware for every endpoint. It runs after CORS and the endpoint lookup, in the order of the calls,
      * and before the middlewares of the version and of the endpoint.
      */
@@ -375,8 +394,9 @@ final class ApiPresenter implements IPresenter
         $psrResponse = $this->pipeline($request)->handle($psrRequest);
 
         // output to nette
-        $this->response->setCode($psrResponse->getStatusCode());
-        return $bridge->toNette($psrResponse, $this->response);
+        $output = $this->recording ?? $this->response;
+        $output->setCode($psrResponse->getStatusCode());
+        return $bridge->toNette($psrResponse, $output);
     }
 
     /**
@@ -421,7 +441,10 @@ final class ApiPresenter implements IPresenter
         ];
 
         $lookup = new EndpointLookup(
-            fn (ServerRequestInterface $psrRequest): Api => $this->getApi($request),
+            function (ServerRequestInterface $psrRequest) use ($request): Api {
+                $api = $this->getApi($request);
+                return $this->endpoint === null ? $api : ($this->endpoint)($api);
+            },
             $this->middlewares,
             $this->apiDecider->getVersionMiddlewares(...),
             $stages,

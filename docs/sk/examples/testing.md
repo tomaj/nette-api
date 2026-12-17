@@ -1,30 +1,45 @@
 ---
 title: 'Príklad: testovanie'
-description: 'Spustiteľný príklad Nette API s PHPUnit testami handlera, jeho parametrov, výstupných schém a autorizácie, bez webového servera.'
+description: 'Spustiteľný príklad Nette API s PHPUnit testami, ktoré volajú endpoint cez ApiTester bez webového servera: úspech, parametre, výstupné schémy, autorizácia a obmedzenie požiadaviek.'
 ---
 
 # Príklad: testovanie
 
-Endpoint pre článok a štyri triedy PHPUnit testov, každá testuje jednu vrstvu samostatne.
+Endpoint pre článok a testy, ktoré ho volajú cez [`ApiTester`](/sk/guide/testing), takže router, autorizácia, limit aj parametre bežia ako pri skutočnej požiadavke.
 
-<ProjectSource name="testing" :files="['tests/HandlerTest.php', 'tests/ParamsTest.php', 'tests/OutputTest.php', 'tests/AuthorizationTest.php', 'app/Api/ArticleDetailHandler.php', 'e2e.sh']" />
+<ProjectSource name="testing" :files="['tests/ApiTestCase.php', 'tests/HandlerTest.php', 'tests/ParamsTest.php', 'tests/OutputTest.php', 'tests/AuthorizationTest.php', 'tests/RateLimitTest.php', 'tests/tests.neon', 'config/common.neon', 'app/Api/ArticleDetailHandler.php', 'e2e.sh']" />
 
-<Diagram name="examples-testing-1" alt="HandlerTest volá handle() s parametrami, ParamsTest validuje surový vstup, OutputTest overí odpoveď voči výstupom, AuthorizationTest volá authorized() s hlavičkami" />
+<Diagram name="examples-testing-1" alt="Test zostaví požiadavku, ApiTester z nej urobí HTTP požiadavku pre router a ApiPresenter a odpoveďou je TestResponse s aserciami; tests.neon dosadí náhradné tokeny, hodiny a úložisko" />
 
 | Test | Čo overuje |
 | --- | --- |
-| `HandlerTest` | `handle()` s nájdeným a chýbajúcim článkom |
-| `ParamsTest` | `id` sa načíta z query, chýbajúce je `Field is required` |
-| `OutputTest` | každá odpoveď zodpovedá výstupu, zlý tvar nie |
-| `AuthorizationTest` | `BearerTokenAuthorization` s tokenom, bez neho a z inej IP |
+| `HandlerTest` | nájdený a chýbajúci článok |
+| `ParamsTest` | chýbajúce `id` a `id`, ktoré nie je číslo, neprejdú |
+| `OutputTest` | odpoveď zodpovedá svojej schéme a OpenAPI špecifikácii |
+| `AuthorizationTest` | bez tokenu, token z inej IP, `asUser()` |
+| `RateLimitTest` | `429` po prekročení limitu a ďalšie okno |
+
+## Základná trieda testov
+
+`createApi()` vráti kontajner aplikácie s pridaným `tests.neon`.
+
+<<< @/../examples/testing/tests/ApiTestCase.php
+
+## Náhrady
+
+<<< @/../examples/testing/tests/tests.neon{yaml}
+
+## Aplikácia
+
+Služby, ktoré test nahrádza, majú mená.
+
+<<< @/../examples/testing/config/common.neon{yaml}
 
 ## Testovaný handler
 
 <<< @/../examples/testing/app/Api/ArticleDetailHandler.php
 
-## Handler
-
-Zavolajte `handle()` s parametrami tak, ako by ich odovzdal presenter.
+## Odpovede
 
 <<< @/../examples/testing/tests/HandlerTest.php
 
@@ -40,28 +55,28 @@ Zavolajte `handle()` s parametrami tak, ako by ich odovzdal presenter.
 
 <<< @/../examples/testing/tests/AuthorizationTest.php
 
+## Obmedzenie požiadaviek
+
+<<< @/../examples/testing/tests/RateLimitTest.php
+
 ## Testovací skript
 
 <<< @/../examples/testing/e2e.sh{bash}
 
 ## Časté otázky
 
-### Prečo parameter id nemá typ?
-
-`GetInputParam` číta `filter_input()`, ktorý na príkazovom riadku nič nevidí, takže použije surovú hodnotu z `$_GET` bez prevodu typu. Typovaný parameter `INTEGER` by v PHPUnit zlyhal a cez HTTP prešiel. Handler preto pretypuje cez `(int)`.
-
 ### Potrebujem na tieto testy webový server?
 
-Nie, každý test si objekty vytvorí priamo. `e2e.sh` pridá jednu HTTP požiadavku, aby sa otestovalo aj zapojenie v `common.neon`.
-
-### Ako otestujem celý presenter?
-
-Vytvorte `ApiPresenter` z kontajnera a zavolajte `run()` s `Nette\Application\Request`, alebo posielajte skutočné požiadavky ako ostatné príklady.
+Nie. `e2e.sh` pridá jednu HTTP požiadavku, aby bolo vidno, že aplikácia odpovedá aj cez HTTP.
 
 ### Prečo testovať výstupy?
 
 V produkcii sa výstupy nekontrolujú, takže zmenenú odpoveď zachytí práve test. Pozrite si [Výstupy](/sk/guide/outputs).
 
+### Môžem stále volať `handle()` priamo?
+
+Áno. Je to obyčajná metóda, ale potom sa netestujú parametre, autorizácia ani router.
+
 ### Ktorá verzia PHPUnit?
 
-11.5, nainštalovaná ako dev závislosť príkladu.
+12 alebo 13, nainštalovaná ako dev závislosť príkladu.

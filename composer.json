@@ -52,6 +52,7 @@
     "suggest": {
         "ext-redis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PhpRedisClient",
         "nette/security": "Roles and ACL on endpoints: #[Authorize], AclAuthorization, NetteUserAuthorization and identities from tokens",
+        "phpunit/phpunit": "Testing endpoints without a web server with Testing\\ApiTester and its assertions",
         "predis/predis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PredisClient, without the redis extension",
         "symfony/console": "The api:openapi:export command that writes the OpenAPI spec to a file or checks it against a snapshot",
         "symfony/yaml": "YAML output of OpenApiHandler and of api:openapi:export"

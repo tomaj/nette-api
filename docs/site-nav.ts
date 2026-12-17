@@ -54,7 +54,7 @@ function sidebar(l: Labels, p: string): DefaultTheme.SidebarItem[] {
   const e = (k: string, label = k) => ({ text: l[label], link: `${p}/examples/${k}` })
   return [
     { text: l.start, items: [g('getting-started'), g('di-extension'), g('attributes')] },
-    { text: l.basics, items: [g('handlers'), g('params'), g('typed-input'), g('typed-input-body'), g('typed-input-conversion'), g('input-styles'), g('outputs'), g('pagination', 'pagination-guide'), g('caching'), g('errors'), g('problem-details')] },
+    { text: l.basics, items: [g('handlers'), g('params'), g('typed-input'), g('typed-input-body'), g('typed-input-conversion'), g('input-styles'), g('outputs'), g('pagination', 'pagination-guide'), g('caching'), g('errors'), g('problem-details'), g('testing', 'testing_guide')] },
     { text: l.concepts, items: [g('architecture'), g('layers'), g('api-decider'), g('presenter'), g('middlewares'), g('contributte')] },
     { text: l.security, items: [g('authorization'), g('nette-security'), g('rate-limit'), g('idempotency'), g('cors'), g('logging')] },
     { text: l.docs, items: [g('openapi'), g('openapi-export'), g('api-docs-ui'), g('client-generation'), g('console'), g('links'), g('deprecation')] },

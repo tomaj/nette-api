@@ -117,7 +117,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | pre vlastný response builder: `409`, `422` a `Idempotent-Replayed` idempotentného endpointu (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#openapi) |
 
-Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
+Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` a `TestHttpRequest` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Middlewary (PSR-15, 4.0.0)
 
@@ -133,6 +133,14 @@ Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `Op
 | `Handlers\PsrHandlerInterface` | handler, ktorý berie PSR-7 požiadavku a vracia PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |
 | `Psr\HttpBridge` | prevádza požiadavku a odpovede Nette na PSR-7 a späť; jedna inštancia na požiadavku | [Middlewary](/sk/guide/middlewares) |
 | `Psr\PsrApiResponse` | odpoveď Nette, ktorá pošle PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |
+
+## Testovanie (4.0.0)
+
+| Trieda | Čo robí | Návod |
+| --- | --- | --- |
+| `Testing\ApiTester`, `ApiTesting` (trait), `TestRequest` | pošle požiadavku skutočným spracovaním bez webového servera | [Testovanie API](/sk/guide/testing) |
+| `Testing\TestResponse` | odpoveď so svojimi PHPUnit aserciami | [Testovanie API](/sk/guide/testing) |
+| `Testing\FakeTokenRepository`, `InMemoryRateLimitStorage`, `FrozenClock` | tokeny, počítadlá limitov a čas, o ktorých rozhoduje test | [Testovanie API](/sk/guide/testing) |
 
 ## Časté otázky
 

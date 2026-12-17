@@ -117,7 +117,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | for an own response builder: the `409`, `422` and `Idempotent-Replayed` of an idempotent endpoint (4.0.0) | [Idempotency keys](/guide/idempotency#openapi) |
 
-The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
+The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` and `TestHttpRequest` are `@internal`: they may change in any release and are not listed above.
 
 ## Middlewares (PSR-15, 4.0.0)
 
@@ -133,6 +133,14 @@ The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`
 | `Handlers\PsrHandlerInterface` | a handler that takes the PSR-7 request and returns a PSR-7 response | [Middlewares](/guide/middlewares) |
 | `Psr\HttpBridge` | converts the Nette request and responses to PSR-7 and back; one instance per request | [Middlewares](/guide/middlewares) |
 | `Psr\PsrApiResponse` | the Nette response that sends a PSR-7 response | [Middlewares](/guide/middlewares) |
+
+## Testing (4.0.0)
+
+| Class | What it does | Guide |
+| --- | --- | --- |
+| `Testing\ApiTester`, `ApiTesting` (trait), `TestRequest` | sends a request through the real pipeline without a web server | [Testing your API](/guide/testing) |
+| `Testing\TestResponse` | the answer with its PHPUnit assertions | [Testing your API](/guide/testing) |
+| `Testing\FakeTokenRepository`, `InMemoryRateLimitStorage`, `FrozenClock` | tokens, rate limit counters and the time a test decides on | [Testing your API](/guide/testing) |
 
 ## FAQ
 

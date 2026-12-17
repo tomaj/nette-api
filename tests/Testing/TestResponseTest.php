@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tomaj\NetteApi\Test\Testing;
+
+use Tomaj\NetteApi\Handlers\BaseHandler;
+use Tomaj\NetteApi\Response\ResponseInterface;
+use Tomaj\NetteApi\Response\JsonApiResponse;
+use Tomaj\NetteApi\Response\TextApiResponse;
+use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
+use Nette\DI\Container;
+use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\EndpointIdentifier;
+use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
+use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
+use Tomaj\NetteApi\Output\JsonOutput;
+use Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler;
+use Tomaj\NetteApi\Testing\ApiTester;
+use Tomaj\NetteApi\Testing\TestResponse;
+use Tracy\Debugger;
+
+/**
+ * Issue #199: every assertion passes on a match and fails with a message that says what came back
+ */
+final class TestResponseTest extends TestCase
+{
+    public function testAccessorsOfTheAnswer(): void
+    {
+        $response = $this->send('id=1');
+
+        $this->assertSame(200, $response->status());
+        $this->assertSame('{"id":1,"title":"Hello","user":null}', $response->body());
+        $this->assertSame(['id' => 1, 'title' => 'Hello', 'user' => null], $response->json());
+        $this->assertSame('application/json; charset=utf-8', $response->header('content-type'));
+        $this->assertNull($response->header('X-Nothing'));
+        $this->assertSame(['application/json; charset=utf-8'], $response->headers()['Content-Type']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<mixed>}>
+     */
+    public static function passing(): iterable
+    {
+        yield 'status' => ['id=1', 'assertStatus', [200]];
+        yield 'ok' => ['id=1', 'assertOk', []];
+        yield 'any JSON' => ['id=1', 'assertJson', []];
+        yield 'a part of the JSON' => ['id=1', 'assertJson', [['title' => 'Hello', 'id' => 1]]];
+        yield 'a null member' => ['id=1', 'assertJson', [['user' => null]]];
+        yield 'a path' => ['id=1', 'assertJsonPath', ['id', 1]];
+        yield 'a path to null' => ['id=2', 'assertJsonPath', ['title', null]];
+        yield 'a path through objects' => ['id=author', 'assertJsonPath', ['author.name', 'Ada']];
+        yield 'a count' => ['id=1', 'assertJsonCount', [3]];
+        yield 'a count at a path' => ['id=author', 'assertJsonCount', [0, 'tags']];
+        yield 'a header' => ['id=1', 'assertHeader', ['content-TYPE']];
+        yield 'a header value' => ['id=1', 'assertHeader', ['Content-Type', 'application/json; charset=utf-8']];
+        yield 'a validation error' => ['', 'assertValidationError', ['id']];
+        yield 'a schema' => ['id=1', 'assertJsonMatchesSchema', [ArticleHandler::SCHEMA]];
+        yield 'a schema as an array' => ['id=1', 'assertJsonMatchesSchema', [['type' => 'object', 'required' => ['id']]]];
+        yield 'a schema of a class' => ['id=1', 'assertJsonMatchesSchema', [ArticleHandler::class]];
+        yield 'the spec' => ['id=1', 'assertMatchesOpenApi', []];
+        yield 'the spec with null' => ['id=2', 'assertMatchesOpenApi', []];
+        yield 'the spec with a referenced schema' => ['id=author', 'assertMatchesOpenApi', []];
+        yield 'a documented response without a body' => ['id=moved', 'assertMatchesOpenApi', []];
+        yield 'the spec of an error' => ['', 'assertMatchesOpenApi', []];
+    }
+
+    /**
+     * @param list<mixed> $arguments
+     */
+    #[DataProvider('passing')]
+    public function testAssertionPasses(string $query, string $assertion, array $arguments): void
+    {
+        $response = $this->send($query);
+
+        $this->assertSame($response, $response->$assertion(...$arguments));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<mixed>, string}>
+     */
+    public static function failing(): iterable
+    {
+        yield 'status' => ['id=1', 'assertStatus', [201], "Expected status 201.\nGET /v1/article?id=1 answered 200: {\"id\":1"];
+        yield 'ok' => ['', 'assertOk', [], "Expected status 200.\nGET /v1/article answered 400: {\"status\":\"error\""];
+        yield 'not JSON' => ['id=moved', 'assertJson', [], 'The body is not JSON'];
+        yield 'another value' => ['id=1', 'assertJson', [['id' => 2]], 'The JSON body does not contain the expected values.'];
+        yield 'a missing member' => ['id=1', 'assertJson', [['missing' => null]], 'The JSON body does not contain the expected values.'];
+        yield 'a path with another value' => ['id=1', 'assertJsonPath', ['id', '1'], "Unexpected value at JSON path 'id'."];
+        yield 'a missing path' => ['id=1', 'assertJsonPath', ['data.id', 1], "The JSON body has no value at path 'data.id'."];
+        yield 'another count' => ['id=1', 'assertJsonCount', [2], 'Expected 2 items at the JSON body.'];
+        yield 'a count of a value' => ['id=1', 'assertJsonCount', [1, 'id'], "Expected a list or an object at JSON path 'id'."];
+        yield 'a missing header' => ['id=1', 'assertHeader', ['X-Nothing'], 'Expected the header X-Nothing.'];
+        yield 'another header value' => ['id=1', 'assertHeader', ['Content-Type', 'text/plain'], 'Unexpected value of the header Content-Type.'];
+        yield 'no problem details' => ['', 'assertProblem', [], 'Expected problem details (application/problem+json).'];
+        yield 'not rate limited' => ['id=1', 'assertRateLimited', [], 'Expected status 429.'];
+        yield 'no validation error' => ['id=1', 'assertValidationError', ['id'], 'Expected status 400.'];
+        yield 'another validation error' => ['', 'assertValidationError', ['name'], "Expected a validation error of 'name'. Refused: {\"id\":[\"Field is required\"]}"];
+        yield 'another schema' => ['id=1', 'assertJsonMatchesSchema', [['type' => 'object', 'required' => ['name']]], 'The JSON body does not match the schema. [Property name] The property name is required'];
+        yield 'an exception' => ['id=boom', 'assertOk', [], 'RuntimeException: the database is gone at '];
+        yield 'a response outside the outputs' => ['id=wrong', 'assertOk', [], 'UnexpectedValueException: The response matches no output of the handler:'];
+    }
+
+    /**
+     * @param list<mixed> $arguments
+     */
+    #[DataProvider('failing')]
+    public function testAssertionFailsAndSaysWhy(string $query, string $assertion, array $arguments, string $message): void
+    {
+        $this->assertFails($this->send($query), $assertion, $arguments, $message);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function undocumented(): iterable
+    {
+        yield 'another status' => ['id=created', 'The OpenAPI spec documents no response 201, only 400, 500, 200, 203, 302.'];
+        yield 'another body' => ['id=wrong', 'The body does not match the schema of the OpenAPI spec.'];
+        yield 'a referenced schema' => ['id=nameless', 'The property name is required'];
+        yield 'another media type' => ['id=text', "The OpenAPI spec documents this response as application/json, not without a Content-Type."];
+    }
+
+    #[DataProvider('undocumented')]
+    public function testResponseThatTheSpecDoesNotDescribeFails(string $query, string $message): void
+    {
+        // without the check of the outputs, as in production, the wrong answer gets through
+        $response = $this->send($query, productionMode: true);
+
+        $this->assertFails($response, 'assertMatchesOpenApi', [], $message);
+    }
+
+    public function testProblemDetails(): void
+    {
+        $response = $this->send('', problemDetails: true);
+
+        $this->assertSame($response, $response->assertProblem()->assertProblem(400, 'about:blank', 'Bad Request', 'Request parameters are not valid.'));
+        $this->assertFails($response, 'assertProblem', [401], 'Expected status 401.');
+        $this->assertFails($response, 'assertProblem', [null, 'x'], "Unexpected 'type' of the problem.");
+        $this->assertFails($response, 'assertProblem', [null, null, 'x'], "Unexpected 'title' of the problem.");
+        $this->assertFails($response, 'assertProblem', [null, null, null, 'x'], "Unexpected 'detail' of the problem.");
+    }
+
+    public function testValidationErrorWithoutAnyRefusedParam(): void
+    {
+        $api = $this->api(new class extends BaseHandler {
+            #[\Override]
+            public function handle(array $params): ResponseInterface
+            {
+                return new JsonApiResponse(400, []);
+            }
+        });
+
+        $this->assertFails($api->get('/v1/article')->send(), 'assertValidationError', ['id'], "Expected a validation error of 'id'. No param was refused.");
+    }
+
+    public function testLongBodyIsCutInTheMessage(): void
+    {
+        $api = $this->api(new class extends BaseHandler {
+            #[\Override]
+            public function handle(array $params): ResponseInterface
+            {
+                return new TextApiResponse(200, str_repeat('a', 2000) . 'END');
+            }
+        });
+
+        try {
+            $api->get('/v1/article')->send()->assertStatus(201);
+            $this->fail('the assertion passed');
+        } catch (AssertionFailedError $error) {
+            $this->assertStringContainsString('answered 200: ' . str_repeat('a', 2000) . '...', $error->getMessage());
+            $this->assertStringNotContainsString('END', $error->getMessage());
+        }
+    }
+
+    public function testSchemaOfAJsonOutput(): void
+    {
+        $response = $this->send('id=1');
+
+        $response->assertJsonMatchesSchema(new JsonOutput(200, ArticleHandler::SCHEMA));
+        $this->assertFails($response, 'assertJsonMatchesSchema', [new JsonOutput(200, '{"type": "array"}')], 'does not match the schema');
+    }
+
+    public function testClassWithoutASchemaIsExplained(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('the class needs a public const SCHEMA');
+        $this->send('id=1')->assertJsonMatchesSchema(self::class);
+    }
+
+    public function testBrokenSchemaIsNotAccepted(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The JSON schema of assertJsonMatchesSchema() is not valid JSON');
+        $this->send('id=1')->assertJsonMatchesSchema('{"type":');
+    }
+
+    public function testRequestWithoutAnEndpointHasNoSpec(): void
+    {
+        $this->assertFails($this->send('', path: '/v1/nothing'), 'assertMatchesOpenApi', [], 'No endpoint answers this request');
+    }
+
+    /**
+     * @param list<mixed> $arguments
+     */
+    private function assertFails(TestResponse $response, string $assertion, array $arguments, string $message): void
+    {
+        try {
+            $response->$assertion(...$arguments);
+        } catch (AssertionFailedError $error) {
+            $this->assertStringContainsString($message, $error->getMessage());
+            $this->assertStringContainsString(' answered ' . $response->status(), $error->getMessage());
+            return;
+        }
+        $this->fail("$assertion passed");
+    }
+
+    private function send(string $query, bool $problemDetails = false, bool $productionMode = false, string $path = '/v1/article'): TestResponse
+    {
+        return $this->api(new ArticleHandler(), $problemDetails, $productionMode)
+            ->get($path . ($query === '' ? '' : '?' . $query))
+            ->send();
+    }
+
+    private function api(ApiHandlerInterface $handler, bool $problemDetails = false, bool $productionMode = false): ApiTester
+    {
+        Debugger::$productionMode = $productionMode;
+        // a test suite that never enabled Tracy has none, and the handler that throws still has to be explained
+        Debugger::$logDirectory = null;
+        $decider = new ApiDecider(new Container());
+        $decider->addApi(new EndpointIdentifier('GET', 1, 'article'), $handler, new NoAuthorization());
+        $configurator = new DebuggerConfigurator();
+
+        return ApiTester::fromApiDecider($decider, $problemDetails ? new ProblemDetailsErrorHandler($configurator) : null, $configurator);
+    }
+}

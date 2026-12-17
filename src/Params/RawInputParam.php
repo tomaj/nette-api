@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Params;
 
+use Tomaj\NetteApi\Input\RequestInput;
 use Exception;
 use Nette\Application\UI\Form;
 use Nette\Forms\Controls\BaseControl;
@@ -21,7 +22,7 @@ class RawInputParam extends InputParam
     #[\Override]
     public function getValue(): mixed
     {
-        return file_get_contents('php://input') ?: $this->default;
+        return RequestInput::rawContents() ?: $this->default;
     }
 
     #[\Override]

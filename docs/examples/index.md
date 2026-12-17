@@ -16,7 +16,7 @@ composer install
 
 ## Library version
 
-Ten examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Fourteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [Idempotency](/examples/idempotency), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl) and [Deprecation](/examples/deprecation). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
+Nine examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Fourteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [Idempotency](/examples/idempotency), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl) and [Deprecation](/examples/deprecation). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
@@ -44,7 +44,7 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'PSR-15 middlewares', text: 'A third-party middleware and your own, global, per API version and per endpoint (needs 4.0).', link: '/examples/psr15-middlewares' },
   { title: 'Deprecation', text: 'Deprecation, Sunset and Link headers on every response of an endpoint that ends, and 410 Gone after the sunset (needs 4.0).', link: '/examples/deprecation' },
   { title: 'Nette Security roles and ACL', text: '#[Authorize] with the roles and the ACL of nette/security, an identity from a token, 401 and 403 (needs 4.0).', link: '/examples/nette-security-acl' },
-  { title: 'Testing', text: 'PHPUnit tests for a handler, params, outputs and authorization.', link: '/examples/testing' },
+  { title: 'Testing', text: 'PHPUnit tests that call the endpoint through ApiTester (needs 4.0).', link: '/examples/testing' },
 ]" />
 
 All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the ones listed above, `^4.0` (PHP 8.4).
