@@ -116,10 +116,12 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
 
         $headers = [];
         foreach ($response->getHeaders() as $name => $values) {
+            // PHP keeps a header name of digits only, such as 123, under an int key
+            $name = (string) $name;
             // a cookie is for the client of the first request: on an endpoint without an authorization everyone who knows the key gets the response
-            if (strtolower((string) $name) !== 'set-cookie') {
+            if (strtolower($name) !== 'set-cookie') {
                 /** @var list<string> $values */
-                $headers[(string) $name] = $values;
+                $headers[$name] = $values;
             }
         }
         $body = (string) $response->getBody();

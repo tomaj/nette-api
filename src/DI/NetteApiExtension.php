@@ -1597,7 +1597,7 @@ final class NetteApiExtension extends CompilerExtension
         $idempotency = $this->config()->idempotency;
         if ($idempotency->storage === null) {
             // a storage the application registers in its services section is used, like its own error handler or ip detector
-            $existing = array_map(strval(...), array_keys($builder->findByType(IdempotencyStorageInterface::class)));
+            $existing = array_keys($builder->findByType(IdempotencyStorageInterface::class));
             if (count($existing) > 1) {
                 throw new InvalidConfigurationException(sprintf(
                     'Services %s implement %s and api.idempotency.storage is not set, so the api extension does not know which one keeps the idempotency keys. Choose one, for example idempotency: {storage: @%s}.',
