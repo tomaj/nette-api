@@ -95,7 +95,7 @@ final class PaymentCreateHandler extends BaseHandler
 
 `#[Idempotent]` platí pre každú routu svojej triedy. Trieda, ktorá má aj routu `#[Get]`, zastaví kompiláciu, takú routu dajte do iného handlera.
 
-Pre celé API ju zapnete predvolenou hodnotou. Platí pre endpointy s metódami z `api.idempotency.methods`, ostatné zostanú, aké sú. Každý endpoint, pre ktorý platí, potrebuje autorizáciu, ktorá povie, kto volá, pozrite si [Komu kľúč patrí](#komu-kluc-patri):
+Pre celé API ju zapnete predvolenou hodnotou. Platí pre endpointy s metódami z `api.idempotency.methods`, ostatné zostanú, aké sú. Endpoint s autorizáciou potrebuje takú, ktorá povie, kto volá. Platí aj pre endpointy bez autorizácie a všetci ich klienti zdieľajú kľúče: prečítajte si varovanie o verejných endpointoch v časti [Komu kľúč patrí](#komu-kluc-patri) a na verejnom endpointe, ktorého odpoveď je súkromná, nastavte `idempotency: false`:
 
 ```yaml
 api:
@@ -145,13 +145,17 @@ Idempotentný endpoint, ktorého autorizácia je známa trieda bez `Authorizatio
 Identita je jediné, čo oddeľuje dvoch volajúcich. Autorizácia, ktorá vráti rovnakú identitu pre dvoch používateľov, napríklad id používateľa, ktoré sa opakuje v každom tenante, dovolí jednému prečítať uchovanú odpoveď druhého. Vracajte hodnotu jedinečnú v celej aplikácii, napríklad `tenant:user`.
 :::
 
+::: warning Nový token je iný volajúci
+Vstavané tokenové autorizácie (`BearerTokenAuthorization` a autorizácie API kľúčom) vracajú ako identitu token. Klient, ktorý dostane nový token (obnovenie, výmena kľúča) a potom požiadavku zopakuje, je iný volajúci: jeho kľúč sa nenájde a handler sa spustí znova. Ak má opakovanie prežiť nový token, použite autorizáciu, ktorej `getIdentity()` vracia stále id používateľa.
+:::
+
 ::: warning Verejné endpointy
 Endpoint bez autorizácie (`authorization: false`, `NoAuthorization`) nemá volajúceho, takže kľúče zdieľajú všetci jeho klienti: kto pošle kľúč, dostane odpoveď, ktorá je pod ním uchovaná. Používajte kľúče, ktoré sa nedajú uhádnuť (UUID), a nezapínajte idempotenciu na verejnom endpointe, ktorého odpoveď je súkromná.
 :::
 
 ## Čo je rovnaká požiadavka
 
-S kľúčom knižnica uchováva hash toho, čo klient poslal: query string, typ média, telo, polia formulára a nahrané súbory (pole, názov súboru a obsah). Opakovanie s iným hashom dostane `422` a uchovaná odpoveď zostane, aká bola. Hlavičky a cookies do neho nepatria, takže opakovanie s novým podpisom v `Authorization` alebo s trace id je stále tá istá požiadavka.
+S kľúčom knižnica uchováva hash toho, čo klient poslal: query string, typ média, telo, polia formulára a nahrané súbory (pole, názov súboru a obsah). Opakovanie s iným hashom dostane `422` a uchovaná odpoveď zostane, aká bola. Hlavičky a cookies do neho nepatria, takže opakovanie s novým trace id je stále tá istá požiadavka. Ani hlavička `Authorization` do hashu nepatrí, rozhoduje však o tom, kto je volajúci: opakovanie s iným tokenom je požiadavka [iného volajúceho](#komu-kluc-patri).
 
 Uchováva sa len hash, nie požiadavka.
 
@@ -181,6 +185,8 @@ Celé telo odpovede sa načíta do pamäte, aby sa dalo uchovať. Nezapínajte i
 ::: warning Nette cache je atomická len na jednom serveri
 Nette cache nevie zapísať hodnotu len vtedy, keď chýba, preto `NetteCacheIdempotencyStorage` číta a zapisuje kľúč v dvoch krokoch pod zámkom súboru. Na jednom serveri na seba súbežné požiadavky počkajú a handler spustí práve jedna. Dva servery, ktoré zdieľajú jednu cache (Memcached, sieťový disk), súbory zámkov nezdieľajú, takže dve požiadavky, ktoré prídu v rovnakom okamihu na dva servery, môžu handler spustiť obe. Tam použite `redis`. Súbory zámkov sú v `%tempDir%/nette-api-idempotency` (64 súborov zdieľaných všetkými kľúčmi).
 :::
+
+Úložisko `cache` uchováva odpovede aj držané kľúče v Nette cache aplikácie. Vymazanie tejto cache, napríklad zmazanie `temp/cache` pri nasadení, zabudne všetky a požiadavka zopakovaná po ňom spustí handler znova. Ak majú opakovania prežiť nasadenie, použite `redis`.
 
 Redis berie tých istých klientov ako obmedzenie požiadaviek. Nainštalujte `ext-redis` alebo `predis/predis` a klienta zaregistrujte ako službu:
 
@@ -227,7 +233,7 @@ Uveďte ho v `api.idempotency.storage` (trieda alebo `@service`). Keď kľúč v
 
 ### Keď úložisko zlyhá
 
-Na rozdiel od [obmedzenia požiadaviek](/sk/guide/rate-limit#ked-ulozisko-zlyha) idempotencia zlyháva uzavreto (fail-closed). Keď je úložisko nedostupné (Redis nebeží, adresár cache je len na čítanie), požiadavka s kľúčom dostane `500` cez error handler a handler sa nespustí: bez úložiska by ho opakovanie spustilo dvakrát. Požiadaviek bez hlavičky sa to netýka. Keď úložisko zlyhá až po behu handlera, klient odpoveď aj tak dostane, do Tracy logu ide varovanie a kľúč zostane držaný, kým neuplynie `lockTtl`.
+Na rozdiel od [obmedzenia požiadaviek](/sk/guide/rate-limit#ked-ulozisko-zlyha) idempotencia zlyháva uzavreto (fail-closed). Keď je úložisko nedostupné (Redis nebeží, adresár cache je len na čítanie), požiadavka s kľúčom dostane `500` cez error handler a handler sa nespustí: bez úložiska by ho opakovanie spustilo dvakrát. Cache úložisko, ktoré neuchová, čo sa doň zapíše (plný disk, `DevNullStorage`), sa berie ako nedostupné: každý zápis sa prečíta späť. Požiadaviek bez hlavičky sa to netýka. Keď úložisko zlyhá až po behu handlera, klient odpoveď aj tak dostane, do Tracy logu ide varovanie a kľúč zostane držaný, kým neuplynie `lockTtl`.
 
 ### Keď prvá požiadavka nikdy neskončí
 
@@ -318,6 +324,10 @@ Nie, opakovanie sa k nemu nedostane. O to ide: handler o hlavičke nemusí vedie
 ### Aké dlhé má byť `ttl`?
 
 Také, ako dlho môžu vaši klienti opakovať. Predvolených 24 hodín pokryje klienta, ktorý opakuje celý deň; kratšie `ttl` drží v úložisku menej.
+
+### Funguje to z prehliadača na inom origine?
+
+Prehliadač sa najprv preflight požiadavkou spýta, či smie poslať hlavičku `Idempotency-Key`. Predvolená odpoveď na [preflight](/sk/guide/cors#preflight-poziadavky) povoľuje len `Authorization` a `X-Requested-With`, preto hlavičku uveďte v `api: cors: preflight:`, napríklad `preflight: {Access-Control-Allow-Headers: [Content-Type, Authorization, Idempotency-Key]}`. Skript prečíta `Idempotent-Replayed` len z odpovede, ktorá má `Access-Control-Expose-Headers: Idempotent-Replayed`. Knižnica túto hlavičku neposiela, pridajte ju v [middleware](/sk/guide/middlewares).
 
 ### Uchová sa odpoveď, keď sa klient odpojí?
 

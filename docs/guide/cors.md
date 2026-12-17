@@ -131,7 +131,7 @@ Before a `POST` with a JSON body or an `Authorization` header, the browser sends
 
 <<< @/../examples/cors/config/common.neon{yaml}
 
-`CorsPreflightHandler` adds the headers you give it and answers `200` with `[]`. Without arguments it sends `Access-Control-Allow-Headers: Authorization` and `X-Requested-With`. `OPTIONS` to an unknown URL still answers `404`.
+`CorsPreflightHandler` adds the headers you give it and answers `200` with `[]`. Without arguments it sends `Access-Control-Allow-Headers: Authorization` and `X-Requested-With`. List every other header your clients send, for example `Idempotency-Key` on an API with [idempotency keys](/guide/idempotency#does-it-work-from-a-browser-on-another-origin). `OPTIONS` to an unknown URL still answers `404`.
 
 ## FAQ
 

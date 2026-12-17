@@ -95,7 +95,7 @@ final class PaymentCreateHandler extends BaseHandler
 
 `#[Idempotent]` applies to every route of its class. A class that also has a `#[Get]` route fails the compilation, keep that route in another handler.
 
-To turn it on for the whole API, set the default. It applies to the endpoints of the methods in `api.idempotency.methods`, the others stay as they are. Every endpoint it applies to needs an authorization that tells who calls, see [Whose key it is](#whose-key-it-is):
+To turn it on for the whole API, set the default. It applies to the endpoints of the methods in `api.idempotency.methods`, the others stay as they are. An endpoint with an authorization needs one that tells who calls. Endpoints without an authorization are included too, and all their clients share the keys: read the warning about public endpoints in [Whose key it is](#whose-key-it-is), and set `idempotency: false` on a public endpoint whose response is private:
 
 ```yaml
 api:
@@ -145,13 +145,17 @@ An idempotent endpoint whose authorization is a known class without `Authorizati
 The identity is all that separates two callers. An authorization that returns the same identity for two users, for example a user id that repeats in every tenant, lets one of them read the kept response of the other. Return a value that is unique in the whole application, for example `tenant:user`.
 :::
 
+::: warning A new token is another caller
+The built-in token authorizations (`BearerTokenAuthorization` and the API key ones) return the token as the identity. A client that gets a new token (a refresh, a rotated key) and then repeats a request is another caller: its key is not found and the handler runs again. Where a retry must survive a new token, use an authorization whose `getIdentity()` returns a stable id of the user.
+:::
+
 ::: warning Public endpoints
 An endpoint without an authorization (`authorization: false`, `NoAuthorization`) has no caller, so all its clients share the keys: whoever sends a key gets the response kept under it. Use keys that cannot be guessed (a UUID) and do not turn idempotency on for a public endpoint whose response is private.
 :::
 
 ## What is the same request
 
-With the key the library keeps a hash of what the client sent: the query string, the media type, the body, the form fields and the uploaded files (the field, the file name and the content). A repetition with another hash is answered with `422` and the kept response stays as it was. Headers and cookies are not part of it, so a retry with a new `Authorization` signature or a trace id is still the same request.
+With the key the library keeps a hash of what the client sent: the query string, the media type, the body, the form fields and the uploaded files (the field, the file name and the content). A repetition with another hash is answered with `422` and the kept response stays as it was. Headers and cookies are not part of it, so a retry with a new trace id is still the same request. The `Authorization` header is not part of the hash either, but it decides who the caller is: a retry with another token is a request of [another caller](#whose-key-it-is).
 
 Only the hash is kept, not the request.
 
@@ -181,6 +185,8 @@ The whole body of a response is read into memory to be kept. Do not turn idempot
 ::: warning Nette cache is atomic only on one server
 Nette cache cannot write a value only when it is missing, so `NetteCacheIdempotencyStorage` reads and writes a key in two steps under a file lock. On one server parallel requests wait for each other and exactly one runs the handler. Two servers that share one cache (Memcached, a network disk) do not share the lock files, so two requests that arrive at the same moment on two servers can both run the handler. Use `redis` there. The lock files are in `%tempDir%/nette-api-idempotency` (64 files shared by all keys).
 :::
+
+The `cache` storage keeps the responses and the held keys in the Nette cache of the application. Clearing that cache, for example deleting `temp/cache` in a deploy, forgets all of them, and a request repeated after it runs the handler again. Use `redis` when retries must survive a deploy.
 
 Redis takes the same clients as the rate limit. Install `ext-redis` or `predis/predis` and register the client as a service:
 
@@ -227,7 +233,7 @@ Name it in `api.idempotency.storage` (a class or `@service`). When the key is le
 
 ### When the storage fails
 
-Unlike the [rate limit](/guide/rate-limit#when-the-storage-fails), idempotency fails closed. When the storage cannot be reached (Redis is down, the cache directory is read only), a request with a key is answered with `500` through the error handler and the handler does not run: without the storage a retry would run it twice. Requests without the header are not affected. When the storage fails after the handler ran, the client still gets the response, a warning goes to the Tracy log, and the key stays held until `lockTtl` passes.
+Unlike the [rate limit](/guide/rate-limit#when-the-storage-fails), idempotency fails closed. When the storage cannot be reached (Redis is down, the cache directory is read only), a request with a key is answered with `500` through the error handler and the handler does not run: without the storage a retry would run it twice. A cache storage that does not keep what is written to it (a full disk, `DevNullStorage`) counts as one that cannot be reached: every write is read back. Requests without the header are not affected. When the storage fails after the handler ran, the client still gets the response, a warning goes to the Tracy log, and the key stays held until `lockTtl` passes.
 
 ### When the first request never finishes
 
@@ -318,6 +324,10 @@ No, a repetition does not reach it. That is the point: the handler does not need
 ### How long should `ttl` be?
 
 As long as your clients may retry. The default of 24 hours covers a client that retries for a day; a shorter `ttl` keeps less in the storage.
+
+### Does it work from a browser on another origin?
+
+The browser first asks in a preflight request whether it may send the `Idempotency-Key` header. The default [preflight](/guide/cors#preflight-requests) answer allows only `Authorization` and `X-Requested-With`, so list the header in `api: cors: preflight:`, for example `preflight: {Access-Control-Allow-Headers: [Content-Type, Authorization, Idempotency-Key]}`. A script can read `Idempotent-Replayed` only from a response that has `Access-Control-Expose-Headers: Idempotent-Replayed`. The library does not send that header, add it in a [middleware](/guide/middlewares).
 
 ### Is the response kept when the client disconnects?
 

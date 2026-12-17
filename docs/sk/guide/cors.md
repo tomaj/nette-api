@@ -131,7 +131,7 @@ Pred `POST` s JSON telom alebo hlavičkou `Authorization` pošle prehliadač `OP
 
 <<< @/../examples/cors/config/common.neon{yaml}
 
-`CorsPreflightHandler` pridá hlavičky, ktoré mu dáte, a odpovie `200` s `[]`. Bez argumentov pošle `Access-Control-Allow-Headers: Authorization` a `X-Requested-With`. `OPTIONS` na neznámu URL stále vráti `404`.
+`CorsPreflightHandler` pridá hlavičky, ktoré mu dáte, a odpovie `200` s `[]`. Bez argumentov pošle `Access-Control-Allow-Headers: Authorization` a `X-Requested-With`. Uveďte každú ďalšiu hlavičku, ktorú vaši klienti posielajú, napríklad `Idempotency-Key` na API s [idempotentnými kľúčmi](/sk/guide/idempotency#funguje-to-z-prehliadaca-na-inom-origine). `OPTIONS` na neznámu URL stále vráti `404`.
 
 ## Časté otázky
 
