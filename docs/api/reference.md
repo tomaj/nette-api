@@ -19,6 +19,7 @@ All classes live under `Tomaj\NetteApi`.
 | `DI\NetteApiExtension` | registers the services and endpoints from the `api:` neon section (4.0.0) | [DI extension](/guide/di-extension) |
 | `Attribute\Get`, `Post`, `Put`, `Patch`, `Delete`, `Endpoint` | endpoint attributes on a handler class (4.0.0) | [Attribute endpoints](/guide/attributes) |
 | `Attribute\Authorization`, `Attribute\RateLimit` | authorization and rate limit of the attribute endpoints of a class (4.0.0) | [Attribute endpoints](/guide/attributes#authorization-and-rate-limit) |
+| `Attribute\DeprecatedEndpoint`, `Deprecation\Deprecation` | the announced end of the endpoints of a class, and its value for `addApi()` (4.0.0) | [Deprecation](/guide/deprecation) |
 | `Console\OpenApiExportCommand` | the `api:openapi:export` command, needs `symfony/console` (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | builds the OpenAPI document outside of a request (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `DI\EndpointDefinition` | one endpoint for `NetteApiExtension::addEndpoint()` from another extension (4.0.0) | [DI extension](/guide/di-extension#can-another-extension-add-endpoints) |
@@ -69,6 +70,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | declared outputs | [Outputs](/guide/outputs#outputs) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | when to check outputs and show details | [Outputs](/guide/outputs#when-outputs-are-validated) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | error responses | [Error handling](/guide/errors) |
+| `Error\GoneErrorHandlerInterface` | words the `410` of an endpoint after its sunset date (4.0.0) | [Deprecation](/guide/deprecation) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | RFC 9457 errors, 4.0.0 | [Problem Details](/guide/problem-details) |
 | `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | page and cursor params, signed cursors, the `api: pagination:` settings, 4.0.0 | [Pagination](/guide/pagination) |
 | `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | the `data`, `meta` and `links` response, its OpenAPI output, key names and `Link` header, 4.0.0 | [Pagination](/guide/pagination) |
@@ -104,13 +106,14 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Misc\OpenApiTransform` | helpers for OpenAPI | [OpenAPI](/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
 
-The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
+The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 
 ## Middlewares (PSR-15, 4.0.0)
 
 | Class | What it does | Guide |
 | --- | --- | --- |
 | `Middleware\CorsMiddleware` | the CORS headers of every response, registered first by `ApiPresenter` | [CORS](/guide/cors) |
+| `Middleware\DeprecationMiddleware` | the headers and the `410` of a deprecated endpoint | [Deprecation](/guide/deprecation) |
 | `Middleware\LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` | [Logging](/guide/logging) |
 | `Middleware\RateLimitMiddleware` | one of the two rate limit steps, `BeforeAuthorization` or `AfterAuthorization` | [Rate limiting](/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | answers an exception of a middleware after it as Problem Details | [Middlewares](/guide/middlewares) |

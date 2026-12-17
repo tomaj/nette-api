@@ -75,7 +75,7 @@ An unquoted `2026-11-01` is read by Neon as a date. The extension takes it as mi
 
 ## Which responses have the headers
 
-Every response of the endpoint: the answer of the handler, and the errors the library sends before the handler, `401` from the authorization, `429` from a rate limit, `400` for invalid input, `415`, `500`. A response of a middleware of the project gets them too, because the headers are added right after the endpoint is found. A `Link` header of the handler, for example from [pagination](/guide/pagination), stays after the ones of the deprecation. An unknown endpoint, the `404`, has none: there is nothing to announce.
+Every response of the endpoint: the answer of the handler, and the errors the library sends before the handler, `401` from the authorization, `429` from a rate limit, `400` for invalid input, `415`, `500`. A response of a middleware of the project gets them too, because the headers are added right after the endpoint is found. A `Link` header of the handler, for example from [pagination](/guide/pagination), stays after the ones of the deprecation. One exception: with a middleware of your project, a `Link` that a handler sets directly on the Nette response is replaced by the deprecation ones; a [PSR-7 handler](/guide/middlewares) keeps it by putting it in the response it returns. An unknown endpoint, the `404`, has none: there is nothing to announce.
 
 ## 410 Gone after the sunset date
 

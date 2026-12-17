@@ -12,8 +12,8 @@ use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Psr\HttpBridge;
 
 /**
- * Finds the endpoint of the request, adds it to the request and runs the middlewares of the project (global, of the version
- * of the endpoint, of the endpoint) and then the stages of the API in their fixed order.
+ * Finds the endpoint of the request, adds it to the request and runs the deprecation step, which can
+ * answer 410, then the middlewares of the project (global, of the version of the endpoint, of the endpoint) and then the stages of the API in their fixed order.
  *
  * @internal
  */

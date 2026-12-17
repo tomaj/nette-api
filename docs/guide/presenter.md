@@ -13,6 +13,7 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 | --- | --- | --- |
 | 1. CORS headers | `CorsMiddleware` | |
 | 2. Endpoint | `$this->apiDecider->getApi(...)`, then `matchPath(...)` for `{name}` URLs (first when the URL has segments after the action) | `404` through `DefaultHandler` and `handleNotFound()` |
+| 2b. Deprecation | `DeprecationMiddleware`, the `Deprecation`, `Sunset` and `Link` headers of a deprecated endpoint | `410` after the sunset date when `gone` is on, not logged |
 | 3. Rate limit | `RateLimitMiddleware` | `429`, not logged |
 | 4. Read params | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
 | 5. Authorization | `AuthorizationMiddleware` | `401` or `500`, not logged |

@@ -75,7 +75,7 @@ Neon číta neuvedený `2026-11-01` ako dátum. Rozšírenie ho vezme ako polnoc
 
 ## Ktoré odpovede majú hlavičky
 
-Každá odpoveď endpointu: odpoveď handlera aj chyby, ktoré knižnica pošle pred handlerom, `401` z autorizácie, `429` z obmedzenia požiadaviek, `400` pri neplatnom vstupe, `415`, `500`. Odpoveď middlewaru projektu ich má tiež, lebo sa pridávajú hneď po nájdení endpointu. Hlavička `Link` z handlera, napríklad zo [stránkovania](/sk/guide/pagination), zostane za hlavičkami zastaranosti. Neznámy endpoint, `404`, ich nemá: nie je čo oznamovať.
+Každá odpoveď endpointu: odpoveď handlera aj chyby, ktoré knižnica pošle pred handlerom, `401` z autorizácie, `429` z obmedzenia požiadaviek, `400` pri neplatnom vstupe, `415`, `500`. Odpoveď middlewaru projektu ich má tiež, lebo sa pridávajú hneď po nájdení endpointu. Hlavička `Link` z handlera, napríklad zo [stránkovania](/sk/guide/pagination), zostane za hlavičkami zastaranosti. Výnimka: s middlewarom projektu sa `Link`, ktorý handler nastaví priamo na Nette response, nahradí tými zo zastarávania; [PSR-7 handler](/sk/guide/middlewares) ho zachová, keď ho dá do odpovede, ktorú vracia. Neznámy endpoint, `404`, ich nemá: nie je čo oznamovať.
 
 ## 410 Gone po dátume sunsetu
 

@@ -44,6 +44,7 @@ Nechajte len jednu službu error handlera: pri dvoch Nette DI nevie autowirovať
 | `authorized()` je false, `handleAuthorization()` | `401` | `unauthorized` | `getErrorMessage()` | |
 | neznámy endpoint, `handleNotFound()` | `404` | `not-found` | `Unknown api endpoint` | |
 | vyčerpaný limit, `handleRateLimit()` | `429` | `rate-limited` | `Too many requests.`, ak je čas známy, aj `Retry after N seconds.` | `limit`, `retryAfter`, ak je známy |
+| endpoint po dátume sunsetu so zapnutým `gone`, `handleGone()` | `410` | `gone` | `This api endpoint is gone` | |
 | typ obsahu tela nie je akceptovaný, `handleUnsupportedMediaType()` | `415` | `unsupported-media-type` | prijatý typ a akceptované typy | |
 | výnimka v handleri, `handle()` | `500` | `internal-error` | text výnimky, len so zapnutými detailmi | |
 | výnimka v `authorized()`, `handleAuthorizationException()` | `500` | `internal-error` | text výnimky, len so zapnutými detailmi | |

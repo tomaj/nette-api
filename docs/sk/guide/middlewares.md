@@ -17,16 +17,17 @@ Poradie je to, ktoré mala jediná metóda `run()` v 3.x, teraz ako middlewary. 
 | --- | --- |
 | 1. `CorsMiddleware` | pridá CORS hlavičky ku každej odpovedi, aj ku `404` a `401` |
 | 2. hľadanie endpointu | nájde endpoint, nastaví atribúty `endpoint`, `handler` a `api`, odpovie `404` |
-| 3. vaše middlewary | globálne, potom verzie API, potom endpointu, v poradí, v akom ste ich zaregistrovali |
-| 4. `RateLimitMiddleware` | obmedzenie endpointu pred autorizáciou, `429` |
-| 5. `ParamsMiddleware` | načíta a overí parametre |
-| 6. `AuthorizationMiddleware` | `401` alebo `500`; nastaví atribút `identity` |
-| 7. `RateLimitMiddleware` | obmedzenie, ktoré potrebuje identitu, po autorizácii |
-| 8. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
-| 9. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
-| 10. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
+| 3. `DeprecationMiddleware` | pridá hlavičky zastaraného endpointu ku každej ďalšej odpovedi; so zapnutým `gone` odpovie po dátume sunsetu `410`. Pozrite [Zastarávanie](/sk/guide/deprecation) |
+| 4. vaše middlewary | globálne, potom verzie API, potom endpointu, v poradí, v akom ste ich zaregistrovali |
+| 5. `RateLimitMiddleware` | obmedzenie endpointu pred autorizáciou, `429` |
+| 6. `ParamsMiddleware` | načíta a overí parametre |
+| 7. `AuthorizationMiddleware` | `401` alebo `500`; nastaví atribút `identity` |
+| 8. `RateLimitMiddleware` | obmedzenie, ktoré potrebuje identitu, po autorizácii |
+| 9. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
+| 10. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
+| 11. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
 
-Vaše middlewary bežia po nájdení endpointu a pred obmedzením požiadaviek, parametrami a autorizáciou. Požiadavku vidia prvé a odpoveď posledné. Middleware môže odpovedať sám, napríklad `429` alebo `503`, a kroky za ním sa nespustia.
+Vaše middlewary bežia po nájdení endpointu a kroku zastarávania a pred obmedzením požiadaviek, parametrami a autorizáciou. Z vášho kódu vidia požiadavku prvé a odpoveď posledné. Middleware môže odpovedať sám, napríklad `429` alebo `503`, a kroky za ním sa nespustia.
 
 ## Registrácia middlewaru
 
@@ -143,6 +144,7 @@ final class StreamHandler extends BaseHandler implements PsrHandlerInterface
 | Trieda | Registrácia | Čo robí |
 | --- | --- | --- |
 | `CorsMiddleware` | predvolene, prvý | [CORS](/sk/guide/cors) hlavičky z `setCorsHeader()`, `setCorsAllowedOrigins()` a `api: cors` |
+| `DeprecationMiddleware` | predvolene, po nájdení endpointu | hlavičky a `410` zastaraného endpointu, pozrite [Zastarávanie](/sk/guide/deprecation) |
 | `LoggingMiddleware` | predvolene, pri handleri | [logovanie](/sk/guide/logging) s maskovaním hlavičiek a URI |
 | `RateLimitMiddleware` | predvolene, dvakrát | [obmedzenie požiadaviek](/sk/guide/rate-limit) endpointu |
 | `ProblemDetailsMiddleware` | vy | odpovie na výnimku middlewaru, ktorý beží po ňom, ako [Problem Details](/sk/guide/problem-details) |

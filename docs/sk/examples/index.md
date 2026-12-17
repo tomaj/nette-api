@@ -66,4 +66,4 @@ Nie, dáta sú v pamäti alebo v súboroch, takže jediné nastavenie je `compos
 
 ### Ktoré porty používajú?
 
-8081 až 8087 a 8090 až 8098, jeden na príklad (logovanie a chyby používa dva), takže môžu bežať vedľa seba.
+8081 až 8087, 8090 až 8098 a 8101 až 8103, jeden na príklad (logovanie a chyby používa dva), takže môžu bežať vedľa seba.

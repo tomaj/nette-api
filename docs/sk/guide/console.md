@@ -26,7 +26,7 @@ Pohľad `default` (`default.latte`) vykreslí zoznam endpointov. Klik na endpoin
 | Komponent | Konštruktor | Poznámky |
 | --- | --- | --- |
 | `ApiListingControl` | `(ApiDecider)` | `onClick[]` dostane `method, version, package, apiAction` |
-| `ApiConsoleControl` | `(IRequest, EndpointInterface, ApiHandlerInterface, ApiAuthorizationInterface, ?ApiLink, ?ApiConsoleFormFactoryInterface)` | `setTemplateFilePath()`, `setFormRenderer()` |
+| `ApiConsoleControl` | `(IRequest, EndpointInterface, ApiHandlerInterface, ApiAuthorizationInterface, ?ApiLink, ?ApiConsoleFormFactoryInterface, ?Deprecation)` | `setTemplateFilePath()`, `setFormRenderer()` |
 
 Formulár má jedno pole pre každý parameter, pole pre token alebo API kľúč (alebo meno a heslo pre Basic) a timeout. Ak ho chcete zmeniť, napíšte vlastný `ApiConsoleFormFactoryInterface`.
 

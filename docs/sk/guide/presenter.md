@@ -13,6 +13,7 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 | --- | --- | --- |
 | 1. CORS hlavičky | `CorsMiddleware` | |
 | 2. Endpoint | `$this->apiDecider->getApi(...)`, potom `matchPath(...)` pre URL s `{name}` (ako prvé, keď má URL za akciou ďalšie segmenty) | `404` cez `DefaultHandler` a `handleNotFound()` |
+| 2b. Zastarávanie | `DeprecationMiddleware`, hlavičky `Deprecation`, `Sunset` a `Link` zastaraného endpointu | `410` po dátume sunsetu, keď je zapnuté `gone`, neloguje sa |
 | 3. Obmedzenie požiadaviek | `RateLimitMiddleware` | `429`, neloguje sa |
 | 4. Načítanie parametrov | `ParamsMiddleware`, `new ParamsProcessor($handler->params())` | |
 | 5. Autorizácia | `AuthorizationMiddleware` | `401` alebo `500`, neloguje sa |

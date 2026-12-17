@@ -367,7 +367,7 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
-     * CORS, the endpoint lookup, the middlewares of the project, the rate limit before the authorization, the params,
+     * CORS, the endpoint lookup, the deprecation headers (410 after the sunset date when gone is on), the middlewares of the project, the rate limit before the authorization, the params,
      * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, and last the answer to a params
      * error (415, 500), the handler and the output check.
      */

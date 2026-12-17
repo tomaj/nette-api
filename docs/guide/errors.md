@@ -19,6 +19,7 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 | `handleNotFound(EndpointInterface)` | no endpoint matches the URL | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | the rate limit is reached and has no own response | `429 Too many requests.`, plus `Retry after N seconds.` when the time is known |
 | `handleUnsupportedMediaType(string $detail)` | a typed handler gets a body of a content type it does not accept | `415 unsupported media type`, with the accepted types in `detail` only when error details are on |
+| `handleGone(EndpointInterface)` of `GoneErrorHandlerInterface` (4.0.0) | the endpoint is past its sunset date and `gone` is on, see [Deprecation](/guide/deprecation); a handler without the interface gets the default answer | `410 This api endpoint is gone` |
 
 All of them return a `ResponseInterface`; `DefaultErrorHandler` returns a `JsonApiResponse` with `status: error` and `message`.
 

@@ -19,6 +19,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `DI\NetteApiExtension` | zaregistruje služby a endpointy zo sekcie `api:` v neone (4.0.0) | [DI rozšírenie](/sk/guide/di-extension) |
 | `Attribute\Get`, `Post`, `Put`, `Patch`, `Delete`, `Endpoint` | atribúty endpointov na triede handlera (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
 | `Attribute\Authorization`, `Attribute\RateLimit` | autorizácia a obmedzenie požiadaviek pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#autorizacia-a-obmedzenie-poziadaviek) |
+| `Attribute\DeprecatedEndpoint`, `Deprecation\Deprecation` | oznámený koniec endpointov triedy a jeho hodnota pre `addApi()` (4.0.0) | [Zastarávanie](/sk/guide/deprecation) |
 | `Console\OpenApiExportCommand` | príkaz `api:openapi:export`, potrebuje `symfony/console` (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | zostaví OpenAPI dokument mimo požiadavky (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `Attribute\Route` | základ atribútov endpointov vyššie; priamo ho nepoužijete (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
@@ -69,6 +70,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | deklarované výstupy | [Výstupy](/sk/guide/outputs#vystupy) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | kedy kontrolovať výstupy a zobrazovať detaily | [Výstupy](/sk/guide/outputs#kedy-sa-vystupy-validuju) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | chybové odpovede | [Spracovanie chýb](/sk/guide/errors) |
+| `Error\GoneErrorHandlerInterface` | sformuluje `410` endpointu po dátume sunsetu (4.0.0) | [Zastarávanie](/sk/guide/deprecation) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | chyby podľa RFC 9457, 4.0.0 | [Problem Details](/sk/guide/problem-details) |
 | `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | parametre strán a kurzora, podpísané kurzory, nastavenia `api: pagination:`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
 | `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | odpoveď s `data`, `meta` a `links`, jej OpenAPI výstup, názvy kľúčov a hlavička `Link`, 4.0.0 | [Stránkovanie](/sk/guide/pagination) |
@@ -104,13 +106,14 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Misc\OpenApiTransform` | pomocné funkcie pre OpenAPI | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
 
-Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
+Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Middlewary (PSR-15, 4.0.0)
 
 | Trieda | Čo robí | Návod |
 | --- | --- | --- |
 | `Middleware\CorsMiddleware` | CORS hlavičky každej odpovede, `ApiPresenter` ho registruje ako prvý | [CORS](/sk/guide/cors) |
+| `Middleware\DeprecationMiddleware` | hlavičky a `410` zastaraného endpointu | [Zastarávanie](/sk/guide/deprecation) |
 | `Middleware\LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` | [Logovanie](/sk/guide/logging) |
 | `Middleware\RateLimitMiddleware` | jeden z dvoch krokov obmedzenia požiadaviek, `BeforeAuthorization` alebo `AfterAuthorization` | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | výnimku middlewaru za ním odpovie ako Problem Details | [Middlewary](/sk/guide/middlewares) |

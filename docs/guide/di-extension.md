@@ -54,6 +54,7 @@ Each item of `api.endpoints` is one endpoint:
 | `handler` | yes | the handler, see below |
 | `authorization` | no | who may call it, see [Authorization](#authorization-and-rate-limits) |
 | `rateLimit` | no | how often, see [Authorization](#authorization-and-rate-limits) |
+| `deprecation` | no | `since`, `sunset`, `link`, `replacement`: the endpoint ends, see [Deprecation](/guide/deprecation) |
 
 ```yaml
 api:
@@ -330,6 +331,8 @@ api:
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Class | Class(args) | @service implementing Psr\Clock\ClockInterface
 		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, the Tracy log by default
+	deprecation:
+		gone: false            # true: 410 after the sunset date of an endpoint
 	pagination:
 		defaultLimit: 20       # the limit of a request without one
 		maxLimit: 100          # the largest limit a request may ask for
@@ -356,7 +359,7 @@ api:
 			action: null
 			scriptUrl: null    # the viewer script, default a pinned CDN build
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares}
+	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares, deprecation}
 ```
 
 An unknown key is an error, so a typo such as `cors: {origins: ...}` does not silently do nothing.

@@ -7,6 +7,7 @@ namespace Tomaj\NetteApi\Test\Presenters;
 use Nette\Application\Request;
 use Nette\DI\Container;
 use Nette\Http\Response as HttpResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -25,12 +26,16 @@ use Tomaj\NetteApi\Handlers\AlwaysOkHandler;
 use Tomaj\NetteApi\Misc\IpDetector;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
 use Tomaj\NetteApi\Misc\StaticTokenRepository;
+use Tomaj\NetteApi\Pagination\OffsetPagination;
+use Tomaj\NetteApi\Pagination\PaginatedResponse;
+use Tomaj\NetteApi\Pagination\PaginationLinks;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\RateLimit\FixedWindowLimiter;
 use Tomaj\NetteApi\RateLimit\Key\IpKey;
 use Tomaj\NetteApi\RateLimit\Storage\InMemoryStorage;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
 use Tomaj\NetteApi\Test\Error\StaticConfigurator;
+use Tomaj\NetteApi\Test\OpenApi\Fixtures\ApiFixtures;
 use Tomaj\NetteApi\Test\RateLimit\LimiterTest;
 
 /**
@@ -61,12 +66,15 @@ final class ApiPresenterDeprecationTest extends TestCase
         $_SERVER = $this->server;
     }
 
-    private function presenter(bool $token = false, ?FixedWindowLimiter $limiter = null, bool $problemDetails = false, bool $deprecated = true): ApiPresenter
+    /**
+     * @param list<MiddlewareInterface> $middlewares
+     */
+    private function presenter(bool $token = false, ?FixedWindowLimiter $limiter = null, bool $problemDetails = false, bool $deprecated = true, ?AlwaysOkHandler $handler = null, array $middlewares = []): ApiPresenter
     {
         $apiDecider = new ApiDecider(new Container());
         $authorization = $token ? new BearerTokenAuthorization(new StaticTokenRepository(['secret' => '*']), new IpDetector()) : new NoAuthorization();
         $deprecation = $deprecated ? new Deprecation('2026-11-01', '2027-06-30', 'https://api.example.com/docs/migrate-v2', 'GET /v2/users') : null;
-        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'test', 'api'), new AlwaysOkHandler(), $authorization, $limiter, [], $deprecation);
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'test', 'api'), $handler ?? new AlwaysOkHandler(), $authorization, $limiter, $middlewares, $deprecation);
 
         $presenter = new ApiPresenter();
         $presenter->apiDecider = $apiDecider;
@@ -203,6 +211,50 @@ final class ApiPresenterDeprecationTest extends TestCase
         [$result] = $this->call($presenter);
 
         $this->assertSame(200, $result->getCode());
+    }
+
+    /**
+     * The paginated response writes its own Link when the application sends it, after the presenter has sent the headers of the deprecation
+     */
+    #[DataProvider('pipelines')]
+    public function testAPaginatedResponseKeepsTheLinksOfTheDeprecation(bool $projectMiddleware): void
+    {
+        $middlewares = $projectMiddleware ? [new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                return $handler->handle($request);
+            }
+        }] : [];
+        $handler = new class extends AlwaysOkHandler {
+            public function handle(array $params): \Tomaj\NetteApi\Response\ResponseInterface
+            {
+                $links = new PaginationLinks(ApiFixtures::apiLink(), new EndpointIdentifier('GET', '1', 'users'));
+                return PaginatedResponse::offset([], new OffsetPagination(1, 20), 0, $links);
+            }
+        };
+        $presenter = $this->presenter(handler: $handler, middlewares: $middlewares);
+        $before = count(xdebug_get_headers());
+
+        $result = $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'test', 'apiAction' => 'api']));
+        ob_start();
+        $result->send(ApiFixtures::request(), $presenter->response);
+        ob_end_clean();
+
+        $links = preg_grep('~^Link:~i', array_slice(xdebug_get_headers(), $before));
+        $this->assertSame([
+            self::HEADERS[2],
+            self::HEADERS[3],
+            'Link: <https://example.com/api/v1/users?page=1&limit=20>; rel="first", <https://example.com/api/v1/users?page=1&limit=20>; rel="last"',
+        ], array_values((array) $links));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function pipelines(): iterable
+    {
+        yield 'no middleware of the project' => [false];
+        yield 'a middleware of the project' => [true];
     }
 
     public function testAnUnknownEndpointHasNoHeaders(): void
