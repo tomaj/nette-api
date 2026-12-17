@@ -11,6 +11,10 @@ services:
 	users: App\Security\ApiUsers
 
 api:
+	# a 401 and a 403 come as application/problem+json to a client that asks for it, and in the default JSON to the others
+	errors:
+		format: negotiating
+
 	security:
 		# turns an accepted token into a Nette\Security\IIdentity with roles
 		identityResolver: @users

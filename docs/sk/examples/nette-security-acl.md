@@ -30,7 +30,7 @@ Roly a ACL na endpointoch sú nové vo verzii 4.0.0, ktorá zatiaľ nevyšla, ta
 | `DELETE /api/v1/articles` | `authorize: {resource: article, privilege: delete}` v neon | Claru, Annu |
 | `GET /api/v1/me` | žiadne, stačí token | každý token |
 
-Požiadavka bez tokenu alebo s neznámym tokenom odpovie `401`. Používateľ, ktorého pravidlo odmietne, dostane `403 {"status":"error","message":"Access denied"}`.
+Požiadavka bez tokenu alebo s neznámym tokenom odpovie `401`. Používateľ, ktorého pravidlo odmietne, dostane `403 {"status":"error","message":"Access denied"}`. Príklad nastavuje `errors: {format: negotiating}`, takže klient, ktorý pošle `Accept: application/problem+json`, dostane obe ako [problem details](/sk/guide/problem-details).
 
 ## Konfigurácia
 

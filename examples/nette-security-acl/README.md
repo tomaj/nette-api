@@ -25,7 +25,7 @@ curl -i http://127.0.0.1:8000/api/v1/reports
 curl -H 'Authorization: Bearer chief-token' http://127.0.0.1:8000/api/v1/me
 ```
 
-The first call answers 200, the second 403 and the third 401.
+The first call answers 200, the second 403 and the third 401. With `-H 'Accept: application/problem+json'` the 403 and the 401 come as problem details.
 
 ## Test it
 

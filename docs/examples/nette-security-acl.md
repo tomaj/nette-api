@@ -30,7 +30,7 @@ Roles and ACL on endpoints are new in 4.0.0, which is not released yet, so `comp
 | `DELETE /api/v1/articles` | `authorize: {resource: article, privilege: delete}` in neon | Clara, Anna |
 | `GET /api/v1/me` | none, only the token | every token |
 
-A request without a token, or with an unknown one, answers `401`. A user the rule refuses gets `403 {"status":"error","message":"Access denied"}`.
+A request without a token, or with an unknown one, answers `401`. A user the rule refuses gets `403 {"status":"error","message":"Access denied"}`. The example sets `errors: {format: negotiating}`, so a client that sends `Accept: application/problem+json` gets both as [problem details](/guide/problem-details).
 
 ## The configuration
 
