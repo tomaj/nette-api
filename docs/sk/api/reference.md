@@ -69,7 +69,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Response\ResponseInterface` | čo implementuje každá odpoveď | [Výstupy](/sk/guide/outputs#odpovede) |
 | `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | čo vracia `handle()` | [Výstupy](/sk/guide/outputs#odpovede) |
 | `Response\CacheableResponseInterface`, trait `CacheableResponse` | odpoveď s ETag, `Last-Modified` a `Cache-Control`, 4.0.0 | [Cachovanie](/sk/guide/caching) |
-| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | `304` z `notModified()` a `412` z predvoleného error handlera, 4.0.0 | [Cachovanie](/sk/guide/caching) |
+| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | `304` z `notModified()` a značka z `preconditionFailed()`, na ktorú odpovie `412` error handlera, 4.0.0 | [Cachovanie](/sk/guide/caching) |
 | `Caching\CacheControl`, `CachingConfig` | hodnota `Cache-Control` a nastavenia `api: caching:`, 4.0.0 | [Cachovanie](/sk/guide/caching) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | deklarované výstupy | [Výstupy](/sk/guide/outputs#vystupy) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | kedy kontrolovať výstupy a zobrazovať detaily | [Výstupy](/sk/guide/outputs#kedy-sa-vystupy-validuju) |

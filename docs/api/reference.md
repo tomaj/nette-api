@@ -69,7 +69,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Response\ResponseInterface` | what every response implements | [Outputs](/guide/outputs#responses) |
 | `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | what `handle()` returns | [Outputs](/guide/outputs#responses) |
 | `Response\CacheableResponseInterface`, the `CacheableResponse` trait | a response with an ETag, `Last-Modified` and `Cache-Control`, 4.0.0 | [Caching](/guide/caching) |
-| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | the `304` of `notModified()` and the `412` of the default error handler, 4.0.0 | [Caching](/guide/caching) |
+| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | the `304` of `notModified()` and the marker of `preconditionFailed()`, answered with the error handler's `412`, 4.0.0 | [Caching](/guide/caching) |
 | `Caching\CacheControl`, `CachingConfig` | the `Cache-Control` value and the `api: caching:` settings, 4.0.0 | [Caching](/guide/caching) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | declared outputs | [Outputs](/guide/outputs#outputs) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | when to check outputs and show details | [Outputs](/guide/outputs#when-outputs-are-validated) |
