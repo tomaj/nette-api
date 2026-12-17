@@ -121,8 +121,12 @@ Všetky sú v `Tomaj\NetteApi\Testing`. S kontajnerom ich dosaďte namiesto svoj
 services:
 	tokens: Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%)
 	clock: Tomaj\NetteApi\RateLimit\SystemClock
+```
 
-# tests/tests.neon: loaded after it
+Testy potom po ňom načítajú druhý súbor:
+
+```yaml
+# tests/tests.neon
 services:
 	tokens: Tomaj\NetteApi\Testing\FakeTokenRepository
 	clock: Tomaj\NetteApi\Testing\FrozenClock('2026-01-01 00:00:00 UTC')
