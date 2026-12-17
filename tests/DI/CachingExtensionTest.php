@@ -63,6 +63,30 @@ final class CachingExtensionTest extends TestCase
     {
         yield 'automatic ETag' => ['autoETag: true', 'ETag: "' . hash('sha256', '{"message":"Hi"}') . '"'];
         yield 'default Cache-Control' => ['defaultCacheControl: no-store', 'Cache-Control: no-store'];
+        yield 'both' => ['defaultCacheControl: no-store, autoETag: true', 'Cache-Control: no-store'];
+    }
+
+    #[RequiresFunction('xdebug_get_headers')]
+    public function testTheSectionAppliesAlsoWhenTheProjectHasACachingConfigServiceOfItsOwn(): void
+    {
+        $container = ContainerFactory::create(<<<NEON
+            services:
+                - Tomaj\NetteApi\Caching\CachingConfig('public')
+            api:
+                outputConfigurator: debugger
+                caching: {defaultCacheControl: no-store}
+                endpoints:
+                    - {method: GET, version: 1, package: hello, handler: Tomaj\NetteApi\Test\DI\Fixtures\GreetingHandler('Hi')}
+            NEON);
+        $presenter = $container->getService('api.presenter');
+        $this->assertInstanceOf(ApiPresenter::class, $presenter);
+
+        header_remove();
+        $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'hello', 'apiAction' => null]));
+        $sent = xdebug_get_headers();
+        header_remove();
+
+        $this->assertContains('Cache-Control: no-store', $sent);
     }
 
     public function testAMistakeInTheDefaultFailsTheCompilationWithAHint(): void

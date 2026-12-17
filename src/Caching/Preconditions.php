@@ -31,9 +31,9 @@ final readonly class Preconditions
     {
         return new self(
             strtoupper($request->getMethod()),
-            trim($request->getHeaderLine('If-Match')),
-            trim($request->getHeaderLine('If-None-Match')),
-            trim($request->getHeaderLine('If-Modified-Since')),
+            $request->getHeaderLine('If-Match'),
+            $request->getHeaderLine('If-None-Match'),
+            $request->getHeaderLine('If-Modified-Since'),
         );
     }
 

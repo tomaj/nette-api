@@ -26,9 +26,9 @@ final class HttpDate
     public static function parse(string $value): ?DateTimeImmutable
     {
         // asctime pads a one-digit day with a second space
-        $value = (string) preg_replace('~ +~', ' ', $value);
+        $value = str_replace('  ', ' ', $value);
         foreach (self::FORMATS as $format) {
-            $date = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
+            $date = DateTimeImmutable::createFromFormat($format, $value, new DateTimeZone('UTC'));
             if ($date !== false) {
                 return $date;
             }

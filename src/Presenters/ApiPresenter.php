@@ -420,7 +420,7 @@ final class ApiPresenter implements IPresenter
         $params = $request->getParameter('params') === null ? null : TypeHelper::toString($request->getParameter('params'));
 
         $api = $this->findApi($method, $version, $package, $apiAction, $params);
-        if (strtoupper($method) === 'HEAD' && $api->getHandler() instanceof DefaultHandler) {
+        if ($method === 'HEAD' && $api->getHandler() instanceof DefaultHandler) {
             // HEAD asks for the headers of GET (RFC 9110), PHP leaves the body out; a HEAD endpoint of its own wins
             $get = $this->findApi('GET', $version, $package, $apiAction, $params);
             return $get->getHandler() instanceof DefaultHandler ? $api : $get;

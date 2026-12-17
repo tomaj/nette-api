@@ -33,6 +33,7 @@ use Tomaj\NetteApi\Handlers\PsrHandlerInterface;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\Response\HtmlApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\RedirectResponse;
@@ -99,6 +100,26 @@ final class ApiPresenterCachingTest extends TestCase
         yield 'GET by ETag' => ['GET', ['If-None-Match' => '"v1"']];
         yield 'HEAD by ETag' => ['HEAD', ['If-None-Match' => 'W/"v1"']];
         yield 'GET by date' => ['GET', ['If-Modified-Since' => 'Thu, 15 Jan 2026 10:00:00 GMT']];
+    }
+
+    #[DataProvider('oneValidator')]
+    public function testAResponseWithOneValidatorIsRevalidated(JsonApiResponse $response, array $request): void
+    {
+        [$status] = $this->call(static fn (): ResponseInterface => $response, $request);
+
+        $this->assertSame(304, $status);
+    }
+
+    /**
+     * @return iterable<string, array{JsonApiResponse, array<string, string>}>
+     */
+    public static function oneValidator(): iterable
+    {
+        yield 'only an ETag' => [new JsonApiResponse(200, [])->withETag('v1'), ['If-None-Match' => '"v1"']];
+        yield 'only a date' => [
+            new JsonApiResponse(200, [])->withLastModified(new DateTimeImmutable('2026-01-15T10:00:00+00:00')),
+            ['If-Modified-Since' => 'Thu, 15 Jan 2026 10:00:00 GMT'],
+        ];
     }
 
     public function testAReadWhoseIfMatchFailsGets412(): void
@@ -254,6 +275,52 @@ final class ApiPresenterCachingTest extends TestCase
         $this->assertSame(['"' . hash('sha256', '<h1>Article</h1>') . '"', '<h1>Article</h1>'], [$automatic['etag'], $body]);
     }
 
+    public function testATemplateThatFailsLeavesNoOutputBufferBehind(): void
+    {
+        $template = new class implements ITemplate {
+            public function render(): void
+            {
+                echo '<h1>Half a page';
+                throw new \RuntimeException('template failed');
+            }
+
+            public function setFile(string $file): static
+            {
+                return $this;
+            }
+
+            public function getFile(): ?string
+            {
+                return null;
+            }
+        };
+        $level = ob_get_level();
+
+        try {
+            new TextApiResponse(200, $template)->withETag()->send(new HttpRequest(new UrlScript()), new HttpResponse());
+            $this->fail('the exception of the template is not swallowed');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('template failed', $exception->getMessage());
+        }
+
+        $this->assertSame($level, ob_get_level());
+    }
+
+    /** PHP sessions send Expires and Pragma, which would contradict the Cache-Control of the endpoint */
+    public function testADeclaredCacheControlRemovesTheHeadersOfASession(): void
+    {
+        $http = new RecordingHttpResponse();
+        $http->setHeader('Expires', 'Thu, 19 Nov 1981 08:52:00 GMT');
+        $http->setHeader('Pragma', 'no-cache');
+
+        $this->expectOutputString('a');
+        new TextApiResponse(200, 'a')->withCacheControl(CacheControl::private())->send(new HttpRequest(new UrlScript()), $http);
+
+        $this->assertNull($http->getHeader('Expires'));
+        $this->assertNull($http->getHeader('Pragma'));
+        $this->assertSame('private', $http->getHeader('Cache-Control'));
+    }
+
     public function testNotModifiedWorksWithOneValidator(): void
     {
         $byETag = static fn (BaseHandler $handler): ResponseInterface => $handler->testNotModified('v1', weak: true) ?? new JsonApiResponse(200, []);
@@ -340,13 +407,23 @@ final class ApiPresenterCachingTest extends TestCase
         $this->assertSame('s-maxage=0, max-age=0, must-revalidate', $headers['cache-control']);
     }
 
-    public function testASuccessOtherThan200GetsTheDefaultButNoAutomaticETag(): void
+    #[DataProvider('otherSuccesses')]
+    public function testASuccessOtherThan200GetsTheDefaultButNoAutomaticETag(int $code): void
     {
-        [$status, $headers] = $this->call(static fn (): ResponseInterface => new JsonApiResponse(201, []), ['If-None-Match' => '*'], config: new CachingConfig('no-store', true));
+        [$status, $headers] = $this->call(static fn (): ResponseInterface => new JsonApiResponse($code, []), ['If-None-Match' => '*'], config: new CachingConfig('no-store', true));
 
-        $this->assertSame(201, $status);
+        $this->assertSame($code, $status);
         $this->assertSame('no-store', $headers['cache-control']);
         $this->assertArrayNotHasKey('etag', $headers);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function otherSuccesses(): iterable
+    {
+        yield 'created' => [201];
+        yield 'the last success code' => [299];
     }
 
     public function testTheDefaultCacheControlReplacesTheHeadersOfAResponseThatSetsNothing(): void
@@ -376,6 +453,16 @@ final class ApiPresenterCachingTest extends TestCase
 
         [, $text] = $this->call(static fn (): ResponseInterface => new TextApiResponse(200, 'a')->withCacheControl(CacheControl::public()), config: $config);
         $this->assertSame('public', $text['cache-control']);
+    }
+
+    /** expiration: false is what the endpoint set: it sends no caching header, and the default does not add one */
+    public function testAResponseWithoutExpirationHeadersGetsNoDefault(): void
+    {
+        foreach ([new JsonApiResponse(200, [], expiration: false), new XmlApiResponse(200, '<a/>', expiration: false)] as $response) {
+            [, $headers] = $this->call(static fn (): ResponseInterface => $response, config: new CachingConfig('no-store'));
+
+            $this->assertArrayNotHasKey('cache-control', $headers, $response::class);
+        }
     }
 
     public function testAutomaticETagsFromTheConfiguration(): void

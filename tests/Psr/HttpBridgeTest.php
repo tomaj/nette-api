@@ -516,6 +516,18 @@ final class HttpBridgeTest extends TestCase
         $this->assertSame([[], []], $sent);
     }
 
+    /** issue 202: a stage of the library renders a response to read it, what the stages before added stays */
+    public function testRenderingKeepsTheHeadersAStageAdded(): void
+    {
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $psr = $bridge->response(new JsonApiResponse(200, ['ok' => true]))->withHeader('X-Trace', 't-1');
+
+        $rendered = $bridge->render($psr);
+
+        $this->assertSame(['t-1', '{"ok":true}'], [$rendered->getHeaderLine('X-Trace'), (string) $rendered->getBody()]);
+    }
+
     #[RequiresFunction('xdebug_get_headers')]
     public function testRateLimitHeadersAreSentPolicyByPolicy(): void
     {

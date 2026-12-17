@@ -65,6 +65,7 @@ final class CacheControlTest extends TestCase
     public static function texts(): iterable
     {
         yield 'one directive' => ['no-store', 'no-store'];
+        yield 'three directives' => ['no-cache, public, no-transform', 'no-cache, public, no-transform'];
         yield 'spaces around' => ["  private ,\tmax-age=60  ", 'private, max-age=60'];
         yield 'quoted value' => ['private, no-cache="Set-Cookie, Authorization"', 'private, no-cache="Set-Cookie, Authorization"'];
         yield 'the later of two wins, whatever its case' => ['max-age=1, Max-Age=2', 'Max-Age=2'];

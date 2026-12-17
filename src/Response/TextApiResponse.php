@@ -47,6 +47,7 @@ class TextApiResponse implements CacheableResponseInterface
             try {
                 $data->render();
             } finally {
+                /** @infection-ignore-all ob_get_clean() returns a string after ob_start(), the cast is for the type only */
                 $text = (string) ob_get_clean();
             }
         } else {

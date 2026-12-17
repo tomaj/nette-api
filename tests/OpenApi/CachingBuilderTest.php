@@ -122,6 +122,29 @@ final class CachingBuilderTest extends TestCase
         $this->assertArrayNotHasKey(412, $write);
     }
 
+    public function testAResponseWithoutCachingDoesNotHideTheHeadersOfALaterOne(): void
+    {
+        $responses = $this->responses('POST', [new JsonOutput(200, self::SCHEMA), new JsonOutput(201, self::SCHEMA)->documentCaching()]);
+
+        $this->assertArrayNotHasKey('headers', $responses[200]);
+        $this->assertSame(['ETag'], array_keys($responses[201]['headers']));
+    }
+
+    public function testASecondOutputOfOneStatusCodeKeepsWhatTheFirstDeclares(): void
+    {
+        $responses = $this->responses('GET', [new JsonOutput(200, self::SCHEMA)->documentCaching(), new JsonOutput(200, self::SCHEMA, 'Empty list')]);
+
+        $this->assertSame(['ETag'], array_keys($responses[200]['headers']));
+    }
+
+    /** any 2xx gets the default, up to the last one */
+    public function testTheDefaultIsDocumentedForEverySuccessCode(): void
+    {
+        $responses = $this->responses('GET', [new JsonOutput(299, self::SCHEMA)], new CachingConfig('no-store'));
+
+        $this->assertSame(['Cache-Control'], array_keys($responses[299]['headers']));
+    }
+
     public function testADeclaredCacheControlWinsOverTheDefault(): void
     {
         $responses = $this->responses('GET', [new JsonOutput(200, self::SCHEMA)->documentCaching(etag: false, cacheControl: CacheControl::private())], new CachingConfig('no-store'));
