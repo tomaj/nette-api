@@ -1,6 +1,6 @@
 ---
 title: Endpointy z atribútov
-description: 'Endpointy Nette API zapísané PHP atribútmi na triede handlera: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization] a #[RateLimit], ktoré nájde DI rozšírenie.'
+description: 'Endpointy Nette API zapísané PHP atribútmi na triede handlera: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization], #[Authorize] a #[RateLimit], ktoré nájde DI rozšírenie.'
 ---
 
 # Endpointy z atribútov
@@ -133,6 +133,21 @@ Bez atribútu dostane endpoint `api: defaults:`. S `defaults: authorization: tok
 final class HelloHandler extends BaseHandler
 ```
 
+### Roly a ACL
+
+`#[Authorize]` obmedzí všetky endpointy triedy na roly a oprávnenia z `nette/security`. Dá sa opakovať a prejsť musí každé pravidlo:
+
+```php
+use Tomaj\NetteApi\Attribute\Authorize;
+
+#[Post(1, 'articles', 'publish')]
+#[Authorize(role: 'editor')]
+#[Authorize(resource: 'article', privilege: 'publish')]
+final class ArticlePublishHandler extends BaseHandler
+```
+
+Keď nie je nikto známy, odpoveď je `401`, známy volajúci, ktorého pravidlo odmietne, dostane `403`. Na rozdiel od ostatných atribútov platia pravidlá rodičovskej triedy pre handlery, ktoré z nej dedia, takže základná trieda môže chrániť skupinu handlerov. `#[Authorize]` funguje aj na handleri zapísanom v `api: endpoints:`. Pozrite si [Roly a ACL](/sk/guide/nette-security).
+
 ::: warning Bez predvolenej hodnoty je endpoint verejný
 Keď nie je nastavené `api: defaults: authorization:`, handler bez `#[Authorization]` nepotrebuje žiadnu autorizáciu, rovnako ako v `api: endpoints:`. Nastavte predvolenú hodnotu a verejné endpointy označte `#[Authorization(false)]`, aby zabudnutý atribút znamenal chránený endpoint, nie otvorený.
 :::
@@ -207,6 +222,9 @@ Každá správa hovorí, čo urobiť, väčšinou s príkladom. Najčastejšie:
 | `Services 'a' and 'b' are both of class ...` | Zaregistrujte handler iba raz. |
 | `Service 'foo' (class ...) has endpoint attributes, but it is registered with autowired: false` | Atribúty služby bez autowiringu sa ignorujú, použite ju ako `handler: @foo` alebo odstráňte `autowired: false`. |
 | `Unknown authorization 'tokne' in #[Authorization] on ...` | Meno nie je v `api: authorizations:`. |
+| `Attribute #[Authorize] on method App\Api\Foo::handle() is ignored` | `#[Authorize]` funguje len na triede. |
+| `Invalid #[Authorize] on App\Api\Foo (An authorization rule has the privilege 'edit' and no resource ...)` | Pravidlo potrebuje rolu alebo zdroj a oprávnenie patrí k zdroju. |
+| `Endpoint ... has role and ACL rules (#[Authorize] or the authorize key) and no authorization` | Pravidlá potrebujú autorizáciu, ktorá pozná volajúceho, pozrite si [Kto volá](/sk/guide/nette-security#kto-vola). |
 
 ## Prehľad konfigurácie
 
@@ -224,6 +242,7 @@ api:
 | `Get`, `Post`, `Put`, `Patch`, `Delete` | `version`, `package`, `action = null` |
 | `Endpoint` | `method`, `version`, `package`, `action = null` |
 | `Authorization` | `authorization`: meno, `@service`, názov triedy alebo `false` |
+| `Authorize` (dá sa opakovať) | `role = null`, `resource = null`, `privilege = null`; treba rolu alebo zdroj |
 | `RateLimit` | `rateLimit`: meno, zoznam mien, `@service`, názov triedy alebo `false`; alebo `limit`, `interval`, `algorithm = 'slidingWindow'`, `key = 'ip'`, `name = null` |
 
 ## Rozhodnutia v návrhu
@@ -274,7 +293,7 @@ Nie. Rozšírenie prečíta triedy raz, pri kompilácii kontajnera. Skompilovan�
 
 ### Dostane podtrieda atribúty svojho rodiča?
 
-Nie. PHP atribúty nededí, ani z traitu či rozhrania. Atribúty píšte na výslednú triedu handlera. Atribút na abstraktnej triede, rozhraní, traite alebo enume zastaví kompiláciu.
+Nie. PHP atribúty nededí, ani z traitu či rozhrania. Atribúty píšte na výslednú triedu handlera. Atribút na abstraktnej triede, rozhraní, traite alebo enume zastaví kompiláciu. Jediná výnimka je `#[Authorize]`: jeho pravidlá na rodičovskej triede platia pre každý handler, ktorý z nej dedí, pozrite si [Roly a ACL](#roly-a-acl).
 
 ### Dá sa nastaviť autorizácia pre jeden endpoint triedy?
 

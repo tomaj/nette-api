@@ -9,7 +9,7 @@ Každý endpoint má objekt autorizácie, tretí argument `addApi()`. Implementu
 
 <Diagram name="authorization-1" alt="ApiPresenter zavolá authorized(); false vráti 401 s getErrorMessage(), true pokračuje k parametrom a handleru" />
 
-Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb. V 3.x sa klientovi pošle samotná správa výnimky.
+Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Od verzie 4.0.0 dostane volajúci, ktorý je známy, ale nemá oprávnenie, namiesto toho `403`: odpovedajú tak [pravidlá s rolami a ACL](/sk/guide/nette-security) z `nette/security` a môže tak odpovedať aj [vaša vlastná autorizácia](/sk/guide/nette-security#_403-bez-nette-security). Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb. V 3.x sa klientovi pošle samotná správa výnimky.
 
 ## Vstavané triedy
 
@@ -21,8 +21,9 @@ Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"er
 | `QueryApiKeyAuthentication` | query parametra, napríklad `?api_key=` | `(string $queryParamName, TokenRepositoryInterface, IpDetectorInterface)` |
 | `CookieApiKeyAuthentication` | cookie | `(string $cookieName, TokenRepositoryInterface, IpDetectorInterface)` |
 | `BasicAuthentication` | hlavičky `Authorization: Basic` (v 3.x URL požiadavky, pozrite nižšie) | `(array $users, IRequest $httpRequest)` |
+| `NetteUserAuthorization` (4.0.0, potrebuje `nette/security`) | prihlásenia v `Nette\Security\User` | `(Nette\Security\User $user)` |
 
-Tokenové triedy zdieľajú `TokenAuthorization`: token musí byť platný v repozitári a potom IP klienta musí prejsť obmedzením IP tokenu.
+Tokenové triedy zdieľajú `TokenAuthorization`: token musí byť platný v repozitári a potom IP klienta musí prejsť obmedzením IP tokenu. Od verzie 4.0.0 berú ako posledný argument voliteľný `IdentityResolverInterface`, ktorý povie, komu token patrí; pozrite si [Roly a ACL](/sk/guide/nette-security#kto-vola).
 
 ## Tokeny a obmedzenie IP
 
@@ -102,6 +103,10 @@ final class AdminOnlyAuthorization implements ApiAuthorizationInterface
 }
 ```
 
+::: tip Roly z Nette Security
+Pre roly a oprávnenia, ktoré má aplikácia v `nette/security`, takúto triedu nepotrebujete. Od verzie 4.0.0 napíšte na handler `#[Authorize(role: 'admin')]`, pozrite si [Roly a ACL](/sk/guide/nette-security).
+:::
+
 Pre obmedzenie s `key: identity` implementujte aj `AuthorizationIdentityInterface`: `getIdentity()` vráti, kto volá (id používateľa, token), alebo `null` pred úspešným `authorized()`. Vstavané tokenové autorizácie vracajú token a `BasicAuthentication` meno používateľa. Potomok, ktorý prepíše ich `authorized()` bez volania rodiča, musí prepísať aj `getIdentity()`. Pozrite si [Obmedzenie požiadaviek](/sk/guide/rate-limit#pred-autorizaciou-a-po-nej).
 
 ## Časté otázky
@@ -109,6 +114,10 @@ Pre obmedzenie s `key: identity` implementujte aj `AuthorizationIdentityInterfac
 ### Ako vyzerá telo odpovede 401?
 
 `{"status":"error","message":"Token doesn't exists or isn't active"}` alebo iná hláška z `getErrorMessage()`. Zmeniť ju môžete vo vlastnom [`error handleri`](/sk/guide/errors).
+
+### Ako pustím len niektoré roly?
+
+Atribútom `#[Authorize(role: 'admin')]` alebo `#[Authorize(resource: 'article', privilege: 'edit')]` na handleri, ktorý sa overí proti rolám a ACL z `nette/security`. Volajúci bez roly dostane `403`. Pozrite si [Roly a ACL](/sk/guide/nette-security).
 
 ### Môže jeden endpoint prijať bearer token aj API kľúč?
 

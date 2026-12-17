@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Middleware;
 
+use Nette\Security\SimpleIdentity;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
@@ -17,6 +18,7 @@ use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
 use Tomaj\NetteApi\Test\Error\StaticConfigurator;
+use Tomaj\NetteApi\Test\Security\Handlers\WhoAmIHandler;
 use Tomaj\NetteApi\ValidationResult\ValidationResult;
 use Tomaj\NetteApi\ValidationResult\ValidationResultInterface;
 
@@ -72,5 +74,30 @@ final class ApiRequestHandlerTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(['no match', 'match'], $asked->getArrayCopy());
+    }
+
+    /**
+     * Issue 208: a handler reads who called, for example to check who owns a record.
+     */
+    public function testTheHandlerGetsTheIdentityOfEachRequest(): void
+    {
+        $handler = new WhoAmIHandler();
+        $api = new Api(new EndpointIdentifier('GET', 1, 'me'), $handler, new NoAuthorization());
+        $request = Support::request()
+            ->withAttribute(RequestAttributes::API, $api)
+            ->withAttribute(RequestAttributes::PARAMS_INPUT, new ParamsProcessor([]));
+        $configurator = new StaticConfigurator(true);
+        $pipelineEnd = new ApiRequestHandler(new DefaultErrorHandler($configurator), $configurator);
+
+        $emil = new SimpleIdentity(2, ['editor']);
+        $response = $pipelineEnd->handle($request->withAttribute(RequestAttributes::SECURITY_IDENTITY, $emil));
+        $this->assertSame(['id' => 2, 'roles' => ['editor']], json_decode((string) $response->getBody(), true));
+        $this->assertSame($emil, $handler->getSecurityIdentity());
+
+        $response = $pipelineEnd->handle($request);
+        $this->assertSame(['id' => null, 'roles' => null], json_decode((string) $response->getBody(), true), 'the next request does not see the caller of the one before');
+
+        $response = $pipelineEnd->handle($request->withAttribute(RequestAttributes::SECURITY_IDENTITY, 'emil'));
+        $this->assertSame(['id' => null, 'roles' => null], json_decode((string) $response->getBody(), true), 'only a Nette Security identity is an identity');
     }
 }

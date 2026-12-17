@@ -52,7 +52,7 @@ Každý parameter sa načíta a overí. Pri chybe je `$params` prázdne a chyba 
 
 ## 5. Autorizácia
 
-`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
+`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Keď autorizácia volajúceho pozná, ale nepustí ho, napríklad ho odmietlo [pravidlo s rolou alebo ACL](/sk/guide/nette-security), odpoveď príde z `handleForbidden()`: `403`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
 
 ## 6. Chyby parametrov
 

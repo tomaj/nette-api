@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 [[ -f vendor/autoload.php ]] || { echo "fail: vendor/ is missing, run composer install first" >&2; exit 1; }
 source ../ci/lib.sh
 rm -rf temp/cache
+# the roles and ACL of nette/security are optional: this example runs the token authorizations without the package
+[[ ! -d vendor/nette/security ]] || { echo "fail: nette/security is installed, this example checks the library without it" >&2; exit 1; }
 serve 8083
 
 request -H 'Authorization: Bearer secret-token' "$BASE/api/v1/bearer"
@@ -57,3 +59,4 @@ expect_status 429 "rate limit exceeded"
 expect_header 'Retry-After:' "rate limit exceeded"
 expect_body '"message":"Too many requests. Retry after' "rate limit exceeded"
 ok "the fourth request in a minute answers 429 with Retry-After"
+ok "all of it without the nette/security package"

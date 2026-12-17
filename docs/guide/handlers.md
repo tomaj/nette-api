@@ -144,6 +144,10 @@ The handler can be an object or a class name. A class name is looked up in the D
 
 `createLink()` builds an absolute link to the same endpoint, after you call `setupLinkGenerator()` with Nette's `LinkGenerator` (a `setup` line in neon, see [Links](/guide/links)); without it, it throws `Nette\InvalidStateException`. For links to other endpoints see [Links and versions](/guide/links).
 
+## Knowing the caller
+
+Since 4.0.0 `$this->getSecurityIdentity()` returns the `Nette\Security\IIdentity` of the caller when the authorization of the endpoint knows it, and `null` otherwise. See [Roles and ACL](/guide/nette-security#the-identity-in-the-handler).
+
 ## Handlers that ship with the library
 
 | Class | What it does |

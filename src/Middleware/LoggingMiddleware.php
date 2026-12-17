@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
@@ -80,6 +81,7 @@ final readonly class LoggingMiddleware implements MiddlewareInterface
 
         $authHeaders = $authCookies = $authParams = [];
         foreach (($this->authorizations)() as $authorization) {
+            $authorization = AclAuthorization::unwrap($authorization);
             if ($authorization instanceof HeaderApiKeyAuthentication) {
                 $authHeaders[] = $authorization->getHeaderName();
             } elseif ($authorization instanceof CookieApiKeyAuthentication) {

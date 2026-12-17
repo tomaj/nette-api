@@ -44,6 +44,11 @@ final class AppErrorHandler implements ErrorHandlerInterface
         return $this->inner->handleAuthorization($auth, $params);
     }
 
+    public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface
+    {
+        return $this->inner->handleForbidden($auth, $params);
+    }
+
     public function handleAuthorizationException(Throwable $exception, array $params): ResponseInterface
     {
         return $this->inner->handleAuthorizationException($exception, $params);

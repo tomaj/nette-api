@@ -31,7 +31,7 @@
                         </td>
                         <td>{get_class($api->getHandler())}</td>
                         <td n:if="$showSummary">{$api->getHandler()->summary()}</td>
-                        <td>{get_class($api->getAuthorization())}</td>
+                        <td>{get_class(Tomaj\NetteApi\Authorization\AclAuthorization::unwrap($api->getAuthorization()))}</td>
                     </tr>
                 </tbody>
             </table>

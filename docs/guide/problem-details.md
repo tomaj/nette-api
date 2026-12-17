@@ -42,6 +42,7 @@ Keep only one error handler service: with two, Nette DI cannot autowire `ErrorHa
 | --- | --- | --- | --- | --- |
 | invalid params, `handleInputParams()` | `400` | `validation-error` | `Request parameters are not valid.` | `errors`, always |
 | `authorized()` is false, `handleAuthorization()` | `401` | `unauthorized` | `getErrorMessage()` | |
+| the caller is known and not allowed, `handleForbidden()` | `403` | `forbidden` | `getErrorMessage()`, `Access denied` for a [role or ACL rule](/guide/nette-security) | |
 | unknown endpoint, `handleNotFound()` | `404` | `not-found` | `Unknown api endpoint` | |
 | rate limit reached, `handleRateLimit()` | `429` | `rate-limited` | `Too many requests.`, plus `Retry after N seconds.` when known | `limit`, `retryAfter` when known |
 | body content type not accepted, `handleUnsupportedMediaType()` | `415` | `unsupported-media-type` | the received type and the accepted types | |

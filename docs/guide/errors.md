@@ -15,6 +15,7 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 | `handleInputParams(array $errors)` | params are invalid, or a handler throws `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema(array $errors, array $params)` | the output check failed | `500 Internal server error`, logs to Tracy |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` is false | `401` with `getErrorMessage()` |
+| `handleForbidden(ApiAuthorizationInterface, array $params)` | the caller is known and not allowed: a [role or ACL rule](/guide/nette-security) refused it | `403` with `getErrorMessage()`, `Access denied` for a rule |
 | `handleAuthorizationException(Throwable, array $params)` | `authorized()` threw | `500 Internal server error`, logs to Tracy |
 | `handleNotFound(EndpointInterface)` | no endpoint matches the URL | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | the rate limit is reached and has no own response | `429 Too many requests.`, plus `Retry after N seconds.` when the time is known |
@@ -23,7 +24,7 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 All of them return a `ResponseInterface`; `DefaultErrorHandler` returns a `JsonApiResponse` with `status: error` and `message`.
 
 ::: tip Since 4.0.0
-`handleNotFound()`, `handleRateLimit()` and `handleUnsupportedMediaType()` are new, so `404`, `429` and `415` can be changed in one place. The methods return `ResponseInterface` instead of `JsonApiResponse`. `handleAuthorizationException()` no longer sends the exception message unless error details are on. See the [upgrade guide](/upgrade).
+`handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` and `handleForbidden()` are new, so `404`, `429`, `415` and `403` can be changed in one place. Your own error handler must add them. The methods return `ResponseInterface` instead of `JsonApiResponse`. `handleAuthorizationException()` no longer sends the exception message unless error details are on. See the [upgrade guide](/upgrade).
 :::
 
 For new projects we recommend RFC 9457 `application/problem+json` errors with `ProblemDetailsErrorHandler`, see [Problem Details](/guide/problem-details). `DefaultErrorHandler` stays the default so that clients reading `message` keep working.
@@ -70,7 +71,7 @@ In the Tracy log directory, `exception.log` and an HTML file per exception. The 
 
 ### Can authorization errors carry their own status code?
 
-Your error handler decides; `handleAuthorization()` gets the authorization object and can read anything from it. See [Authorization](/guide/authorization).
+Your error handler decides; `handleAuthorization()` and `handleForbidden()` get the authorization object and can read anything from it. See [Authorization](/guide/authorization).
 
 ### Is a broken output an error in production?
 

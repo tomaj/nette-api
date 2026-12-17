@@ -53,6 +53,7 @@ Each item of `api.endpoints` is one endpoint:
 | `action` | no | the second part, `/api/v1/users/detail` has the action `detail`, without a slash; `'{id}/detail'` (quoted) is a URL template, see [Typed input](/guide/typed-input#path-values-and-url-templates) |
 | `handler` | yes | the handler, see below |
 | `authorization` | no | who may call it, see [Authorization](#authorization-and-rate-limits) |
+| `authorize` | no | which roles and permissions of `nette/security` the caller needs, see [Roles and ACL](#roles-and-acl) |
 | `rateLimit` | no | how often, see [Authorization](#authorization-and-rate-limits) |
 
 ```yaml
@@ -178,6 +179,31 @@ Unknown authorization 'tokne' in the authorization of endpoint GET /v1/users (ap
 ```
 
 Read [Authorization](/guide/authorization) and [Rate limiting](/guide/rate-limit) for the classes you can use.
+
+### Roles and ACL
+
+With `nette/security` installed, an endpoint can ask for the roles and the permissions of the application. The `authorize` key takes one rule or a list of rules, and every rule must pass:
+
+```yaml
+api:
+	security:
+		identityResolver: App\Security\ApiUsers
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+	defaults:
+		authorization: token
+	endpoints:
+		- {method: GET, version: 1, package: reports, handler: App\Api\ReportHandler, authorize: {role: admin}}
+		- {method: DELETE, version: 1, package: articles, handler: App\Api\ArticleDeleteHandler, authorize: [{role: editor}, {resource: article, privilege: delete}]}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `endpoints: authorize` | `{role, resource, privilege}` or a list of them; `#[Authorize]` attributes of the handler class add to it |
+| `security: identityResolver` | an `IdentityResolverInterface` that turns an accepted token into a `Nette\Security\IIdentity`; every token authorization of the container gets it |
+| `security: authorizator` | the `Nette\Security\Authorizator` that answers the rules with a resource; by default the only service of that type |
+
+The extension wraps the authorization of such an endpoint in `AclAuthorization`. Nobody known answers `401`, a known caller that a rule refuses answers `403`. See [Roles and ACL](/guide/nette-security).
 
 ## Errors
 
@@ -335,6 +361,9 @@ api:
 		maxLimit: 100          # the largest limit a request may ask for
 		cursorSecret: null     # string of 16 or more characters, signs cursors
 		keys: {data: data, meta: meta, links: links}
+	security:
+		identityResolver: null # Class | Class(args) | @service implementing IdentityResolverInterface (needs nette/security)
+		authorizator: null     # Class | Class(args) | @service implementing Nette\Security\Authorizator, default the only one
 	defaults:
 		authorization: null    # a name | Class | Class(args) | @service
 		rateLimit: null        # a name | a list of names | {limit, interval, ...} | Class | Class(args) | @service
@@ -356,7 +385,7 @@ api:
 			action: null
 			scriptUrl: null    # the viewer script, default a pinned CDN build
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, rateLimit, middlewares}
+	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares}
 ```
 
 An unknown key is an error, so a typo such as `cors: {origins: ...}` does not silently do nothing.
@@ -397,6 +426,10 @@ Every mistake in the `api:` section stops the container compilation with a `Nett
 | `api.openapi` settings of the command without `export`, or of the page without `ui.type` | `openapi: {baseUrl: https://example.com}`, `ui: {title: Books}` | which keys have nothing to configure, and to add `export` or `type`, or to remove them |
 | `export` without `symfony/console` | `openapi: {export: openapi.yaml}` | to run `composer require symfony/console`, or to remove `export` |
 | `ui.type` without `ui.spec` or a version | `ui: {type: scalar}` | the address of the spec and the version to add, with an example |
+| Roles and ACL without `nette/security` | `authorize: {role: admin}`, `security: {...}` | to run `composer require nette/security` |
+| Invalid rule | `authorize: {privilege: edit}`, `authorize: {}`, `#[Authorize]` on a method | that a rule needs a role or a resource, that a privilege belongs to a resource, or to move the attribute to the class |
+| Rules on an endpoint that knows no caller | `authorization: false` with `authorize`, rules with `BasicAuthentication` | to use a token authorization with `security.identityResolver`, `NetteUserAuthorization`, or to implement `IdentityAuthorizationInterface` |
+| A resource rule and no authorizator, or several | `authorize: {resource: article}` with no `Nette\Security\Authorizator` service | to register one, or to choose one with `security: {authorizator: @name}` |
 | Option and your own service of the same type | `logger: ...` and a logger in `services:` | to remove one of them |
 
 ## Moving from services

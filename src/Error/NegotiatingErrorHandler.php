@@ -55,6 +55,12 @@ final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface
     }
 
     #[\Override]
+    public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface
+    {
+        return $this->select()->handleForbidden($auth, $params);
+    }
+
+    #[\Override]
     public function handleAuthorizationException(Throwable $exception, array $params): ResponseInterface
     {
         return $this->select()->handleAuthorizationException($exception, $params);

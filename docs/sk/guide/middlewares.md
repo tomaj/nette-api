@@ -20,7 +20,7 @@ Poradie je to, ktoré mala jediná metóda `run()` v 3.x, teraz ako middlewary. 
 | 3. vaše middlewary | globálne, potom verzie API, potom endpointu, v poradí, v akom ste ich zaregistrovali |
 | 4. `RateLimitMiddleware` | obmedzenie endpointu pred autorizáciou, `429` |
 | 5. `ParamsMiddleware` | načíta a overí parametre |
-| 6. `AuthorizationMiddleware` | `401` alebo `500`; nastaví atribút `identity` |
+| 6. `AuthorizationMiddleware` | `401`, `403` alebo `500`; nastaví atribúty identity |
 | 7. `RateLimitMiddleware` | obmedzenie, ktoré potrebuje identitu, po autorizácii |
 | 8. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
 | 9. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
@@ -107,10 +107,11 @@ Hlavička nastavená takto nahradí hlavičku s rovnakým názvom, ktorú odpove
 | `API` | `Api` (endpoint, handler, autorizácia, obmedzenie požiadaviek) | od vašich middlewarov |
 | `PARAMS` | overené parametre, `array` | po `ParamsMiddleware` |
 | `IDENTITY` | volajúci z `AuthorizationIdentityInterface`, `string` alebo `null` | po autorizácii |
+| `SECURITY_IDENTITY` | volajúci z `IdentityAuthorizationInterface`, `Nette\Security\IIdentity` alebo `null`, pozrite si [Roly a ACL](/sk/guide/nette-security) | po autorizácii |
 | `APPLICATION_REQUEST` | `Nette\Application\Request` | vždy |
 | `STARTED` | `microtime(true)` štartu, `float` | vždy |
 
-`PARAMS` a `IDENTITY` existujú len pre kroky a handler po autorizácii. Váš middleware beží pred nimi a vidí endpoint, handler a API. Ak potrebujete identitu, použite [`PsrHandlerInterface`](#handler-s-poziadavkou-psr-7).
+`PARAMS`, `IDENTITY` a `SECURITY_IDENTITY` existujú len pre kroky a handler po autorizácii. Váš middleware beží pred nimi a vidí endpoint, handler a API. Ak potrebujete identitu, použite [`PsrHandlerInterface`](#handler-s-poziadavkou-psr-7).
 
 ## Handler s požiadavkou PSR-7
 

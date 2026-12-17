@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\Handlers;
 
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Link\ApiLink;
 use Tomaj\NetteApi\Params\InputParam;
 use Tomaj\NetteApi\Response\JsonApiResponse;
@@ -47,7 +48,7 @@ class ApiListingHandler extends BaseHandler
             'version' => $api->getEndpoint()->getVersion(),
             'package' => $api->getEndpoint()->getPackage(),
             'api_action' => $api->getEndpoint()->getApiAction(),
-            'authorization' => $api->getAuthorization()::class,
+            'authorization' => AclAuthorization::unwrap($api->getAuthorization())::class,
             'url' => $this->apiLink->link($api->getEndpoint()),
             'params' => $this->createParamsList($api->getHandler()),
         ], $versionApis);

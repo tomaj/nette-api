@@ -19,6 +19,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 | `DI\NetteApiExtension` | zaregistruje služby a endpointy zo sekcie `api:` v neone (4.0.0) | [DI rozšírenie](/sk/guide/di-extension) |
 | `Attribute\Get`, `Post`, `Put`, `Patch`, `Delete`, `Endpoint` | atribúty endpointov na triede handlera (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
 | `Attribute\Authorization`, `Attribute\RateLimit` | autorizácia a obmedzenie požiadaviek pre endpointy triedy z atribútov (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes#autorizacia-a-obmedzenie-poziadaviek) |
+| `Attribute\Authorize` | pravidlo s rolou alebo ACL z `nette/security` pre endpointy triedy handlera, dá sa opakovať (4.0.0) | [Roly a ACL](/sk/guide/nette-security#pravidla) |
 | `Console\OpenApiExportCommand` | príkaz `api:openapi:export`, potrebuje `symfony/console` (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | zostaví OpenAPI dokument mimo požiadavky (4.0.0) | [Export OpenAPI a kontrola v CI](/sk/guide/openapi-export) |
 | `Attribute\Route` | základ atribútov endpointov vyššie; priamo ho nepoužijete (4.0.0) | [Endpointy z atribútov](/sk/guide/attributes) |
@@ -80,6 +81,9 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | --- | --- | --- |
 | `Authorization\NoAuthorization`, `BearerTokenAuthorization`, `HeaderApiKeyAuthentication`, `QueryApiKeyAuthentication`, `CookieApiKeyAuthentication`, `BasicAuthentication` | vstavaná autorizácia | [Autorizácia](/sk/guide/authorization) |
 | `Authorization\ApiAuthorizationInterface`, `TokenAuthorization` | vlastná autorizácia | [Autorizácia](/sk/guide/authorization#vlastna-autorizacia) |
+| `Authorization\AclAuthorization`, `NetteUserAuthorization` | pravidlá s rolami a ACL pridané k inej autorizácii a používateľ prihlásený v `Nette\Security\User`; potrebujú `nette/security` (4.0.0) | [Roly a ACL](/sk/guide/nette-security) |
+| `Authorization\IdentityAuthorizationInterface`, `IdentityResolverInterface` | autorizácia, ktorá pozná `Nette\Security\IIdentity` volajúceho, a komu patrí token (4.0.0) | [Roly a ACL](/sk/guide/nette-security#kto-vola) |
+| `Authorization\AuthorizationForbiddenInterface` | autorizácia, ktorá odpovie `403` volajúcemu, ktorého pozná, ale nepustí (4.0.0) | [Roly a ACL](/sk/guide/nette-security#_403-bez-nette-security) |
 | `Misc\TokenRepositoryInterface`, `StaticTokenRepository` | tokeny a ich IP | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
 | `Misc\IpDetectorInterface`, `IpDetector`, `StaticIpDetector` | IP klienta | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
 | `RateLimit\RateLimiterInterface`, `RateLimitResult`, `RateLimitContext`, `RateLimitStage` (enum), `FixedWindowLimiter`, `SlidingWindowLimiter`, `TokenBucketLimiter`, `AlgorithmLimiter`, `StorageRateLimiter`, `RateLimiterChain`, `NoRateLimit` | limitery a čo dostávajú a vracajú (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
@@ -114,7 +118,7 @@ Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Hint`, `Lo
 | `Middleware\LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` | [Logovanie](/sk/guide/logging) |
 | `Middleware\RateLimitMiddleware` | jeden z dvoch krokov obmedzenia požiadaviek, `BeforeAuthorization` alebo `AfterAuthorization` | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `Middleware\ProblemDetailsMiddleware` | výnimku middlewaru za ním odpovie ako Problem Details | [Middlewary](/sk/guide/middlewares) |
-| `Middleware\RequestAttributes` | názvy atribútov požiadavky: endpoint, handler, API, parametre, identita | [Middlewary](/sk/guide/middlewares) |
+| `Middleware\RequestAttributes` | názvy atribútov požiadavky: endpoint, handler, API, parametre, identita, identita z Nette Security | [Middlewary](/sk/guide/middlewares) |
 | `Handlers\PsrHandlerInterface` | handler, ktorý berie PSR-7 požiadavku a vracia PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |
 | `Psr\HttpBridge` | prevádza požiadavku a odpovede Nette na PSR-7 a späť; jedna inštancia na požiadavku | [Middlewary](/sk/guide/middlewares) |
 | `Psr\PsrApiResponse` | odpoveď Nette, ktorá pošle PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |

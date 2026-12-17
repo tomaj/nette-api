@@ -144,6 +144,10 @@ Handler môže byť objekt alebo názov triedy. Názov triedy sa hľadá v DI ko
 
 `createLink()` vytvorí absolútny odkaz na ten istý endpoint, keď predtým zavoláte `setupLinkGenerator()` s Nette `LinkGenerator` (riadok `setup` v neon, pozrite si [Odkazy](/sk/guide/links)); bez neho vyhodí `Nette\InvalidStateException`. Odkazy na iné endpointy opisujú [Odkazy a verzie](/sk/guide/links).
 
+## Kto volá
+
+Od verzie 4.0.0 vráti `$this->getSecurityIdentity()` identitu `Nette\Security\IIdentity` volajúceho, keď ju autorizácia endpointu pozná, inak `null`. Pozrite si [Roly a ACL](/sk/guide/nette-security#identita-v-handleri).
+
 ## Handlery, ktoré sú súčasťou knižnice
 
 | Trieda | Čo robí |

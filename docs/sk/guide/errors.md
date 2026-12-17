@@ -15,6 +15,7 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 | `handleInputParams(array $errors)` | parametre sú neplatné alebo handler vyhodí `InvalidPaginationException` | `400 wrong input` |
 | `handleSchema(array $errors, array $params)` | kontrola výstupu zlyhala | `500 Internal server error`, loguje do Tracy |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` je false | `401` s `getErrorMessage()` |
+| `handleForbidden(ApiAuthorizationInterface, array $params)` | volajúci je známy, ale nemá oprávnenie: odmietlo ho [pravidlo s rolou alebo ACL](/sk/guide/nette-security) | `403` s `getErrorMessage()`, pri pravidle `Access denied` |
 | `handleAuthorizationException(Throwable, array $params)` | `authorized()` vyhodil výnimku | `500 Internal server error`, loguje do Tracy |
 | `handleNotFound(EndpointInterface)` | URL nezodpovedá žiadny endpoint | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | limit je vyčerpaný a nemá vlastnú odpoveď | `429 Too many requests.`, ak je čas známy, aj `Retry after N seconds.` |
@@ -23,7 +24,7 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 Všetky vracajú `ResponseInterface`; `DefaultErrorHandler` vracia `JsonApiResponse` so `status: error` a `message`.
 
 ::: tip Od verzie 4.0.0
-`handleNotFound()`, `handleRateLimit()` a `handleUnsupportedMediaType()` sú nové, takže `404`, `429` a `415` sa dajú zmeniť na jednom mieste. Metódy vracajú `ResponseInterface` namiesto `JsonApiResponse`. `handleAuthorizationException()` už nepošle text výnimky, ak nie sú zapnuté detaily. Pozrite si [návod na upgrade](/sk/upgrade).
+`handleNotFound()`, `handleRateLimit()`, `handleUnsupportedMediaType()` a `handleForbidden()` sú nové, takže `404`, `429`, `415` a `403` sa dajú zmeniť na jednom mieste. Vlastný `error handler` ich musí doplniť. Metódy vracajú `ResponseInterface` namiesto `JsonApiResponse`. `handleAuthorizationException()` už nepošle text výnimky, ak nie sú zapnuté detaily. Pozrite si [návod na upgrade](/sk/upgrade).
 :::
 
 Pre nové projekty odporúčame chyby `application/problem+json` podľa RFC 9457 cez `ProblemDetailsErrorHandler`, pozrite si [Problem Details](/sk/guide/problem-details). `DefaultErrorHandler` ostáva predvolený, aby klienti, ktorí čítajú `message`, fungovali ďalej.
@@ -70,7 +71,7 @@ V adresári logov Tracy, `exception.log` a HTML súbor pre každú výnimku. [Pr
 
 ### Môžu chyby autorizácie mať vlastný stavový kód?
 
-Rozhoduje váš `error handler`; `handleAuthorization()` dostane objekt autorizácie a môže z neho čítať čokoľvek. Pozrite si [Autorizáciu](/sk/guide/authorization).
+Rozhoduje váš `error handler`; `handleAuthorization()` a `handleForbidden()` dostanú objekt autorizácie a môžu z neho čítať čokoľvek. Pozrite si [Autorizáciu](/sk/guide/authorization).
 
 ### Je pokazený výstup chybou v produkcii?
 

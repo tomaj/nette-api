@@ -27,8 +27,9 @@ Dokument zapíšete do súboru a CI zlyhá, keď sa zmení, cez [`api:openapi:ex
 | `PaginatedOutput` [stránkovania](/sk/guide/pagination) | odpoveď `200` s obalom `data`, `meta` a `links` a hlavičkou `Link` |
 | trieda autorizácie | `securitySchemes` a `security`: `Bearer`, `Basic` alebo `apiKey` v query, hlavičke či cookie |
 | parametre, autorizácia | `400`, keď sú parametre, `401`, ak nejde o `NoAuthorization`, a `500` vždy |
+| [pravidlá s rolami a ACL](/sk/guide/nette-security) (4.0.0) | odpoveď `403` a pravidlá v rozšírení `x-acl` operácie, napríklad `[{"role": "editor"}, {"resource": "article", "privilege": "publish"}]` |
 
-Endpointy s vlastnou triedou autorizácie sú bez `security`.
+Endpointy s vlastnou triedou autorizácie sú bez `security`. Endpoint s pravidlami si ponechá bezpečnostnú schému autorizácie, ku ktorej sa pravidlá pridali. Odpoveď `403` dostane aj vlastná autorizácia, ktorá implementuje `AuthorizationForbiddenInterface`.
 
 ## Konštruktor
 

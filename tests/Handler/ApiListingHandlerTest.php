@@ -16,6 +16,11 @@ use Tomaj\NetteApi\Handlers\AlwaysOkHandler;
 use Tomaj\NetteApi\Handlers\EchoHandler;
 use Tomaj\NetteApi\Handlers\ApiListingHandler;
 use Tomaj\NetteApi\Link\ApiLink;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
+use Tomaj\NetteApi\Misc\StaticIpDetector;
+use Tomaj\NetteApi\Misc\StaticTokenRepository;
 
 final class ApiListingHandlerTest extends TestCase
 {
@@ -117,5 +122,21 @@ final class ApiListingHandlerTest extends TestCase
             'url' => $apiLink->link(new EndpointIdentifier('POST', '2', 'comments', 'list')),
             'params' => [],
         ], array_values($payload['endpoints'])[0]);
+    }
+
+    /**
+     * Issue 208: the listing names the authorization that reads the credentials, also behind role and ACL rules
+     */
+    public function testAnEndpointWithRulesIsListedWithTheAuthorizationTheyWrap(): void
+    {
+        $apiLink = new ApiLink(new LinkGenerator(new SimpleRouter([]), new UrlScript('http://test/')));
+        $apiDecider = new ApiDecider($this->container);
+        $bearer = new BearerTokenAuthorization(new StaticTokenRepository(), new StaticIpDetector('127.0.0.1'));
+        $apiDecider->addApi(new EndpointIdentifier('POST', '1', 'articles', 'publish'), new EchoHandler(), new AclAuthorization($bearer, [new Authorize(role: 'editor')]));
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'endpoints'), new ApiListingHandler($apiDecider, $apiLink), new NoAuthorization());
+
+        $payload = $apiDecider->getApi('GET', '1', 'endpoints')->getHandler()->handle([])->getPayload();
+
+        $this->assertSame([BearerTokenAuthorization::class, NoAuthorization::class], array_column($payload['endpoints'], 'authorization'));
     }
 }

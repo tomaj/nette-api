@@ -184,12 +184,18 @@ Overriding methods are marked with `#[\Override]`.
 
 ## Error handlers
 
-`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has three new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), and `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
+`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has four new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`), and `handleForbidden()` for the `403` of a caller that is known and not allowed (#208, see [Roles and ACL of Nette Security](#roles-and-acl-of-nette-security-optional)). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
 
 ```php
+use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
+
+public function handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface
+{
+    return $this->inner->handleForbidden($auth, $params);
+}
 
 public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
 {
@@ -310,3 +316,12 @@ With the DI extension you can write `#[Get(1, 'users')]`, `#[Authorization]` and
 * **With a middleware of your own, the response of the handler is rendered once into PSR-7** before the middleware sees it and is sent from there, so a response that streams a file is read into memory. Without one, nothing is rendered and the response is sent as before.
 * **Every request reads the Nette HTTP request**, also one for a static endpoint, so a middleware can read it. The raw body is read only when a middleware reads it. A container without the `Nette\Http\IRequest` service falls back to the PHP globals.
 * **`ApiDecider::addApi()` and `EndpointDefinition`** take an optional last argument, `middlewares`. Code that calls them as before is not affected.
+
+## Roles and ACL of Nette Security (optional)
+
+Endpoints can ask for the roles and the permissions an application has in `nette/security` ([#208](https://github.com/tomaj/nette-api/issues/208)): `#[Authorize(role: 'admin')]` or `#[Authorize(resource: 'article', privilege: 'edit')]` on the handler class, or the `authorize` key of an endpoint in neon. Nobody known answers `401`, a known caller that a rule refuses answers `403`. `nette/security` stays a suggested package, an API that does not use the rules needs nothing new. See the [documentation](https://tomaj.github.io/nette-api/guide/nette-security).
+
+* **`ErrorHandlerInterface::handleForbidden()` is new** and an own error handler must add it, see [Error handlers](#error-handlers). It is called only for an authorization that implements `AuthorizationForbiddenInterface`, so an API without rules never reaches it.
+* **`BaseHandler` has two new `final` methods**, `getSecurityIdentity()` and `setSecurityIdentity()`. A handler with a method of one of these names must rename it.
+* **`TokenAuthorization` has the new method `getSecurityIdentity()`** and an optional last constructor argument, an `IdentityResolverInterface`; `BearerTokenAuthorization` and the API key authorizations pass it on. A subclass with its own `getSecurityIdentity()` must use the signature `getSecurityIdentity(): ?Nette\Security\IIdentity`. Code that creates them as before is not affected.
+* **The OpenAPI document changes only for endpoints with rules**: they get a `403` response and the `x-acl` extension.

@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\OpenApi;
 
 use Nette\Http\IResponse;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
+use Tomaj\NetteApi\Authorization\AuthorizationForbiddenInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Misc\TypeHelper;
@@ -109,6 +110,10 @@ class ResponseBuilder implements ResponseBuilderInterface
 
         if (!$authorization instanceof NoAuthorization) {
             $responses[IResponse::S401_Unauthorized] = $this->errorResponse('Operation forbidden', 'ErrorUnauthorized');
+        }
+
+        if ($authorization instanceof AuthorizationForbiddenInterface) {
+            $responses[IResponse::S403_Forbidden] = $this->forbiddenResponse();
         }
 
         $responses[IResponse::S500_INTERNAL_SERVER_ERROR] = $this->errorResponse('Internal server error', 'InternalServerError');
@@ -251,6 +256,35 @@ class ResponseBuilder implements ResponseBuilderInterface
                             'status' => ['type' => 'string', 'enum' => ['error']],
                             'message' => ['type' => 'string'],
                             'detail' => ['type' => 'string', 'description' => 'Which media types the endpoint reads. Sent only when error details are on.'],
+                        ],
+                        'required' => ['status', 'message'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * The 403 answer of an authorization that knows the caller and does not let it in. An inline schema, so a specification
+     * of an API without such endpoints has no schema it does not use.
+     *
+     * @return array<string, mixed>
+     */
+    private function forbiddenResponse(): array
+    {
+        if ($this->problemDetails) {
+            return $this->errorResponse('Access denied', 'ErrorUnauthorized');
+        }
+
+        return [
+            'description' => 'Access denied',
+            'content' => [
+                self::JSON_CONTENT_TYPE => [
+                    'schema' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'status' => ['type' => 'string', 'enum' => ['error']],
+                            'message' => ['type' => 'string'],
                         ],
                         'required' => ['status', 'message'],
                     ],

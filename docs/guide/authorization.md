@@ -9,7 +9,7 @@ Every endpoint has an authorization object, the third argument of `addApi()`. It
 
 <Diagram name="authorization-1" alt="ApiPresenter calls authorized(); false answers 401 with getErrorMessage(), true continues to params and the handler" />
 
-When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on. In 3.x the message itself is sent to the client.
+When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. Since 4.0.0 a caller that is known and not allowed gets `403` instead: [role and ACL rules](/guide/nette-security) of `nette/security` answer it, and so can [your own authorization](/guide/nette-security#_403-without-nette-security). An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on. In 3.x the message itself is sent to the client.
 
 ## Built-in classes
 
@@ -21,8 +21,9 @@ When `authorized()` returns false, the error handler answers `401` with `{"statu
 | `QueryApiKeyAuthentication` | a query param, for example `?api_key=` | `(string $queryParamName, TokenRepositoryInterface, IpDetectorInterface)` |
 | `CookieApiKeyAuthentication` | a cookie | `(string $cookieName, TokenRepositoryInterface, IpDetectorInterface)` |
 | `BasicAuthentication` | the `Authorization: Basic` header (in 3.x the request URL, see below) | `(array $users, IRequest $httpRequest)` |
+| `NetteUserAuthorization` (4.0.0, needs `nette/security`) | the login of `Nette\Security\User` | `(Nette\Security\User $user)` |
 
-The token classes share `TokenAuthorization`: the token must be valid in the repository, then the client IP must pass the token's IP restriction.
+The token classes share `TokenAuthorization`: the token must be valid in the repository, then the client IP must pass the token's IP restriction. Since 4.0.0 they take an optional `IdentityResolverInterface` as the last argument, which says who the token belongs to; see [Roles and ACL](/guide/nette-security#who-is-the-caller).
 
 ## Tokens and IP restrictions
 
@@ -102,6 +103,10 @@ final class AdminOnlyAuthorization implements ApiAuthorizationInterface
 }
 ```
 
+::: tip Roles of Nette Security
+For the roles and permissions your application has in `nette/security` you do not need a class like this one. Since 4.0.0 write `#[Authorize(role: 'admin')]` on the handler, see [Roles and ACL](/guide/nette-security).
+:::
+
 For a rate limit with `key: identity`, implement `AuthorizationIdentityInterface` too: `getIdentity()` returns who called (a user id, a token), or `null` before a successful `authorized()`. The built-in token authorizations return the token and `BasicAuthentication` the user name. A subclass that overrides their `authorized()` without calling the parent must override `getIdentity()` too. See [Rate limiting](/guide/rate-limit#before-and-after-authorization).
 
 ## FAQ
@@ -109,6 +114,10 @@ For a rate limit with `key: identity`, implement `AuthorizationIdentityInterface
 ### What does the 401 body look like?
 
 `{"status":"error","message":"Token doesn't exists or isn't active"}`, or another message from `getErrorMessage()`. You can change it in your own [error handler](/guide/errors).
+
+### How do I let in only some roles?
+
+With `#[Authorize(role: 'admin')]` or `#[Authorize(resource: 'article', privilege: 'edit')]` on the handler, checked against the roles and the ACL of `nette/security`. A caller without the role gets `403`. See [Roles and ACL](/guide/nette-security).
 
 ### Can one endpoint accept a bearer token or an API key?
 

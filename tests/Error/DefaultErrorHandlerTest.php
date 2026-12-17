@@ -9,6 +9,7 @@ use RuntimeException;
 use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
+use Tomaj\NetteApi\Test\Security\ShiftAuthorization;
 use Tomaj\NetteApi\Misc\StaticIpDetector;
 use Tomaj\NetteApi\Misc\StaticTokenRepository;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
@@ -59,6 +60,16 @@ final class DefaultErrorHandlerTest extends TestCase
         $response = new DefaultErrorHandler(new StaticConfigurator(false))->handleAuthorization($auth, []);
         $this->assertSame(401, $response->getCode());
         $this->assertSame(['status' => 'error', 'message' => 'Authorization header HTTP_Authorization is not set'], $response->getPayload());
+    }
+
+    /**
+     * Issue 208: a caller that is known and not allowed gets 403 with the message of the authorization
+     */
+    public function testForbidden(): void
+    {
+        $response = new DefaultErrorHandler(new StaticConfigurator(false))->handleForbidden(new ShiftAuthorization(known: true, onShift: false), []);
+        $this->assertSame(403, $response->getCode());
+        $this->assertSame(['status' => 'error', 'message' => 'The night shift starts at 22:00'], $response->getPayload());
     }
 
     /**
