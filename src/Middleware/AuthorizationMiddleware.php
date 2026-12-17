@@ -59,12 +59,14 @@ final readonly class AuthorizationMiddleware implements MiddlewareInterface
             }
             if (!$authorization->authorized()) {
                 $trace?->authorization($authorization, false, $authorization->getErrorMessage());
+                $trace?->stop('authorization');
                 return $bridge->response($authorization instanceof AuthorizationForbiddenInterface && $authorization->isForbidden()
                     ? $this->errorHandler->handleForbidden($authorization, $params)
                     : $this->errorHandler->handleAuthorization($authorization, $params));
             }
         } catch (Throwable $throwable) {
             $trace?->failed($throwable);
+            $trace?->stop('authorization');
             return $bridge->response($this->errorHandler->handleAuthorizationException($throwable, $params));
         }
 
@@ -73,6 +75,7 @@ final readonly class AuthorizationMiddleware implements MiddlewareInterface
             $securityIdentity = $authorization instanceof IdentityAuthorizationInterface ? $authorization->getSecurityIdentity() : null;
         } catch (Throwable $throwable) {
             $trace?->failed($throwable);
+            $trace?->stop('authorization');
             return $bridge->response($this->errorHandler->handleAuthorizationException($throwable, $params));
         }
         $trace?->authorization($authorization, true, identity: $identity);

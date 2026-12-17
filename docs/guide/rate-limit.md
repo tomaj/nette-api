@@ -113,7 +113,7 @@ api:
 		# redis: @redis         # needs storage: redis; \Redis, \RedisCluster, Predis\ClientInterface or a RedisClientInterface
 		# prefix: 'myapp:rate-limit:'
 		# clock: App\MyClock    # a Psr\Clock\ClockInterface
-		# logger: @myLogger     # a Tracy\ILogger for the warnings, the Tracy log by default
+		# logger: @myLogger     # a Tracy\ILogger for the warnings, by default the Tracy log or error_log
 ```
 
 | Storage | Atomic | Use |
@@ -150,7 +150,7 @@ Set short timeouts. With PHP-FPM every request connects on its own, so a Redis t
 
 ### When the storage fails
 
-A rate limit must not take the API down. The storage is created on the first request with a rate limit, not with the API, so Redis that is down when the application starts does not fail the endpoints, and endpoints without a limit never connect to it; a long-running process tries an unsuccessful connection again after a second, with PHP-FPM every request tries once. When the storage throws (Redis is down, the cache directory is read only), the request passes (fail-open) and a warning with the cause goes to the Tracy log, or to the `Tracy\ILogger` in `rateLimiting.logger` or passed to the limiter. When the logger fails too (Tracy without a log directory), the warning goes to the PHP `error_log` and the request still passes. A `\LogicException` or an `\Error` (a bug or a wrong configuration) is not hidden: like any exception of an own limiter or key, it goes to the `handle()` of the error handler, which answers `500`.
+A rate limit must not take the API down. The storage is created on the first request with a rate limit, not with the API, so Redis that is down when the application starts does not fail the endpoints, and endpoints without a limit never connect to it; a long-running process tries an unsuccessful connection again after a second, with PHP-FPM every request tries once. When the storage throws (Redis is down, the cache directory is read only), the request passes (fail-open) and a warning with the cause goes to the Tracy log (PHP's `error_log` without `tracy/tracy`), or to the `Tracy\ILogger` in `rateLimiting.logger` or passed to the limiter. When the logger fails too (Tracy without a log directory), the warning goes to the PHP `error_log` and the request still passes. A `\LogicException` or an `\Error` (a bug or a wrong configuration) is not hidden: like any exception of an own limiter or key, it goes to the `handle()` of the error handler, which answers `500`.
 
 ## Headers and 429
 

@@ -237,7 +237,7 @@ api:
 | Hodnota | Trieda |
 | --- | --- |
 | nič alebo `env` | `EnvConfigurator`: detaily okrem `APP_ENV=production` |
-| `debugger` | `DebuggerConfigurator`: detaily, keď je Tracy vo vývojovom režime |
+| `debugger` | `DebuggerConfigurator`: detaily, keď je Tracy nainštalovaná a vo vývojovom režime |
 | `query` | `QueryConfigurator`: detaily s `?error_detail=1` |
 | trieda, `Trieda(argumenty)` alebo `@sluzba` | váš vlastný `ConfiguratorInterface` |
 
@@ -359,7 +359,7 @@ api:
 		redis: null            # @sluzba s Redis (ext-redis) alebo Predis\Client, potrebné pre storage: redis
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Trieda | Trieda(args) | @sluzba implementujúca Psr\Clock\ClockInterface
-		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log
+		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log alebo error_log
 	deprecation:
 		gone: false            # true: 410 po dátume sunsetu endpointu
 	pagination:

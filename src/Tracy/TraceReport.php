@@ -487,8 +487,13 @@ final class TraceReport
 
     private function collectFields(mixed $value, bool $secret = false, int $depth = 0): void
     {
+        if ($value instanceof \SensitiveParameterValue) {
+            // wrapped as a secret, whatever its name is
+            $value = $value->getValue();
+            $secret = true;
+        }
         if (is_object($value) && !$value instanceof \UnitEnum) {
-            $value = $value instanceof \SensitiveParameterValue ? $value->getValue() : self::properties($value);
+            $value = self::properties($value);
         }
         if (is_array($value) && $depth < self::MAX_DEPTH) {
             foreach ($value as $key => $item) {

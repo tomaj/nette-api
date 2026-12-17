@@ -553,7 +553,7 @@ final class ApiPanelTest extends TestCase
         $this->assertSame(9, substr_count($params['deep'], '['));
         $this->assertStringContainsString('"…"', $params['deep']);
         $this->assertStringNotContainsString('bottom', $params['deep']);
-        $this->assertSame('*** wrapped-secret', $params['echo']);
+        $this->assertSame('*** ***', $params['echo']);
         $this->assertSame('a.txt (3 bytes)', $this->sections()['Request']['File docs']);
     }
 
@@ -936,6 +936,82 @@ final class ApiPanelTest extends TestCase
 
         $this->assertSame(['params', 'authorization'], $seen['handler']);
         $this->assertSame(['params', 'authorization', 'handler'], $seen['output']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}> endpoint and the phases that are over when its answer is on the way back
+     */
+    public static function finishedPhases(): iterable
+    {
+        yield 'a handler' => ['users', ['params', 'authorization', 'handler', 'output']];
+        yield 'a PSR handler' => ['psr', ['params', 'authorization', 'handler']];
+        yield 'a handler that throws' => ['boom', ['params', 'authorization', 'handler']];
+        yield 'a refused authorization' => ['refused', ['params', 'authorization']];
+        yield 'an authorization that throws' => ['broken', ['params', 'authorization']];
+        yield 'an identity that throws' => ['anonymous', ['params', 'authorization']];
+    }
+
+    /**
+     * @param list<string> $phases
+     */
+    #[DataProvider('finishedPhases')]
+    public function testEveryPhaseEndsWithItsOwnWork(string $package, array $phases): void
+    {
+        $this->enableTracy();
+        $traced = null;
+        $this->endpoint('GET', 'users', new EchoHandler());
+        $this->endpoint('GET', 'psr', $this->tracing($traced));
+        $this->endpoint('GET', 'boom', new ClosureHandler(static function (): never {
+            throw new RuntimeException('boom');
+        }));
+        $this->endpoint('GET', 'refused', new EchoHandler(), new BearerTokenAuthorization(new StaticTokenRepository([]), new IpDetector()));
+        $this->endpoint('GET', 'broken', new EchoHandler(), new class implements ApiAuthorizationInterface {
+            public function authorized(): bool
+            {
+                throw new RuntimeException('database is down');
+            }
+
+            public function getErrorMessage(): ?string
+            {
+                return null;
+            }
+        });
+        $this->endpoint('GET', 'anonymous', new EchoHandler(), new class implements ApiAuthorizationInterface, AuthorizationIdentityInterface {
+            public function authorized(): bool
+            {
+                return true;
+            }
+
+            public function getErrorMessage(): ?string
+            {
+                return null;
+            }
+
+            public function getIdentity(): ?string
+            {
+                throw new RuntimeException('no identity');
+            }
+        });
+        $seen = new \ArrayObject();
+        $presenter = $this->presenter($this->httpRequest('GET', '/api/v1/' . $package . '?status=ok', query: ['status' => 'ok']));
+        $presenter->addMiddleware(new readonly class ($seen) implements MiddlewareInterface {
+            /** @param \ArrayObject<string, mixed> $seen */
+            public function __construct(private \ArrayObject $seen)
+            {
+            }
+
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): \Psr\Http\Message\ResponseInterface
+            {
+                $response = $handler->handle($request);
+                // the request is not finished yet, only a phase that ended itself has a time
+                $this->seen['phases'] = array_keys(RequestTrace::of($request)->timings ?? []);
+                return $response;
+            }
+        });
+
+        $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => $package]));
+
+        $this->assertSame($phases, $seen['phases']);
     }
 
     public function testABodyIsShownTenLevelsDeep(): void

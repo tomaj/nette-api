@@ -16,7 +16,7 @@ composer install
 
 ## Library version
 
-Ten examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Thirteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation) and [Tracy panel](/examples/tracy-panel). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
+Nine examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Fourteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Pagination](/examples/pagination), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation) and [Tracy panel](/examples/tracy-panel). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
@@ -46,7 +46,7 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'Testing', text: 'PHPUnit tests for a handler, params, outputs and authorization.', link: '/examples/testing' },
 ]" />
 
-All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the ones listed above, `^4.0` (PHP 8.4).
+All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the fourteen listed above, `^4.0` (PHP 8.4).
 
 ## FAQ
 

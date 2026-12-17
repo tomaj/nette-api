@@ -53,7 +53,7 @@ Every param is read and validated. With an error, `$params` is empty and the err
 
 ## 5. Authorization
 
-`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. When the authorization knows the caller and does not allow it, for example a [role or ACL rule](/guide/nette-security) refused it, the answer comes from `handleForbidden()`: `403`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy; the exception message is sent as `detail` only when error details are on (3.x sent the message). See [Authorization](/guide/authorization).
+`authorized()` returning `false` goes to `handleAuthorization()`: `401` with `getErrorMessage()`. When the authorization knows the caller and does not allow it, for example a [role or ACL rule](/guide/nette-security) refused it, the answer comes from `handleForbidden()`: `403`. An exception goes to `handleAuthorizationException()`: `500 Internal server error`, logged to Tracy, or to PHP's `error_log` without `tracy/tracy`; the exception message is sent as `detail` only when error details are on (3.x sent the message). See [Authorization](/guide/authorization).
 
 ## 6. Param errors
 
@@ -67,7 +67,7 @@ Only now, after authorization, a wrong input answers `400`:
 
 ## 7. The handler
 
-`handle($params)` runs inside `try`. An `InvalidPaginationException` (a wrong `page`, `limit` or `cursor`, see [Pagination](/guide/pagination)) goes to `ErrorHandlerInterface::handleInputParams()` and answers `400`. Any other `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy and answers `500`. See [Error handling](/guide/errors).
+`handle($params)` runs inside `try`. An `InvalidPaginationException` (a wrong `page`, `limit` or `cursor`, see [Pagination](/guide/pagination)) goes to `ErrorHandlerInterface::handleInputParams()` and answers `400`. Any other `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy, or to PHP's `error_log` without `tracy/tracy`, and answers `500`. See [Error handling](/guide/errors).
 
 ## 8. Output check
 

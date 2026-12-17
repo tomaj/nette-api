@@ -11,12 +11,12 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 
 | Metóda | Volá sa, keď | DefaultErrorHandler odpovie |
 | --- | --- | --- |
-| `handle(Throwable, array $params)` | `handle()` vyhodil výnimku | `500 Internal server error`, loguje do Tracy |
+| `handle(Throwable, array $params)` | `handle()` vyhodil výnimku | `500 Internal server error`, zaloguje chybu |
 | `handleInputParams(array $errors)` | parametre sú neplatné alebo handler vyhodí `InvalidPaginationException` | `400 wrong input` |
-| `handleSchema(array $errors, array $params)` | kontrola výstupu zlyhala | `500 Internal server error`, loguje do Tracy |
+| `handleSchema(array $errors, array $params)` | kontrola výstupu zlyhala | `500 Internal server error`, zaloguje chybu |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` je false | `401` s `getErrorMessage()` |
 | `handleForbidden(ApiAuthorizationInterface, array $params)` | volajúci je známy, ale nemá oprávnenie: odmietlo ho [pravidlo s rolou alebo ACL](/sk/guide/nette-security) | `403` s `getErrorMessage()`, pri pravidle `Access denied` |
-| `handleAuthorizationException(Throwable, array $params)` | `authorized()` vyhodil výnimku | `500 Internal server error`, loguje do Tracy |
+| `handleAuthorizationException(Throwable, array $params)` | `authorized()` vyhodil výnimku | `500 Internal server error`, zaloguje chybu |
 | `handleNotFound(EndpointInterface)` | URL nezodpovedá žiadny endpoint | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | limit je vyčerpaný a nemá vlastnú odpoveď | `429 Too many requests.`, ak je čas známy, aj `Retry after N seconds.` |
 | `handleUnsupportedMediaType(string $detail)` | typovaný handler dostane telo s typom obsahu, ktorý neprijíma | `415 unsupported media type`, s akceptovanými typmi v `detail` len so zapnutými detailmi chýb |

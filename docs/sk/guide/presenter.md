@@ -53,7 +53,7 @@ Každý parameter sa načíta a overí. Pri chybe je `$params` prázdne a chyba 
 
 ## 5. Autorizácia
 
-`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Keď autorizácia volajúceho pozná, ale nepustí ho, napríklad ho odmietlo [pravidlo s rolou alebo ACL](/sk/guide/nette-security), odpoveď príde z `handleForbidden()`: `403`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
+`authorized()`, ktoré vráti `false`, ide do `handleAuthorization()`: `401` s `getErrorMessage()`. Keď autorizácia volajúceho pozná, ale nepustí ho, napríklad ho odmietlo [pravidlo s rolou alebo ACL](/sk/guide/nette-security), odpoveď príde z `handleForbidden()`: `403`. Výnimka ide do `handleAuthorizationException()`: `500 Internal server error`, zalogované do Tracy, alebo bez `tracy/tracy` do PHP `error_log`; správa výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb (3.x posielala správu). Pozrite si [Autorizácia](/sk/guide/authorization).
 
 ## 6. Chyby parametrov
 
@@ -67,7 +67,7 @@ Až teraz, po autorizácii, zlý vstup odpovie `400`:
 
 ## 7. Handler
 
-`handle($params)` beží v `try`. `InvalidPaginationException` (zlé `page`, `limit` alebo `cursor`, pozrite [Stránkovanie](/sk/guide/pagination)) ide do `ErrorHandlerInterface::handleInputParams()` a odpovie `400`. Každý iný `Throwable` ide do `ErrorHandlerInterface::handle()`, ktorý ho zapíše do Tracy a odpovie `500`. Pozrite si [Spracovanie chýb](/sk/guide/errors).
+`handle($params)` beží v `try`. `InvalidPaginationException` (zlé `page`, `limit` alebo `cursor`, pozrite [Stránkovanie](/sk/guide/pagination)) ide do `ErrorHandlerInterface::handleInputParams()` a odpovie `400`. Každý iný `Throwable` ide do `ErrorHandlerInterface::handle()`, ktorý ho zapíše do Tracy, alebo bez `tracy/tracy` do PHP `error_log`, a odpovie `500`. Pozrite si [Spracovanie chýb](/sk/guide/errors).
 
 ## 8. Kontrola výstupu
 

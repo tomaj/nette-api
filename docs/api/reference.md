@@ -11,7 +11,7 @@ All classes live under `Tomaj\NetteApi`.
 
 | Class | What it does | Guide |
 | --- | --- | --- |
-| `ApiDecider` | registry of endpoints: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `enableGlobalPreflight()` | [Architecture](/guide/architecture) |
+| `ApiDecider` | registry of endpoints: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `getEndpoints()`, `enableGlobalPreflight()` | [Architecture](/guide/architecture) |
 | `Api` | one registered endpoint: endpoint, handler, authorization, rate limit | [Architecture](/guide/architecture) |
 | `ApiHolder` | used inside `ApiDecider`: how it stores an endpoint before its handler is created; the handler can still be a class or service name | [ApiDecider](/guide/api-decider#three-ways-to-pass-a-handler) |
 | `EndpointIdentifier` / `EndpointInterface` | method, version, package, action | [Handlers](/guide/handlers#registering-a-handler) |
@@ -109,6 +109,8 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Misc\CorsOriginAllowlist` | internal (`@internal`), used by `setCorsAllowedOrigins()`; may change | [CORS](/guide/cors#allowed-origins) |
 | `Misc\OpenApiTransform` | helpers for OpenAPI | [OpenAPI](/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
+| `Tracy\ApiPanel` | the Tracy panel of the API request, needs `tracy/tracy` (4.0.0) | [Debugging with Tracy](/guide/tracy-panel) |
+| `Trace\RequestTrace` | what happened to one request in the pipeline, filled only for the panel (4.0.0) | [Debugging with Tracy](/guide/tracy-panel) |
 
 The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 

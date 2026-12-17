@@ -62,14 +62,17 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         $trace = RequestTrace::of($request);
         $trace?->start('handler');
         try {
-            if ($handler instanceof PsrHandlerInterface) {
-                return $handler->handlePsr($request);
-            }
+            try {
+                if ($handler instanceof PsrHandlerInterface) {
+                    return $handler->handlePsr($request);
+                }
 
-            $response = $handler instanceof DefaultHandler
-                ? $this->errorHandler->handleNotFound($api->getEndpoint())
-                : $handler->handle($params);
-            $trace?->stop('handler');
+                $response = $handler instanceof DefaultHandler
+                    ? $this->errorHandler->handleNotFound($api->getEndpoint())
+                    : $handler->handle($params);
+            } finally {
+                $trace?->stop('handler');
+            }
             $trace?->start('output');
 
             if ($this->outputConfigurator->validateSchema()) {
@@ -99,6 +102,8 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         } catch (Throwable $throwable) {
             $trace?->failed($throwable);
             return $bridge->response($this->errorHandler->handle($throwable, $params));
+        } finally {
+            $trace?->stop('output');
         }
     }
 }

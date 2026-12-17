@@ -237,7 +237,7 @@ api:
 | Value | Class |
 | --- | --- |
 | nothing, or `env` | `EnvConfigurator`: details unless `APP_ENV=production` |
-| `debugger` | `DebuggerConfigurator`: details when Tracy is in development mode |
+| `debugger` | `DebuggerConfigurator`: details when Tracy is installed and in development mode |
 | `query` | `QueryConfigurator`: details with `?error_detail=1` |
 | a class, `Class(arguments)` or `@service` | your own `ConfiguratorInterface` |
 
@@ -359,7 +359,7 @@ api:
 		redis: null            # @service with Redis (ext-redis) or Predis\Client, needed by storage: redis
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Class | Class(args) | @service implementing Psr\Clock\ClockInterface
-		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, the Tracy log by default
+		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, by default the Tracy log or error_log
 	deprecation:
 		gone: false            # true: 410 after the sunset date of an endpoint
 	pagination:

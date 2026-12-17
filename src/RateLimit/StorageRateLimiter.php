@@ -16,7 +16,7 @@ use Tracy\ILogger;
  * The common part of the built-in limiters: the key decides the stage, the storage keeps the state and the algorithm decides.
  *
  * When the storage is not available (any exception except a \LogicException, which is a bug or a wrong configuration),
- * the request passes (fail-open) and a warning goes to the Tracy log (or to the given ILogger), so a Redis outage
+ * the request passes (fail-open) and a warning goes to the Tracy log, to error_log without tracy/tracy (or to the given ILogger), so a Redis outage
  * does not take the API down.
  */
 abstract class StorageRateLimiter implements RateLimiterInterface

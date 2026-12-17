@@ -111,6 +111,7 @@ A header you set this way replaces the header of the same name that the response
 | `SECURITY_IDENTITY` | the caller from `IdentityAuthorizationInterface`, a `Nette\Security\IIdentity` or `null`, see [Roles and ACL](/guide/nette-security) | after the authorization |
 | `APPLICATION_REQUEST` | the `Nette\Application\Request` | always |
 | `STARTED` | `microtime(true)` of the start, `float` | always |
+| `TRACE` | the `Trace\RequestTrace` that fills the [Tracy panel](/guide/tracy-panel) | only while the panel collects |
 
 `PARAMS`, `IDENTITY` and `SECURITY_IDENTITY` exist only for the steps and the handler after the authorization. A middleware of yours runs before them and sees the endpoint, the handler and the API. To act on the identity, wrap the answer on the way out only if you need nothing but the response, or use [`PsrHandlerInterface`](#a-handler-with-the-psr-7-request).
 

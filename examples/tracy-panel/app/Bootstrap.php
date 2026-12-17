@@ -12,8 +12,10 @@ final class Bootstrap
     public static function boot(): Configurator
     {
         $configurator = new Configurator();
-        // set it from the environment, never from anything a client sends: the panel shows the request and the response
-        $configurator->setDebugMode(getenv('APP_ENV') !== 'production');
+        // Nette turns debug mode on for localhost only, and the panel, which shows the request and the response, follows it
+        if (getenv('APP_ENV') === 'production') {
+            $configurator->setDebugMode(false);
+        }
         FileSystem::createDir(__DIR__ . '/../log');
         $configurator->enableTracy(__DIR__ . '/../log');
         $configurator->setTempDirectory(__DIR__ . '/../temp');
