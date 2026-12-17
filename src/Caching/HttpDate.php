@@ -25,8 +25,6 @@ final class HttpDate
     /** null for a text that is not an HTTP date, a header with it is ignored */
     public static function parse(string $value): ?DateTimeImmutable
     {
-        // asctime pads a one-digit day with a second space
-        $value = str_replace('  ', ' ', $value);
         foreach (self::FORMATS as $format) {
             $date = DateTimeImmutable::createFromFormat($format, $value, new DateTimeZone('UTC'));
             if ($date !== false) {
