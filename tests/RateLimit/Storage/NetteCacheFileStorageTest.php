@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\Test\RateLimit\Storage;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Nette\Caching\Storage;
 use Nette\Caching\Storages\FileStorage;
-use Tomaj\NetteApi\RateLimit\Storage\NetteCacheStorage;
-use Tomaj\NetteApi\RateLimit\Storage\RateLimitStorageInterface;
 
 /**
  * The shared expectations and invariants with the FileStorage of Nette Caching
  */
-final class NetteCacheFileStorageTest extends StorageTestCase
+final class NetteCacheFileStorageTest extends NetteCacheBackendTestCase
 {
     private string $directory;
 
@@ -28,12 +27,12 @@ final class NetteCacheFileStorageTest extends StorageTestCase
     }
 
     #[\Override]
-    protected function storage(): RateLimitStorageInterface
+    protected function backend(): Storage
     {
         $this->directory = sys_get_temp_dir() . '/nette-api-rate-limit-' . bin2hex(random_bytes(6));
         mkdir($this->directory);
         $this->directories[] = $this->directory;
-        return new NetteCacheStorage(new FileStorage($this->directory));
+        return new FileStorage($this->directory);
     }
 
     /**
@@ -53,7 +52,7 @@ final class NetteCacheFileStorageTest extends StorageTestCase
     #[DataProvider('algorithmNames')]
     public function testParallelClientsNeverExceedTheLimit(string $algorithm): void
     {
-        $this->storage();
+        $this->backend();
         $this->assertSame(50, ParallelClients::run('file', $this->directory, 'Parallel', $algorithm));
     }
 }
