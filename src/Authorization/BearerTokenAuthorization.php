@@ -15,9 +15,9 @@ class BearerTokenAuthorization extends TokenAuthorization
     /**
      * BearerTokenAuthorization constructor.
      */
-    public function __construct(TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector)
+    public function __construct(TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector, ?IdentityResolverInterface $identityResolver = null)
     {
-        parent::__construct($tokenRepository, $ipDetector);
+        parent::__construct($tokenRepository, $ipDetector, $identityResolver);
     }
 
     /**

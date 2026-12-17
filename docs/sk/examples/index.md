@@ -1,6 +1,6 @@
 ---
 title: Príklady
-description: 'Dvadsať spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, autorizácia, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov a PSR-15 middlewary.'
+description: 'Dvadsaťjeden spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, autorizácia, roly a ACL, limity, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov a PSR-15 middlewary.'
 ---
 
 # Príklady
@@ -16,7 +16,7 @@ composer install
 
 ## Verzia knižnice
 
-Desať príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Desať príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes) [Obmedzenie požiadaviek](/sk/examples/rate-limit) a [PSR-15 middlewary](/sk/examples/psr15-middlewares). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
+Desať príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Jedenásť príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes), [Obmedzenie požiadaviek](/sk/examples/rate-limit), [PSR-15 middlewary](/sk/examples/psr15-middlewares) a [Roly a ACL z Nette Security](/sk/examples/nette-security-acl). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
 
 Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa repozitára `examples/ci/example.sh hello-world`.
 
@@ -40,10 +40,11 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'Verzie API', text: 'v1 a v2 jedného endpointu, hlavičky zastarania, OpenAPI pre každú verziu.', link: '/sk/examples/versions' },
   { title: 'Obmedzenie požiadaviek', text: 'Predvolený limit na IP, kvóta na API kľúč, #[RateLimit] a endpoint bez limitu (potrebuje 4.0).', link: '/sk/examples/rate-limit' },
   { title: 'PSR-15 middlewary', text: 'Middleware tretej strany a vlastný, globálne, pre verziu API a pre endpoint (vyžaduje 4.0).', link: '/sk/examples/psr15-middlewares' },
+  { title: 'Roly a ACL z Nette Security', text: '#[Authorize] s rolami a ACL z nette/security, identita z tokenu, 401 a 403 (vyžaduje 4.0).', link: '/sk/examples/nette-security-acl' },
   { title: 'Testovanie', text: 'PHPUnit testy handlera, parametrov, výstupov a autorizácie.', link: '/sk/examples/testing' },
 ]" />
 
-Všetky príklady potrebujú Composer. Ich `composer.json` požaduje `tomaj/nette-api` `^3.6` (PHP 8.3) alebo, pri šiestich uvedených vyššie, `^4.0` (PHP 8.4).
+Všetky príklady potrebujú Composer. Ich `composer.json` požaduje `tomaj/nette-api` `^3.6` (PHP 8.3) alebo, pri tých uvedených vyššie, `^4.0` (PHP 8.4).
 
 ## Časté otázky
 
@@ -65,4 +66,4 @@ Nie, dáta sú v pamäti alebo v súboroch, takže jediné nastavenie je `compos
 
 ### Ktoré porty používajú?
 
-8081 až 8087 a 8090 až 8098, jeden na príklad (logovanie a chyby používa dva), takže môžu bežať vedľa seba.
+8081 až 8087, 8090 až 8098 a 8101 až 8103, jeden na príklad (logovanie a chyby používa dva), takže môžu bežať vedľa seba.

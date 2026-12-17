@@ -9,9 +9,9 @@ use Tomaj\NetteApi\Misc\TokenRepositoryInterface;
 
 class CookieApiKeyAuthentication extends TokenAuthorization
 {
-    public function __construct(private readonly string $cookieName, TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector)
+    public function __construct(private readonly string $cookieName, TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector, ?IdentityResolverInterface $identityResolver = null)
     {
-        parent::__construct($tokenRepository, $ipDetector);
+        parent::__construct($tokenRepository, $ipDetector, $identityResolver);
     }
 
     #[\Override]

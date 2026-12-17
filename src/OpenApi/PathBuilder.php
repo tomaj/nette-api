@@ -6,6 +6,8 @@ namespace Tomaj\NetteApi\OpenApi;
 
 use Nette\Application\UI\InvalidLinkException;
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Link\ApiLink;
 
 /**
@@ -128,9 +130,14 @@ class PathBuilder implements PathBuilderInterface
             $settings['requestBody'] = $requestBody;
         }
 
-        $security = $this->securitySchemeBuilder->buildRequirement($api->getAuthorization());
+        $authorization = $api->getAuthorization();
+        $security = $this->securitySchemeBuilder->buildRequirement($authorization);
         if ($security !== null) {
             $settings['security'] = $security;
+        }
+
+        if ($authorization instanceof AclAuthorization) {
+            $settings['x-acl'] = array_map(static fn (Authorize $rule): array => $rule->toArray(), $authorization->getRules());
         }
 
         $settings['responses'] = $responses;

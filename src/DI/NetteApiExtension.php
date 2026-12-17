@@ -20,11 +20,17 @@ use Nette\Routing\Router;
 use Nette\Schema\DynamicParameter;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Nette\Security\Authorizator;
 use Predis\ClientInterface as PredisClientInterface;
 use Psr\Clock\ClockInterface;
 use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
+use Tomaj\NetteApi\Authorization\IdentityAuthorizationInterface;
+use Tomaj\NetteApi\Authorization\IdentityResolverInterface;
+use Tomaj\NetteApi\Authorization\NetteUserAuthorization;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Console\OpenApiExportCommand;
 use Tomaj\NetteApi\EndpointIdentifier;
@@ -100,6 +106,7 @@ use Tracy\ILogger;
  * @phpstan-type RateLimitDefinition array{algorithm: string, limit: int, interval: int|string, key: string|list<string>, name: string|null}
  * @phpstan-type RateLimitValue string|Statement|list<string>|RateLimitDefinition
  * @phpstan-type EndpointValue string|Statement|false|null
+ * @phpstan-type AuthorizeValue array{role: string|null, resource: string|null, privilege: string|null}
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
  * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
  * @phpstan-type Config object{
@@ -114,10 +121,11 @@ use Tracy\ILogger;
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
  *     pagination: PaginationValue,
+ *     security: object{identityResolver: ServiceValue|null, authorizator: ServiceValue|null},
  *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
  *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
- *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>}>
+ *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, authorize: list<AuthorizeValue>, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>}>
  * }
  */
 final class NetteApiExtension extends CompilerExtension
@@ -172,6 +180,9 @@ final class NetteApiExtension extends CompilerExtension
     /** @var array<string, string> own service name => service it returns ("@name" in neon) */
     private array $aliases = [];
 
+    /** api.security.authorizator, null when the only Nette\Security\Authorizator service of the container is used */
+    private ?Reference $authorizator = null;
+
     /** @var array<class-string, string> handler class => serialized DTO metadata, unserialized on first use */
     private array $typedExport = [];
 
@@ -193,6 +204,11 @@ final class NetteApiExtension extends CompilerExtension
             'name' => Expect::string()->nullable()->default(null),
         ])->castTo('array');
         $rateLimit = static fn (): Schema => Expect::anyOf(Expect::string(), Expect::type(Statement::class), Expect::listOf('string')->min(1), $limit());
+        $rule = static fn (): Schema => Expect::structure([
+            'role' => Expect::string()->nullable()->default(null),
+            'resource' => Expect::string()->nullable()->default(null),
+            'privilege' => Expect::string()->nullable()->default(null),
+        ])->castTo('array');
 
         return new ConfigSchema(Expect::structure([
             'outputConfigurator' => $service()->nullable()->default(null),
@@ -253,6 +269,10 @@ final class NetteApiExtension extends CompilerExtension
                     'links' => Expect::string('links'),
                 ]),
             ]),
+            'security' => Expect::structure([
+                'identityResolver' => $service()->nullable()->default(null),
+                'authorizator' => $service()->nullable()->default(null),
+            ]),
             'defaults' => Expect::structure([
                 'authorization' => $service()->nullable()->default(null),
                 'rateLimit' => $rateLimit()->nullable()->default(null),
@@ -287,6 +307,8 @@ final class NetteApiExtension extends CompilerExtension
                 'action' => Expect::string()->nullable()->default(null),
                 'handler' => $service()->required(),
                 'authorization' => $endpointService()->nullable()->default(null),
+                // one rule can be written without the list
+                'authorize' => Expect::listOf($rule())->before(static fn (mixed $value): mixed => is_array($value) && !array_is_list($value) ? [$value] : $value),
                 'rateLimit' => Expect::anyOf($rateLimit(), false)->nullable()->default(null),
                 'middlewares' => Expect::listOf($service()),
             ])),
@@ -318,6 +340,7 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         $this->addPagination($config->pagination);
+        $this->loadSecurity($config->security);
 
         $policies = [];
         foreach (['authorizations' => $config->authorizations, 'rateLimits' => $config->rateLimits] as $section => $named) {
@@ -378,6 +401,7 @@ final class NetteApiExtension extends CompilerExtension
                 $endpoint->rateLimit,
                 sprintf('api.endpoints[%d]', $index),
                 $endpoint->middlewares,
+                self::rules($endpoint->authorize, sprintf('api.endpoints[%d].authorize', $index)),
             ));
         }
 
@@ -395,6 +419,67 @@ final class NetteApiExtension extends CompilerExtension
             $this->discovered = AttributeDiscovery::scan($config->discovery->paths, $config->discovery->namespace);
             $this->compiler->addDependencies(AttributeDiscovery::dependencies($config->discovery->paths));
         }
+    }
+
+    /**
+     * api.security: who a token belongs to and who answers the rules with a resource.
+     *
+     * @param object{identityResolver: ServiceValue|null, authorizator: ServiceValue|null} $security
+     */
+    private function loadSecurity(object $security): void
+    {
+        if ($security->identityResolver === null && $security->authorizator === null) {
+            return;
+        }
+        if (!interface_exists(Authorizator::class)) {
+            throw new InvalidConfigurationException('api.security needs the nette/security package, which is not installed. Run composer require nette/security.');
+        }
+
+        if ($security->identityResolver !== null) {
+            // autowired, so every token authorization of the container gets it as its identityResolver argument
+            $this->addOwnService('identityResolver', IdentityResolverInterface::class, $this->service($security->identityResolver, [], 'api.security.identityResolver', IdentityResolverInterface::class));
+        }
+        if ($security->authorizator !== null) {
+            $authorizator = $this->service($security->authorizator, [], 'api.security.authorizator', Authorizator::class);
+            if ($authorizator instanceof Statement) {
+                // one instance for all endpoints
+                $this->getContainerBuilder()->addDefinition($this->prefix('authorizator'))
+                    ->setType(Authorizator::class)
+                    ->setFactory($authorizator)
+                    ->setAutowired(false);
+                $authorizator = new Reference($this->prefix('authorizator'));
+            }
+            $this->authorizator = $authorizator;
+        }
+    }
+
+    /**
+     * The authorize key of an endpoint
+     *
+     * @param list<AuthorizeValue> $value
+     * @return list<Authorize>
+     */
+    private static function rules(array $value, string $where): array
+    {
+        $rules = [];
+        foreach ($value as $rule) {
+            try {
+                $rules[] = new Authorize($rule['role'], $rule['resource'], $rule['privilege']);
+            } catch (\InvalidArgumentException $e) {
+                $written = [];
+                foreach (array_filter($rule, is_string(...)) as $key => $name) {
+                    $written[] = sprintf("%s: '%s'", $key, $name);
+                }
+                throw new InvalidConfigurationException(sprintf(
+                    '%s has the rule {%s}, which is not valid: %s Use for example authorize: {role: admin} or authorize: {resource: article, privilege: edit}; in a list of rules all of them must pass.',
+                    $where,
+                    implode(', ', $written),
+                    $e->getMessage(),
+                ), previous: $e);
+            }
+        }
+
+        return $rules;
     }
 
     /**
@@ -604,6 +689,10 @@ final class NetteApiExtension extends CompilerExtension
             // the presenter gets the logger by type, so a second logger would fail only on the first request
             $this->useOwnOrExisting('logger', ApiLoggerInterface::class, 'api.logger');
         }
+        if ($config->security->identityResolver !== null) {
+            // the token authorizations get the resolver by type, two of them would fail only on the first request
+            $this->useOwnOrExisting('identityResolver', IdentityResolverInterface::class, 'api.security.identityResolver');
+        }
         $presenter = $this->useOwnOrExisting('presenter', ApiPresenter::class, null);
         $decider = $this->useOwnOrExisting('decider', ApiDecider::class, null);
 
@@ -623,7 +712,7 @@ final class NetteApiExtension extends CompilerExtension
             $decider->addSetup('addApi', [
                 new Statement(EndpointIdentifier::class, [$endpoint->method, $endpoint->version, $endpoint->package, $endpoint->action]),
                 $this->handlerService($endpoint),
-                $this->endpointService($endpoint->authorization, $config->defaults->authorization, 'authorization', $endpoint)
+                $this->endpointAuthorization($endpoint)
                     ?? new Statement(NoAuthorization::class),
                 $this->endpointRateLimit($endpoint, $config->defaults->rateLimit),
                 array_map(
@@ -1155,6 +1244,101 @@ final class NetteApiExtension extends CompilerExtension
         return '@@' . $name;
     }
 
+    /**
+     * The authorization of the endpoint, inside an AclAuthorization when the endpoint has rules:
+     * those of its authorize key and the #[Authorize] attributes of its handler class.
+     */
+    private function endpointAuthorization(EndpointDefinition $endpoint): Statement|Reference|null
+    {
+        $authorization = $this->endpointService($endpoint->authorization, $this->config()->defaults->authorization, 'authorization', $endpoint);
+        $class = $this->handlerClass($endpoint);
+        $rules = [...$endpoint->authorize, ...($class === null ? [] : AttributeDiscovery::rules($class))];
+        if ($rules === []) {
+            return $authorization;
+        }
+
+        $where = sprintf('Endpoint %s (%s)', $endpoint->describe(), $endpoint->source);
+        if (!interface_exists(Authorizator::class)) {
+            throw new InvalidConfigurationException(sprintf(
+                '%s has role and ACL rules (#[Authorize] or the authorize key), which need the nette/security package, and it is not installed. Run composer require nette/security.',
+                $where,
+            ));
+        }
+        if ($authorization === null) {
+            throw new InvalidConfigurationException(sprintf(
+                '%s has role and ACL rules (#[Authorize] or the authorize key) and no authorization, so nobody is known to check them against. Give it an authorization that knows the caller, for example a token authorization with api.security.identityResolver or %s.',
+                $where,
+                NetteUserAuthorization::class,
+            ));
+        }
+        $inner = $this->authorizationClass($endpoint);
+        if ($inner !== null && class_exists($inner) && !is_a($inner, IdentityAuthorizationInterface::class, true)) {
+            throw new InvalidConfigurationException(sprintf(
+                '%s has role and ACL rules (#[Authorize] or the authorize key), but its authorization %s does not implement %s, so it knows no roles of the caller. Use a token authorization with api.security.identityResolver, %s, or implement the interface.',
+                $where,
+                $inner,
+                IdentityAuthorizationInterface::class,
+                NetteUserAuthorization::class,
+            ));
+        }
+
+        return new Statement(AclAuthorization::class, [
+            $authorization,
+            array_map(static fn (Authorize $rule): Statement => new Statement(Authorize::class, [$rule->role, $rule->resource, $rule->privilege]), $rules),
+            $this->authorizator($rules, $where),
+        ]);
+    }
+
+    /**
+     * Who answers the rules with a resource: api.security.authorizator, or the only Authorizator service
+     * of the container (nette/security registers one for the roles and resources of its security section).
+     *
+     * @param list<Authorize> $rules
+     */
+    private function authorizator(array $rules, string $where): ?Reference
+    {
+        $rule = array_find($rules, static fn (Authorize $rule): bool => $rule->resource !== null);
+        if ($rule === null || $this->authorizator !== null) {
+            return $rule === null ? null : $this->authorizator;
+        }
+
+        $found = array_keys($this->getContainerBuilder()->findByType(Authorizator::class));
+        if (count($found) === 1) {
+            return new Reference((string) $found[0]);
+        }
+
+        throw new InvalidConfigurationException($found === []
+            ? sprintf(
+                "%s has a rule for the resource '%s' and no service of type %s answers it. Register one in services (for example a Nette\\Security\\Permission with your roles and resources), or set api.security.authorizator.",
+                $where,
+                $rule->resource,
+                Authorizator::class,
+            )
+            : sprintf(
+                "%s has a rule for the resource '%s', and services %s are all of type %s. Choose one, for example api: {security: {authorizator: @%s}}.",
+                $where,
+                $rule->resource,
+                Hint::quoted($found),
+                Authorizator::class,
+                $found[0],
+            ));
+    }
+
+    /**
+     * The class of the authorization of the endpoint as far as the config tells: NoAuthorization for none, null when it is not known yet
+     */
+    private function authorizationClass(EndpointDefinition $endpoint): ?string
+    {
+        $authorization = $endpoint->authorization === false
+            ? NoAuthorization::class
+            : $endpoint->authorization ?? $this->config()->defaults->authorization ?? NoAuthorization::class;
+        if (is_string($authorization) && isset($this->config()->authorizations[$authorization])) {
+            $authorization = $this->config()->authorizations[$authorization];
+        }
+
+        return $this->classOf($authorization);
+    }
+
     private function endpointService(string|Statement|false|null $value, string|Statement|null $default, string $kind, EndpointDefinition $endpoint): Statement|Reference|null
     {
         if ($value === false) {
@@ -1207,13 +1391,7 @@ final class NetteApiExtension extends CompilerExtension
         if ($policy === null) {
             return;
         }
-        $authorization = $endpoint->authorization === false
-            ? NoAuthorization::class
-            : $endpoint->authorization ?? $this->config()->defaults->authorization ?? NoAuthorization::class;
-        if (is_string($authorization) && isset($this->config()->authorizations[$authorization])) {
-            $authorization = $this->config()->authorizations[$authorization];
-        }
-        $class = $this->classOf($authorization);
+        $class = $this->authorizationClass($endpoint);
         // an interface type of a service is not known, the service can still implement the identity
         if ($class === null || !class_exists($class) || is_a($class, AuthorizationIdentityInterface::class, true)) {
             return;
@@ -1749,6 +1927,9 @@ final class NetteApiExtension extends CompilerExtension
         EndpointTemplate::assertDisjoint($urls);
     }
 
+    /**
+     * @return class-string|null
+     */
     private function handlerClass(EndpointDefinition $endpoint): ?string
     {
         $handler = $endpoint->handler;

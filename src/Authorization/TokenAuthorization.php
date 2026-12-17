@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Authorization;
 
+use Nette\Security\IIdentity;
 use Tomaj\NetteApi\Exception\InvalidTokenException;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
 use Tomaj\NetteApi\Misc\TokenRepositoryInterface;
 
-abstract class TokenAuthorization implements ApiAuthorizationInterface, AuthorizationIdentityInterface
+abstract class TokenAuthorization implements IdentityAuthorizationInterface
 {
     protected TokenRepositoryInterface $tokenRepository;
 
@@ -18,7 +19,12 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
 
     private ?string $identity = null;
 
-    public function __construct(TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector)
+    private ?IIdentity $securityIdentity = null;
+
+    /**
+     * @param IdentityResolverInterface|null $identityResolver finds the Nette Security identity of an accepted token, for role and ACL rules
+     */
+    public function __construct(TokenRepositoryInterface $tokenRepository, IpDetectorInterface $ipDetector, private readonly ?IdentityResolverInterface $identityResolver = null)
     {
         $this->tokenRepository = $tokenRepository;
         $this->ipDetector = $ipDetector;
@@ -31,6 +37,7 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
     public function authorized(): bool
     {
         $this->identity = null;
+        $this->securityIdentity = null;
         $token = $this->readAuthorizationToken();
         if ($token === null) {
             return false;
@@ -52,6 +59,7 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
             return false;
         }
 
+        $this->securityIdentity = $this->identityResolver?->resolveIdentity($token);
         $this->identity = $token;
         return true;
     }
@@ -63,6 +71,15 @@ abstract class TokenAuthorization implements ApiAuthorizationInterface, Authoriz
     public function getIdentity(): ?string
     {
         return $this->identity;
+    }
+
+    /**
+     * The identity the resolver found for the token of the last successful authorized(), null without a resolver
+     */
+    #[\Override]
+    public function getSecurityIdentity(): ?IIdentity
+    {
+        return $this->securityIdentity;
     }
 
     /**

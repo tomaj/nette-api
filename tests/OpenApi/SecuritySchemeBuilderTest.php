@@ -20,6 +20,10 @@ use Tomaj\NetteApi\Misc\StaticTokenRepository;
 use Tomaj\NetteApi\OpenApi\SecuritySchemeBuilder;
 use Tomaj\NetteApi\Test\Handler\TestHandler;
 use Tomaj\NetteApi\Test\OpenApi\Fixtures\ApiFixtures;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Authorization\IdentityAuthorizationInterface;
+use Tomaj\NetteApi\Test\Security\GivenCaller;
 
 final class SecuritySchemeBuilderTest extends TestCase
 {
@@ -69,6 +73,43 @@ final class SecuritySchemeBuilderTest extends TestCase
 
         $this->assertSame(['Bearer', 'api_key__header__x_key'], array_keys($schemes));
         $this->assertSame('x_key', $schemes['api_key__header__x_key']['name']); // last one wins
+    }
+
+    /**
+     * Issue 208: role and ACL rules do not change how the caller signs in, the scheme is the one of the authorization they wrap
+     */
+    #[DataProvider('provideAuthorizations')]
+    public function testRulesKeepTheSchemeOfTheAuthorizationTheyWrap(ApiAuthorizationInterface $authorization, array $expectedScheme): void
+    {
+        if (!$authorization instanceof IdentityAuthorizationInterface) {
+            $this->assertInstanceOf(BasicAuthentication::class, $authorization, 'only Basic knows no identity');
+            return;
+        }
+        $acl = new AclAuthorization($authorization, [new Authorize(role: 'admin')]);
+        $builder = new SecuritySchemeBuilder();
+
+        $this->assertSame($expectedScheme, $builder->build([$this->createApi($acl)]));
+        $this->assertSame([[array_key_first($expectedScheme) => []]], $builder->buildRequirement($acl));
+    }
+
+    public function testAnOwnBuilderGetsTheAuthorizationThatReadsTheCredentials(): void
+    {
+        $builder = new class extends SecuritySchemeBuilder {
+            /** @var list<class-string> */
+            public array $asked = [];
+
+            protected function createScheme(ApiAuthorizationInterface $authorization): array
+            {
+                $this->asked[] = $authorization::class;
+                return [];
+            }
+        };
+        $acl = new AclAuthorization(new GivenCaller(true, null), [new Authorize(role: 'admin')]);
+
+        $builder->build([$this->createApi($acl)]);
+        $builder->buildRequirement($acl);
+
+        $this->assertSame([GivenCaller::class, GivenCaller::class], $builder->asked);
     }
 
     public function testRequirementContainsAllSchemesOfAuthorization(): void

@@ -1,6 +1,6 @@
 ---
 title: Attribute endpoints
-description: 'Declare Nette API endpoints with PHP attributes on the handler class: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization] and #[RateLimit], found by the DI extension.'
+description: 'Declare Nette API endpoints with PHP attributes on the handler class: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization], #[Authorize] and #[RateLimit], found by the DI extension.'
 ---
 
 # Attribute endpoints
@@ -133,6 +133,21 @@ Without the attribute the endpoint gets `api: defaults:`. So with `defaults: aut
 final class HelloHandler extends BaseHandler
 ```
 
+### Roles and ACL
+
+`#[Authorize]` limits all endpoints of the class to the roles and the permissions of `nette/security`. It is repeatable, and every rule must pass:
+
+```php
+use Tomaj\NetteApi\Attribute\Authorize;
+
+#[Post(1, 'articles', 'publish')]
+#[Authorize(role: 'editor')]
+#[Authorize(resource: 'article', privilege: 'publish')]
+final class ArticlePublishHandler extends BaseHandler
+```
+
+Nobody known answers `401`, a known caller that a rule refuses answers `403`. Unlike the other attributes, the rules of a parent class apply to the handlers that extend it, so a base class can protect a group of handlers. `#[Authorize]` also works on a handler registered in `api: endpoints:`. See [Roles and ACL](/guide/nette-security).
+
 ::: warning Without a default, an endpoint is public
 When `api: defaults: authorization:` is not set, a handler without `#[Authorization]` needs no authorization at all, the same as in `api: endpoints:`. Set the default and mark public endpoints with `#[Authorization(false)]`, so a forgotten attribute means a protected endpoint, not an open one.
 :::
@@ -207,6 +222,9 @@ Each message says what to do, usually with an example. The most common ones:
 | `Services 'a' and 'b' are both of class ...` | Register the handler only once. |
 | `Service 'foo' (class ...) has endpoint attributes, but it is registered with autowired: false` | The attributes of a non-autowired service are ignored, use it as `handler: @foo` or remove `autowired: false`. |
 | `Unknown authorization 'tokne' in #[Authorization] on ...` | The name is not in `api: authorizations:`. |
+| `Attribute #[Authorize] on method App\Api\Foo::handle() is ignored` | `#[Authorize]` works only on the class. |
+| `Invalid #[Authorize] on App\Api\Foo (An authorization rule has the privilege 'edit' and no resource ...)` | A rule needs a role or a resource, and a privilege belongs to a resource. |
+| `Endpoint ... has role and ACL rules (#[Authorize] or the authorize key) and no authorization` | Rules need an authorization that knows the caller, see [Who is the caller](/guide/nette-security#who-is-the-caller). |
 
 ## Configuration reference
 
@@ -224,6 +242,7 @@ api:
 | `Get`, `Post`, `Put`, `Patch`, `Delete` | `version`, `package`, `action = null` |
 | `Endpoint` | `method`, `version`, `package`, `action = null` |
 | `Authorization` | `authorization`: name, `@service`, class name, or `false` |
+| `Authorize` (repeatable) | `role = null`, `resource = null`, `privilege = null`; a role or a resource is needed |
 | `RateLimit` | `rateLimit`: name, list of names, `@service`, class name, or `false`; or `limit`, `interval`, `algorithm = 'slidingWindow'`, `key = 'ip'`, `name = null` |
 
 ## Design decisions
@@ -274,7 +293,7 @@ Yes, the handler is created with autowiring. For a scalar argument register the 
 
 ### Does a subclass get the attributes of its parent?
 
-No. PHP does not inherit attributes, also not from a trait or an interface. Write the attributes on the final handler class. An attribute on an abstract class, an interface, a trait or an enum fails the compilation.
+No. PHP does not inherit attributes, also not from a trait or an interface. Write the attributes on the final handler class. An attribute on an abstract class, an interface, a trait or an enum fails the compilation. The one exception is `#[Authorize]`: its rules on a parent class apply to every handler that extends it, see [Roles and ACL](#roles-and-acl).
 
 ### Can I set the authorization for one endpoint of a class?
 

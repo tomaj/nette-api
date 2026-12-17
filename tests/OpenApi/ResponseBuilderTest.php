@@ -21,6 +21,10 @@ use Tomaj\NetteApi\Test\Input\Fixtures\FilesHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\ManyIdsHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\FormHandler;
 use Tomaj\NetteApi\Test\Input\Fixtures\SplitHandler;
+use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Test\Security\GivenCaller;
+use Tomaj\NetteApi\Test\Security\ShiftAuthorization;
 
 final class ResponseBuilderTest extends TestCase
 {
@@ -37,6 +41,52 @@ final class ResponseBuilderTest extends TestCase
         $this->assertSame('#/components/schemas/ErrorWrongInput', $responses[400]['content']['application/json; charset=utf-8']['schema']['$ref']);
         $this->assertSame('#/components/schemas/ErrorUnauthorized', $responses[401]['content']['application/json; charset=utf-8']['schema']['$ref']);
         $this->assertSame('#/components/schemas/InternalServerError', $responses[500]['content']['application/json; charset=utf-8']['schema']['$ref']);
+    }
+
+    /**
+     * Issue 208: an endpoint that can refuse a known caller lists 403 next to 401
+     */
+    public function testAnAuthorizationThatCanForbidListsTheForbiddenResponse(): void
+    {
+        $bearer = new BearerTokenAuthorization(new StaticTokenRepository(), new StaticIpDetector('127.0.0.1'));
+        $acl = new AclAuthorization($bearer, [new Authorize(role: 'admin')]);
+
+        $responses = new ResponseBuilder()->build(new ConfigurableHandler(), $acl, false, new SchemaRegistry());
+        $this->assertSame([401, 403, 500], array_keys($responses));
+        $this->assertSame('#/components/schemas/ErrorUnauthorized', $responses[401]['content']['application/json; charset=utf-8']['schema']['$ref']);
+        $this->assertSame([
+            'description' => 'Access denied',
+            'content' => [
+                'application/json; charset=utf-8' => [
+                    'schema' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'status' => ['type' => 'string', 'enum' => ['error']],
+                            'message' => ['type' => 'string'],
+                        ],
+                        'required' => ['status', 'message'],
+                    ],
+                ],
+            ],
+        ], $responses[403]);
+
+        $own = new ResponseBuilder()->build(new ConfigurableHandler(), new ShiftAuthorization(known: true, onShift: false), false, new SchemaRegistry());
+        $this->assertSame([401, 403, 500], array_keys($own), 'an own authorization that can forbid');
+
+        $this->assertSame([401, 500], array_keys(new ResponseBuilder()->build(new ConfigurableHandler(), $bearer, false, new SchemaRegistry())), 'a token alone never answers 403');
+    }
+
+    public function testTheForbiddenResponseOfProblemDetailsIsAProblem(): void
+    {
+        $acl = new AclAuthorization(new GivenCaller(true, null), [new Authorize(role: 'admin')]);
+
+        $responses = new ResponseBuilder(problemDetails: true)->build(new ConfigurableHandler(), $acl, false, new SchemaRegistry());
+
+        $this->assertSame([401, 403, 500], array_keys($responses));
+        $this->assertSame([
+            'description' => 'Access denied',
+            'content' => ['application/problem+json; charset=utf-8' => ['schema' => ['$ref' => '#/components/schemas/ProblemDetails']]],
+        ], $responses[403]);
     }
 
     public function testProblemDetailsErrorResponses(): void
