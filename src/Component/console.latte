@@ -1,7 +1,8 @@
 <h2>Api Web Console</h2>
 
-<div n:if="$handler->description() || $handler->deprecated() || $handler->tags()">
-    <span n:if="$handler->deprecated()" class="btn btn-sm btn-danger">API is deprecated</span>
+<div n:if="$handler->description() || $handler->deprecated() || $deprecation || $handler->tags()">
+    <span n:if="$handler->deprecated() || $deprecation" class="btn btn-sm btn-danger">API is deprecated</span>
+    <p n:if="$deprecation" class="deprecation">{$deprecation->describe()}</p>
     <span n:foreach="$handler->tags() as $tag" class="label label-info">{$tag}</span>
     <p n:if="$handler->description()">{$handler->description()}</p>
 </div>

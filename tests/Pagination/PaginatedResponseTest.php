@@ -157,7 +157,7 @@ final class PaginatedResponseTest extends TestCase
     {
         $headers = [];
         $httpResponse = $this->createStub(IResponse::class);
-        $httpResponse->method('setHeader')->willReturnCallback(static function (string $name, ?string $value) use (&$headers, $httpResponse): IResponse {
+        $httpResponse->method('addHeader')->willReturnCallback(static function (string $name, ?string $value) use (&$headers, $httpResponse): IResponse {
             $headers[$name] = (string) $value;
             return $httpResponse;
         });

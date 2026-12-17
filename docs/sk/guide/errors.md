@@ -20,6 +20,7 @@ description: Ako Nette API mení výnimky, zlý vstup, zlyhanú autorizáciu a p
 | `handleNotFound(EndpointInterface)` | URL nezodpovedá žiadny endpoint | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | limit je vyčerpaný a nemá vlastnú odpoveď | `429 Too many requests.`, ak je čas známy, aj `Retry after N seconds.` |
 | `handleUnsupportedMediaType(string $detail)` | typovaný handler dostane telo s typom obsahu, ktorý neprijíma | `415 unsupported media type`, s akceptovanými typmi v `detail` len so zapnutými detailmi chýb |
+| `handleGone(EndpointInterface)` z `GoneErrorHandlerInterface` (4.0.0) | endpoint je po dátume sunsetu a `gone` je zapnuté, pozrite [Zastarávanie](/sk/guide/deprecation); handler bez tohto rozhrania dostane predvolenú odpoveď | `410 This api endpoint is gone` |
 
 Všetky vracajú `ResponseInterface`; `DefaultErrorHandler` vracia `JsonApiResponse` so `status: error` a `message`.
 

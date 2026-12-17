@@ -10,6 +10,7 @@ use Nette\Http\Response;
 use Psr\Http\Server\MiddlewareInterface;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandlerInterface;
@@ -60,7 +61,7 @@ class ApiDecider
                 $endpointIdentifier = new EndpointIdentifier($method, $version, $package, $apiAction);
                 $handler = $this->getHandler($api);
                 $handler->setEndpointIdentifier($endpointIdentifier);
-                return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
+                return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares(), $api->getDeprecation());
             }
 
             if ($method === 'OPTIONS' && $this->globalPreflightHandler && $identifier->getVersion() === $version && $identifier->getPackage() === $package && $identifier->getApiAction() === $apiAction) {
@@ -87,7 +88,7 @@ class ApiDecider
             PathValues::set($captured);
             $handler = $this->getHandler($api);
             $handler->setEndpointIdentifier($api->getEndpoint());
-            return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
+            return new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares(), $api->getDeprecation());
         }
 
         if ($method === 'OPTIONS' && $this->globalPreflightHandler && $this->matchTemplate('', $version, $path) !== null) {
@@ -114,10 +115,11 @@ class ApiDecider
      * @param RateLimiterInterface|RateLimitInterface|null $rateLimit a RateLimitInterface (deprecated) still works through LegacyRateLimitAdapter.
      *        Left out, the autowired RateLimitInterface service is used like in 3.x; null means no rate limit.
      * @param list<MiddlewareInterface> $middlewares PSR-15 middlewares run only for this endpoint, after the global and the version ones
+     * @param Deprecation|null $deprecation the announced end of the endpoint, sent in the Deprecation, Sunset and Link headers of every response
      * @throws \LogicException when it is left out and the container has more autowired RateLimitInterface services,
      *         or when the URL has a malformed {name} segment or can match the same request as another URL template
      */
-    public function addApi(EndpointInterface $endpointIdentifier, ApiHandlerInterface|string $handler, ApiAuthorizationInterface $apiAuthorization, RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(), array $middlewares = []): self
+    public function addApi(EndpointInterface $endpointIdentifier, ApiHandlerInterface|string $handler, ApiAuthorizationInterface $apiAuthorization, RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(), array $middlewares = [], ?Deprecation $deprecation = null): self
     {
         if ($rateLimit instanceof AutowiredRateLimit) {
             // Nette DI does not autowire a union type, without this a limiter of 3.x would be dropped silently
@@ -141,7 +143,7 @@ class ApiDecider
                 }
             }
         }
-        $this->apis[] = new ApiHolder($endpointIdentifier, $handler, $apiAuthorization, $rateLimit, $middlewares);
+        $this->apis[] = new ApiHolder($endpointIdentifier, $handler, $apiAuthorization, $rateLimit, $middlewares, $deprecation);
         return $this;
     }
 
@@ -173,7 +175,7 @@ class ApiDecider
         $apis = [];
         foreach ($this->apis as $api) {
             $handler = $this->getHandler($api);
-            $apis[] = new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares());
+            $apis[] = new Api($api->getEndpoint(), $handler, $api->getAuthorization(), $api->getRateLimit(), $api->getMiddlewares(), $api->getDeprecation());
         }
 
         return $apis;

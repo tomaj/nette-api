@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\DI;
 
 use Nette\DI\Definitions\Statement;
 use Nette\DI\InvalidConfigurationException;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Input\EndpointTemplate;
 
@@ -38,6 +39,7 @@ final readonly class EndpointDefinition
         public string $source,
         /** @var list<string|Statement> PSR-15 middlewares of this endpoint only: class names, "@service" references or statements */
         public array $middlewares = [],
+        public ?Deprecation $deprecation = null,
         /** @var list<Authorize> role and ACL rules the caller must pass, all of them */
         public array $authorize = [],
     ) {

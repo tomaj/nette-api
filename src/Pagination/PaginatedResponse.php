@@ -105,7 +105,7 @@ final class PaginatedResponse extends JsonApiResponse
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
         if ($this->links !== []) {
-            $httpResponse->setHeader('Link', $this->linkHeader());
+            $httpResponse->addHeader('Link', $this->linkHeader());
         }
 
         parent::send($httpRequest, $httpResponse);

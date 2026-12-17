@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi;
 
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Psr\Http\Server\MiddlewareInterface;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\RateLimit\LegacyRateLimitAdapter;
@@ -23,6 +24,7 @@ final readonly class Api
         RateLimiterInterface|RateLimitInterface|null $rateLimit = null,
         /** @var list<MiddlewareInterface> PSR-15 middlewares of this endpoint only */
         private array $middlewares = [],
+        private ?Deprecation $deprecation = null,
     ) {
         $this->rateLimit = $rateLimit === null ? new NoRateLimit() : LegacyRateLimitAdapter::wrap($rateLimit);
     }
@@ -48,6 +50,14 @@ final readonly class Api
     public function getRateLimit(): RateLimiterInterface
     {
         return $this->rateLimit;
+    }
+
+    /**
+     * The announced end of the endpoint, null when it is not announced
+     */
+    public function getDeprecation(): ?Deprecation
+    {
+        return $this->deprecation;
     }
 
     /**

@@ -17,7 +17,7 @@ use Tracy\Debugger;
 /**
  * RFC 9457 error format: application/problem+json
  */
-final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
+final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
 {
     public const string TYPE_VALIDATION = 'validation-error';
 
@@ -26,6 +26,8 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public const string TYPE_FORBIDDEN = 'forbidden';
 
     public const string TYPE_NOT_FOUND = 'not-found';
+
+    public const string TYPE_GONE = 'gone';
 
     public const string TYPE_RATE_LIMITED = 'rate-limited';
 
@@ -106,6 +108,12 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public function handleNotFound(EndpointInterface $endpoint): ProblemDetailsResponse
     {
         return $this->problem(Response::S404_NOT_FOUND, 'Not Found', self::TYPE_NOT_FOUND, 'Unknown api endpoint');
+    }
+
+    #[\Override]
+    public function handleGone(EndpointInterface $endpoint): ProblemDetailsResponse
+    {
+        return $this->problem(Response::S410_Gone, 'Gone', self::TYPE_GONE, 'This api endpoint is gone');
     }
 
     #[\Override]

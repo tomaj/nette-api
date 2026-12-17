@@ -55,6 +55,7 @@ Každá položka `api.endpoints` je jeden endpoint:
 | `authorization` | nie | kto ho smie volať, pozrite [Autorizácia](#autorizacia-a-obmedzenie-poziadaviek) |
 | `authorize` | nie | ktoré roly a oprávnenia z `nette/security` volajúci potrebuje, pozrite [Roly a ACL](#roly-a-acl) |
 | `rateLimit` | nie | ako často, pozrite [Autorizácia](#autorizacia-a-obmedzenie-poziadaviek) |
+| `deprecation` | nie | `since`, `sunset`, `link`, `replacement`: endpoint končí, pozrite [Zastarávanie](/sk/guide/deprecation) |
 
 ```yaml
 api:
@@ -356,6 +357,8 @@ api:
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Trieda | Trieda(args) | @sluzba implementujúca Psr\Clock\ClockInterface
 		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log
+	deprecation:
+		gone: false            # true: 410 po dátume sunsetu endpointu
 	pagination:
 		defaultLimit: 20       # limit požiadavky, ktorá ho nemá
 		maxLimit: 100          # najväčší limit, ktorý môže požiadavka žiadať
@@ -385,7 +388,7 @@ api:
 			action: null
 			scriptUrl: null    # skript prehliadača, predvolene pripnutý build z CDN
 			scriptIntegrity: null
-	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares}
+	endpoints: []              # {method, version, package, action, handler, authorization, authorize, rateLimit, middlewares, deprecation}
 ```
 
 Neznámy kľúč je chyba, takže preklep ako `cors: {origins: ...}` nemôže potichu nič nerobiť.

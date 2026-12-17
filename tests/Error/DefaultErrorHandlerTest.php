@@ -33,6 +33,13 @@ final class DefaultErrorHandlerTest extends TestCase
         $this->assertSame(['status' => 'error', 'message' => 'Internal server error', 'detail' => 'boom'], $response->getPayload());
     }
 
+    public function testGone(): void
+    {
+        $response = new DefaultErrorHandler(new StaticConfigurator(false))->handleGone(new EndpointIdentifier('GET', '1', 'users'));
+        $this->assertSame(410, $response->getCode());
+        $this->assertSame(['status' => 'error', 'message' => 'This api endpoint is gone'], $response->getPayload());
+    }
+
     public function testInputParams(): void
     {
         $errors = ['id' => ['Field is required']];

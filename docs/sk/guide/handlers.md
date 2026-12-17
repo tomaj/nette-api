@@ -176,7 +176,7 @@ Len keď chcete konkrétnu odpoveď. Nezachytené výnimky idú do `error handle
 
 ### Ako označím endpoint ako zastaraný?
 
-Vráťte `true` z `deprecated()`. OpenAPI označí operáciu ako deprecated, webová konzola a zoznam `ApiListingControl` ju ukážu ako zastaranú; endpoint funguje ďalej. Pozrite si [OpenAPI](/sk/guide/openapi).
+Vráťte `true` z `deprecated()`. OpenAPI označí operáciu ako deprecated, webová konzola a zoznam `ApiListingControl` ju ukážu ako zastaranú; endpoint funguje ďalej. Neposiela žiadnu hlavičku, lebo `Deprecation` je dátum. Hlavičky `Deprecation`, `Sunset` a `Link` (od verzie 4.0.0) pridá `#[DeprecatedEndpoint]`: pozrite [Zastarávanie endpointov a sunset](/sk/guide/deprecation).
 
 ### Môže jeden handler obsluhovať dva endpointy?
 

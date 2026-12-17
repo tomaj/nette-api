@@ -13,6 +13,7 @@ use Nette\DI\Container;
 use Nette\Http\IRequest;
 use Nette\Http\RequestFactory;
 use Nette\Http\Response;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -30,6 +31,7 @@ use Tomaj\NetteApi\Logger\LogValueMaskerInterface;
 use Tomaj\NetteApi\Middleware\ApiRequestHandler;
 use Tomaj\NetteApi\Middleware\AuthorizationMiddleware;
 use Tomaj\NetteApi\Middleware\CorsMiddleware;
+use Tomaj\NetteApi\Middleware\DeprecationMiddleware;
 use Tomaj\NetteApi\Middleware\Dispatcher;
 use Tomaj\NetteApi\Middleware\EndpointLookup;
 use Tomaj\NetteApi\Middleware\InputErrorMiddleware;
@@ -110,6 +112,10 @@ final class ApiPresenter implements IPresenter
 
     /** @var list<MiddlewareInterface> */
     private array $middlewares = [];
+
+    private bool $goneAfterSunset = false;
+
+    private ?ClockInterface $clock = null;
 
     /**
      * Set cors header
@@ -300,6 +306,18 @@ final class ApiPresenter implements IPresenter
         $this->middlewares[] = $middleware;
     }
 
+    /**
+     * Answers 410 Gone to an endpoint from its sunset date on, instead of calling it. Off by default: the Sunset header only announces the date.
+     * The headers of the deprecation are sent either way. api.deprecation.gone sets it from neon.
+     *
+     * @param ClockInterface|null $clock the current time, for tests
+     */
+    public function setGoneAfterSunset(bool $gone = true, ?ClockInterface $clock = null): void
+    {
+        $this->goneAfterSunset = $gone;
+        $this->clock = $clock;
+    }
+
     #[\Override]
     public function run(Request $request): IResponse
     {
@@ -349,7 +367,7 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
-     * CORS, the endpoint lookup, the middlewares of the project, the rate limit before the authorization, the params,
+     * CORS, the endpoint lookup, the deprecation headers (410 after the sunset date when gone is on), the middlewares of the project, the rate limit before the authorization, the params,
      * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, and last the answer to a params
      * error (415, 500), the handler and the output check.
      */
@@ -374,6 +392,7 @@ final class ApiPresenter implements IPresenter
             $this->middlewares,
             $this->apiDecider->getVersionMiddlewares(...),
             $stages,
+            new DeprecationMiddleware($this->errorHandler, $this->goneAfterSunset, $this->clock),
             new ApiRequestHandler($this->errorHandler, $this->outputConfigurator),
         );
 

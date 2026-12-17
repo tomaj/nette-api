@@ -18,7 +18,7 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'pagination', 'deprecation', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
@@ -30,6 +30,7 @@ final readonly class ConfigSchema implements Schema
         'rateLimiting' => ['storage', 'redis', 'prefix', 'clock', 'logger'],
         'pagination' => ['defaultLimit', 'maxLimit', 'cursorSecret', 'keys'],
         'pagination.keys' => ['data', 'meta', 'links'],
+        'deprecation' => ['gone'],
         'security' => ['identityResolver', 'authorizator'],
         'defaults' => ['authorization', 'rateLimit'],
         'defaults.rateLimit' => ['algorithm', 'limit', 'interval', 'key', 'name'],
@@ -37,7 +38,8 @@ final readonly class ConfigSchema implements Schema
         'openapi' => ['export', 'format', 'version', 'baseUrl', 'initData', 'allowedEndpoints', 'specBuilder', 'ui'],
         'openapi.ui' => ['type', 'spec', 'title', 'version', 'package', 'action', 'scriptUrl', 'scriptIntegrity'],
         'discovery' => ['paths', 'namespace'],
-        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'authorize', 'rateLimit', 'middlewares'],
+        'endpoints.*' => ['method', 'version', 'package', 'action', 'handler', 'authorization', 'authorize', 'rateLimit', 'middlewares', 'deprecation'],
+        'endpoints.*.deprecation' => ['since', 'sunset', 'link', 'replacement'],
         'endpoints.*.authorize.*' => ['role', 'resource', 'privilege'],
     ];
 
@@ -113,6 +115,13 @@ final readonly class ConfigSchema implements Schema
         'pagination.keys.data' => 'Use a key name, for example data: items.',
         'pagination.keys.meta' => 'Use a key name, for example meta: meta.',
         'pagination.keys.links' => 'Use a key name, for example links: links.',
+        'deprecation' => 'deprecation is a map, for example deprecation: {gone: true}.',
+        'deprecation.gone' => 'Use true to answer 410 Gone from the sunset date of an endpoint, or false (the default) to only announce it.',
+        'endpoints.*.deprecation' => 'Use a map, for example deprecation: {since: 2026-11-01, sunset: 2027-06-30, link: https://api.example.com/docs/migrate-v2, replacement: GET /v2/users}.',
+        'endpoints.*.deprecation.since' => 'Use a date, for example since: 2026-11-01 or since: 2026-11-01T12:00:00+01:00.',
+        'endpoints.*.deprecation.sunset' => 'Use a date not before since, for example sunset: 2027-06-30.',
+        'endpoints.*.deprecation.link' => 'Use an absolute http(s) URL, for example link: https://api.example.com/docs/migrate-v2.',
+        'endpoints.*.deprecation.replacement' => 'Use a path or an absolute URL, optionally after a method, for example replacement: GET /v2/users.',
         'security' => 'security is a map, for example security: {identityResolver: App\Api\TokenIdentityResolver}.',
         'defaults' => 'defaults is a map, for example defaults: {authorization: bearer}.',
         'openapi' => 'openapi is a map, for example openapi: {export: %appDir%/../openapi.yaml}.',
@@ -234,6 +243,9 @@ final readonly class ConfigSchema implements Schema
         }
         if ($message->code === Message::MissingItem && str_starts_with(self::rateLimitKey(self::key($path)), 'rateLimits.*.')) {
             return 'A rate limit needs limit and interval, for example {limit: 60, interval: 1 minute}.';
+        }
+        if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'endpoints.*.deprecation.')) {
+            return 'A deprecation needs since, for example deprecation: {since: 2026-11-01, sunset: 2027-06-30}.';
         }
         if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'openapi.')) {
             return self::VALUES[self::key(array_slice($path, 0, -1))] ?? null;

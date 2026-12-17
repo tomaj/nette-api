@@ -16,7 +16,9 @@ public function addApi(
     EndpointInterface $endpointIdentifier,
     ApiHandlerInterface|string $handler,
     ApiAuthorizationInterface $apiAuthorization,
-    RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit()
+    RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(),
+    array $middlewares = [],
+    ?Deprecation $deprecation = null
 ): self
 ```
 

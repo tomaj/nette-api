@@ -26,7 +26,7 @@ The `default` view (`default.latte`) renders the endpoint list. Clicking an endp
 | Component | Constructor | Notes |
 | --- | --- | --- |
 | `ApiListingControl` | `(ApiDecider)` | `onClick[]` gets `method, version, package, apiAction` |
-| `ApiConsoleControl` | `(IRequest, EndpointInterface, ApiHandlerInterface, ApiAuthorizationInterface, ?ApiLink, ?ApiConsoleFormFactoryInterface)` | `setTemplateFilePath()`, `setFormRenderer()` |
+| `ApiConsoleControl` | `(IRequest, EndpointInterface, ApiHandlerInterface, ApiAuthorizationInterface, ?ApiLink, ?ApiConsoleFormFactoryInterface, ?Deprecation)` | `setTemplateFilePath()`, `setFormRenderer()` |
 
 The form has one field per param, a field for the token or API key (or user and password for Basic), and a timeout. Write your own `ApiConsoleFormFactoryInterface` to change it.
 

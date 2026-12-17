@@ -17,16 +17,17 @@ The order is the one the single `run()` method had in 3.x, now as middlewares. T
 | --- | --- |
 | 1. `CorsMiddleware` | adds the CORS headers to every response, also to `404` and `401` |
 | 2. endpoint lookup | finds the endpoint, sets the `endpoint`, `handler` and `api` attributes, answers `404` |
-| 3. your middlewares | global, then of the API version, then of the endpoint, in the order you registered them |
-| 4. `RateLimitMiddleware` | the limit of the endpoint before the authorization, `429` |
-| 5. `ParamsMiddleware` | reads and validates the params |
-| 6. `AuthorizationMiddleware` | `401`, `403` or `500`; sets the `identity` attributes |
-| 7. `RateLimitMiddleware` | the limit that needs the identity, after the authorization |
-| 8. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
-| 9. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
-| 10. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
+| 3. `DeprecationMiddleware` | adds the headers of a deprecated endpoint to every response after it; with `gone` on it answers `410` after the sunset date. See [Deprecation](/guide/deprecation) |
+| 4. your middlewares | global, then of the API version, then of the endpoint, in the order you registered them |
+| 5. `RateLimitMiddleware` | the limit of the endpoint before the authorization, `429` |
+| 6. `ParamsMiddleware` | reads and validates the params |
+| 7. `AuthorizationMiddleware` | `401`, `403` or `500`; sets the `identity` attributes |
+| 8. `RateLimitMiddleware` | the limit that needs the identity, after the authorization |
+| 9. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
+| 10. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
+| 11. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
 
-Your middlewares run after the endpoint lookup and before the rate limit, the params and the authorization. They see the request first and the response last. A middleware can answer by itself, for example with `429` or `503`, and the steps after it do not run.
+Your middlewares run after the endpoint lookup and the deprecation step, and before the rate limit, the params and the authorization. Of your code they see the request first and the response last. A middleware can answer by itself, for example with `429` or `503`, and the steps after it do not run.
 
 ## Register a middleware
 
@@ -144,6 +145,7 @@ final class StreamHandler extends BaseHandler implements PsrHandlerInterface
 | Class | Registered | What it does |
 | --- | --- | --- |
 | `CorsMiddleware` | by default, first | the [CORS](/guide/cors) headers of `setCorsHeader()`, `setCorsAllowedOrigins()` and `api: cors` |
+| `DeprecationMiddleware` | by default, after the endpoint lookup | the headers and the `410` of a deprecated endpoint, see [Deprecation](/guide/deprecation) |
 | `LoggingMiddleware` | by default, near the handler | [logging](/guide/logging) with the masking of headers and the URI |
 | `RateLimitMiddleware` | by default, twice | the [rate limit](/guide/rate-limit) of the endpoint |
 | `ProblemDetailsMiddleware` | by you | answers the exception of a middleware that runs after it as [Problem Details](/guide/problem-details) |

@@ -50,7 +50,7 @@ Routa `api/v<version>/<package>[/<apiAction>]` ju dá do cesty; `ApiDecider` ju 
 
 ### Čo robia hlavičky Deprecation a Link?
 
-Povedia klientovi alebo gateway, že v1 je zastaraná a kde je nástupca, bez toho, aby ju rozbili.
+Povedia klientovi alebo gateway, že v1 je zastaraná a kde je nástupca, bez toho, aby ju rozbili. Pre dátumy a hlavičku `Sunset` pozrite [príklad Zastarávanie](/sk/examples/deprecation).
 
 ### Prečo jeden OpenAPI dokument na verziu?
 

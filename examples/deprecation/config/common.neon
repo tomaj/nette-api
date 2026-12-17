@@ -1,0 +1,41 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	apiKeys:
+		key-a: '*'
+
+services:
+	router: App\RouterFactory::create
+	# OpenApiHandler needs it to build the links of the document
+	apiLink: Tomaj\NetteApi\Link\ApiLink
+
+api:
+	authorizations:
+		apiKey: Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication('X-Api-Key', Tomaj\NetteApi\Misc\StaticTokenRepository(%apiKeys%))
+
+	# from the sunset date on, a deprecated endpoint answers 410 Gone, still with the Deprecation, Sunset and Link headers.
+	# Left out (false), the endpoint keeps working and only announces the date.
+	deprecation:
+		gone: true
+
+	# the endpoints with #[DeprecatedEndpoint] on the class
+	discovery:
+		paths: [%appDir%/Api/Discovered]
+
+	endpoints:
+		# the same keys as the attribute, written in neon; dates are midnight UTC
+		- method: GET
+		  version: 1
+		  package: orders
+		  handler: App\Api\OrdersHandler
+		  authorization: apiKey
+		  rateLimit: {limit: 3, interval: 1 hour, key: ip, name: orders}
+		  deprecation:
+		      since: 2026-11-01
+		      sunset: 2099-06-30
+		      link: https://api.example.com/docs/migrate-v2
+		      replacement: GET /api/v2/orders
+		# the replacement: no deprecation, so no headers
+		- {method: GET, version: 2, package: orders, handler: App\Api\OrdersHandler, authorization: apiKey}
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler, authorization: false}

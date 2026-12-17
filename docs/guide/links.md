@@ -67,7 +67,7 @@ The version is part of every `EndpointIdentifier` and of the URL, `/api/v1/users
 - addApi(Tomaj\NetteApi\EndpointIdentifier('GET', 2, 'users'), App\Api\V2\UserListHandler, ...)
 ```
 
-A version can be a number or a string like `'1.1'`, without `/`. Mark the old handler with `deprecated()` so OpenAPI, the console and `ApiListingControl` show it.
+A version can be a number or a string like `'1.1'`, without `/`. Mark the old handler with `deprecated()` so OpenAPI, the console and `ApiListingControl` show it. To also tell clients with headers, see [Endpoint deprecation and sunset](/guide/deprecation).
 
 ## FAQ
 

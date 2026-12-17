@@ -125,6 +125,13 @@ final class ProblemDetailsErrorHandlerTest extends TestCase
         $this->assertSame(['type' => 'x/not-found', 'status' => 404, 'title' => 'Not Found', 'detail' => 'Unknown api endpoint'], $response->getProblem()->toArray());
     }
 
+    public function testGone(): void
+    {
+        $response = $this->handler(false, 'x/')->handleGone(new EndpointIdentifier('GET', '1', 'users'));
+        $this->assertSame(410, $response->getCode());
+        $this->assertSame(['type' => 'x/gone', 'status' => 410, 'title' => 'Gone', 'detail' => 'This api endpoint is gone'], $response->getProblem()->toArray());
+    }
+
     public function testRateLimit(): void
     {
         $response = $this->handler(false, 'x/')->handleRateLimit(new RateLimitResponse(100, 0, 42));

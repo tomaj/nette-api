@@ -16,6 +16,7 @@ const en: Labels = {
   'hello-world': 'Example: hello world', 'params-validation': 'Example: params and validation', auth: 'Example: authorization and rate limit', 'openapi-console': 'Example: OpenAPI and console', 'logging-errors': 'Example: logging and errors', 'cors-ex': 'Example: CORS', 'problem-details-ex': 'Example: Problem Details', 'di-extension-ex': 'Example: DI extension', 'attributes-ex': 'Example: attribute endpoints', 'openapi-snapshot': 'Example: OpenAPI snapshot', 'client-generation-ex': 'Example: client generation',
   layers: 'Layers', 'api-decider': 'ApiDecider and endpoints', presenter: 'ApiPresenter pipeline', middlewares: 'Middlewares (PSR-15)', contributte: 'Contributte integration', 'psr15-ex': 'Example: PSR-15 middlewares', 'nette-security-ex': 'Example: Nette Security roles and ACL',
   'custom-authorization': 'Example: custom authorization', 'json-body': 'Example: JSON and raw body', 'file-upload': 'Example: file upload', 'typed-input-ex': 'Example: typed input', pagination: 'Example: pagination', versions: 'Example: API versions', 'rate-limit-ex': 'Example: rate limit', testing: 'Example: testing',
+  deprecation: 'Endpoint deprecation and sunset', 'deprecation-ex': 'Example: deprecation',
 }
 const sk: Labels = {
   guide: 'Príručka', examples: 'Príklady', reference: 'Referencia', faq: 'Časté otázky', changelog: 'Changelog', version: '3.x',
@@ -27,6 +28,7 @@ const sk: Labels = {
   'hello-world': 'Príklad: hello world', 'params-validation': 'Príklad: parametre a validácia', auth: 'Príklad: autorizácia a obmedzenie požiadaviek', 'openapi-console': 'Príklad: OpenAPI a konzola', 'logging-errors': 'Príklad: logovanie a chyby', 'cors-ex': 'Príklad: CORS', 'problem-details-ex': 'Príklad: Problem Details', 'di-extension-ex': 'Príklad: DI rozšírenie', 'attributes-ex': 'Príklad: endpointy z atribútov', 'openapi-snapshot': 'Príklad: snapshot OpenAPI', 'client-generation-ex': 'Príklad: generovanie klientov',
   layers: 'Vrstvy', 'api-decider': 'ApiDecider a endpointy', presenter: 'Spracovanie v ApiPresenteri', middlewares: 'Middlewary (PSR-15)', contributte: 'Integrácia s Contributte', 'psr15-ex': 'Príklad: PSR-15 middlewary', 'nette-security-ex': 'Príklad: roly a ACL z Nette Security',
   'custom-authorization': 'Príklad: vlastná autorizácia', 'json-body': 'Príklad: JSON a surové telo', 'file-upload': 'Príklad: nahrávanie súborov', 'typed-input-ex': 'Príklad: typovaný vstup', pagination: 'Príklad: stránkovanie', versions: 'Príklad: verzie API', 'rate-limit-ex': 'Príklad: obmedzenie požiadaviek', testing: 'Príklad: testovanie',
+  deprecation: 'Zastarávanie endpointov a sunset', 'deprecation-ex': 'Príklad: zastarávanie',
 }
 
 function nav(l: Labels, p: string): DefaultTheme.NavItem[] {
@@ -55,13 +57,13 @@ function sidebar(l: Labels, p: string): DefaultTheme.SidebarItem[] {
     { text: l.basics, items: [g('handlers'), g('params'), g('typed-input'), g('typed-input-body'), g('typed-input-conversion'), g('input-styles'), g('outputs'), g('pagination', 'pagination-guide'), g('errors'), g('problem-details')] },
     { text: l.concepts, items: [g('architecture'), g('layers'), g('api-decider'), g('presenter'), g('middlewares'), g('contributte')] },
     { text: l.security, items: [g('authorization'), g('nette-security'), g('rate-limit'), g('cors'), g('logging')] },
-    { text: l.docs, items: [g('openapi'), g('openapi-export'), g('api-docs-ui'), g('client-generation'), g('console'), g('links')] },
+    { text: l.docs, items: [g('openapi'), g('openapi-export'), g('api-docs-ui'), g('client-generation'), g('console'), g('links'), g('deprecation')] },
     {
       text: l.examples,
       items: [
         { text: l.overview, link: `${p}/examples/` },
         e('hello-world'), e('params-validation'), e('typed-input', 'typed-input-ex'), e('auth'), e('cors', 'cors-ex'), e('openapi-console'), e('logging-errors'), e('problem-details', 'problem-details-ex'), e('di-extension', 'di-extension-ex'), e('attributes', 'attributes-ex'), e('openapi-snapshot'), e('client-generation', 'client-generation-ex'),
-        e('custom-authorization'), e('json-body'), e('file-upload'), e('pagination'), e('versions'), e('rate-limit', 'rate-limit-ex'), e('testing'), e('psr15-middlewares', 'psr15-ex'), e('nette-security-acl', 'nette-security-ex'),
+        e('custom-authorization'), e('json-body'), e('file-upload'), e('pagination'), e('versions'), e('rate-limit', 'rate-limit-ex'), e('testing'), e('psr15-middlewares', 'psr15-ex'), e('nette-security-acl', 'nette-security-ex'), e('deprecation', 'deprecation-ex'),
       ],
     },
     {

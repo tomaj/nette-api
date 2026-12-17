@@ -20,7 +20,7 @@ use Tomaj\NetteApi\Response\ResponseInterface;
  * Every error response gets "Vary: Accept" (added next to other Vary headers, e.g. Origin from CORS),
  * so caches keep the two formats apart
  */
-final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface
+final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
 {
     public function __construct(
         private ErrorHandlerInterface $fallback,
@@ -70,6 +70,12 @@ final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface
     public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
     {
         return $this->select()->handleNotFound($endpoint);
+    }
+
+    #[\Override]
+    public function handleGone(EndpointInterface $endpoint): ResponseInterface
+    {
+        return GoneResponse::of($this->select(), $endpoint);
     }
 
     #[\Override]

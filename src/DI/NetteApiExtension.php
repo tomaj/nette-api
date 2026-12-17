@@ -33,6 +33,7 @@ use Tomaj\NetteApi\Authorization\IdentityResolverInterface;
 use Tomaj\NetteApi\Authorization\NetteUserAuthorization;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Console\OpenApiExportCommand;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
@@ -121,11 +122,12 @@ use Tracy\ILogger;
  *     rateLimits: array<string, ServiceValue|RateLimitDefinition>,
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
  *     pagination: PaginationValue,
+ *     deprecation: object{gone: bool},
  *     security: object{identityResolver: ServiceValue|null, authorizator: ServiceValue|null},
  *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
  *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
- *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, authorize: list<AuthorizeValue>, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>}>
+ *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, authorize: list<AuthorizeValue>, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>, deprecation: object{since: string|\DateTimeInterface, sunset: string|\DateTimeInterface|null, link: string|null, replacement: string|null}|null}>
  * }
  */
 final class NetteApiExtension extends CompilerExtension
@@ -269,6 +271,9 @@ final class NetteApiExtension extends CompilerExtension
                     'links' => Expect::string('links'),
                 ]),
             ]),
+            'deprecation' => Expect::structure([
+                'gone' => Expect::bool(false),
+            ]),
             'security' => Expect::structure([
                 'identityResolver' => $service()->nullable()->default(null),
                 'authorizator' => $service()->nullable()->default(null),
@@ -313,6 +318,13 @@ final class NetteApiExtension extends CompilerExtension
                 'authorize' => Expect::listOf($rule())->before(static fn (mixed $value): mixed => $value === null || $value === [] || (is_array($value) && !array_is_list($value)) ? [$value] : $value),
                 'rateLimit' => Expect::anyOf($rateLimit(), false)->nullable()->default(null),
                 'middlewares' => Expect::listOf($service()),
+                // neon reads an unquoted 2027-06-30 as a date object
+                'deprecation' => Expect::anyOf(Expect::structure([
+                    'since' => Expect::anyOf(Expect::string(), Expect::type(\DateTimeInterface::class))->required(),
+                    'sunset' => Expect::anyOf(Expect::string(), Expect::type(\DateTimeInterface::class))->nullable()->default(null),
+                    'link' => Expect::string()->nullable()->default(null),
+                    'replacement' => Expect::string()->nullable()->default(null),
+                ]), null)->default(null),
             ])),
         ]));
     }
@@ -403,6 +415,7 @@ final class NetteApiExtension extends CompilerExtension
                 $endpoint->rateLimit,
                 sprintf('api.endpoints[%d]', $index),
                 $endpoint->middlewares,
+                $endpoint->deprecation === null ? null : $this->deprecation($endpoint->deprecation, sprintf('api.endpoints[%d].deprecation', $index)),
                 self::rules($endpoint->authorize, sprintf('api.endpoints[%d].authorize', $index)),
             ));
         }
@@ -722,6 +735,7 @@ final class NetteApiExtension extends CompilerExtension
                     $endpoint->middlewares,
                     array_keys($endpoint->middlewares),
                 ),
+                $endpoint->deprecation === null ? null : new Statement(Deprecation::class, $endpoint->deprecation->arguments()),
             ]);
         }
 
@@ -950,6 +964,10 @@ final class NetteApiExtension extends CompilerExtension
             throw new InvalidConfigurationException('api.cors.allowCredentials: true needs api.cors.allowedOrigins or api.cors.originValidator, credentials are allowed only for origins you allow. Add the origins, for example cors: {allowedOrigins: [https://app.example.com], allowCredentials: true}, or a validator, for example cors: {originValidator: App\Api\CustomerOrigins, allowCredentials: true}.');
         }
 
+        if ($config->deprecation->gone) {
+            $presenter->addSetup('setGoneAfterSunset');
+        }
+
         $masking = $this->logMasking($config->logging->masking, $config->logging->hashKey);
         $logging = [
             'maskHeaders' => LoggingConfig::headers($config->logging->maskHeaders),
@@ -986,6 +1004,28 @@ final class NetteApiExtension extends CompilerExtension
                 $decider->addSetup('addVersionMiddleware', [$version, $this->middleware($middleware, sprintf('api.middlewares.versions[%s][%d]', $version, $index))]);
             }
         }
+    }
+
+    /**
+     * @param object{since: string|\DateTimeInterface, sunset: string|\DateTimeInterface|null, link: string|null, replacement: string|null} $value
+     */
+    private function deprecation(object $value, string $where): Deprecation
+    {
+        try {
+            return new Deprecation(self::neonDate($value->since), $value->sunset === null ? null : self::neonDate($value->sunset), $value->link, $value->replacement);
+        } catch (\InvalidArgumentException $e) {
+            throw new InvalidConfigurationException(sprintf('Invalid %s: %s', $where, $e->getMessage()), previous: $e);
+        }
+    }
+
+    /**
+     * Neon makes a date object of an unquoted 2027-06-30 in the time zone of PHP, and a date means midnight UTC everywhere else;
+     * a date with its own offset is kept
+     */
+    private static function neonDate(string|\DateTimeInterface $date): string|\DateTimeInterface
+    {
+        $local = $date instanceof \DateTimeInterface && $date->getTimezone()->getName() === date_default_timezone_get() && $date->format('H:i:s') === '00:00:00';
+        return $local ? $date->format('Y-m-d') : $date;
     }
 
     private function middleware(string|Statement $value, string $where): Statement|Reference

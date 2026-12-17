@@ -16,7 +16,7 @@ use Tracy\Debugger;
 /**
  * Legacy error format: {"status": "error", "message": ...}
  */
-final readonly class DefaultErrorHandler implements ErrorHandlerInterface
+final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
 {
     public function __construct(private ConfiguratorInterface $outputConfigurator)
     {
@@ -63,6 +63,12 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface
     public function handleNotFound(EndpointInterface $endpoint): JsonApiResponse
     {
         return new JsonApiResponse(Response::S404_NOT_FOUND, ['status' => 'error', 'message' => 'Unknown api endpoint']);
+    }
+
+    #[\Override]
+    public function handleGone(EndpointInterface $endpoint): JsonApiResponse
+    {
+        return new JsonApiResponse(Response::S410_Gone, ['status' => 'error', 'message' => 'This api endpoint is gone']);
     }
 
     #[\Override]

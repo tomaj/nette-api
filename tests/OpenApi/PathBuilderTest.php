@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Misc\StaticIpDetector;
@@ -90,6 +91,52 @@ final class PathBuilderTest extends TestCase
         $this->assertTrue($operation['deprecated']);
         $this->assertSame([['Bearer' => []]], $operation['security']);
         $this->assertSame([400, 401, 500, 200, 206, 302], array_keys($operation['responses']));
+    }
+
+    public function testADeprecationMarksTheOperationWithTheSunsetDateAndANote(): void
+    {
+        $deprecation = new Deprecation('2026-11-01', '2027-06-30', 'https://api.example.com/docs/migrate-v2', 'GET /v2/users');
+        $api = new Api(new EndpointIdentifier('GET', '1', 'ping'), new ConfigurableHandler(), new NoAuthorization(), null, [], $deprecation);
+
+        $operation = new PathBuilder()->buildOperation($api, new SchemaRegistry());
+
+        $this->assertSame(['summary', 'description', 'tags', 'deprecated', 'x-sunset', 'responses'], array_keys($operation));
+        $this->assertTrue($operation['deprecated']);
+        $this->assertSame('2027-06-30', $operation['x-sunset']);
+        $this->assertSame('Deprecated since 2026-11-01. Stops working on 2027-06-30. Use GET /v2/users instead. Migration guide: https://api.example.com/docs/migrate-v2', $operation['description'], 'a handler without a description has only the note');
+    }
+
+    public function testTheNoteFollowsTheDescriptionOfTheHandlerAndASunsetWithATimeIsInUtc(): void
+    {
+        $deprecation = new Deprecation('2026-11-01', '2027-06-30T12:30:00+02:00');
+        $api = new Api(new EndpointIdentifier('GET', '1', 'users'), new UserListHandler(), new NoAuthorization(), null, [], $deprecation);
+
+        $operation = new PathBuilder()->buildOperation($api, new SchemaRegistry());
+
+        $this->assertSame('2027-06-30T10:30:00Z', $operation['x-sunset']);
+        $this->assertSame("Returns paginated list of users\n\nDeprecated since 2026-11-01. Stops working on 2027-06-30 10:30:00 UTC.", $operation['description']);
+    }
+
+    public function testADeprecationWithoutASunsetDateHasNoSunsetExtension(): void
+    {
+        $api = new Api(new EndpointIdentifier('GET', '1', 'ping'), new ConfigurableHandler(), new NoAuthorization(), null, [], new Deprecation('2026-11-01'));
+
+        $operation = new PathBuilder()->buildOperation($api, new SchemaRegistry());
+
+        $this->assertTrue($operation['deprecated']);
+        $this->assertArrayNotHasKey('x-sunset', $operation);
+        $this->assertSame('Deprecated since 2026-11-01.', $operation['description']);
+    }
+
+    public function testAHandlerThatIsOnlyDeprecatedKeepsItsOperation(): void
+    {
+        $api = new Api(new EndpointIdentifier('GET', '1', 'users'), new UserListHandler(), new NoAuthorization());
+
+        $operation = new PathBuilder()->buildOperation($api, new SchemaRegistry());
+
+        $this->assertTrue($operation['deprecated']);
+        $this->assertSame('Returns paginated list of users', $operation['description']);
+        $this->assertArrayNotHasKey('x-sunset', $operation);
     }
 
     /**
