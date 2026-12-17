@@ -8,8 +8,11 @@ use Nette\Http\IResponse;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\AuthorizationForbiddenInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Error\DefaultIdempotencyErrorHandler;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
 use Tomaj\NetteApi\Misc\TypeHelper;
+use Tomaj\NetteApi\Output\AbstractOutput;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Output\RedirectOutput;
 use Tomaj\NetteApi\Pagination\PaginatedOutput;
@@ -20,7 +23,7 @@ use Tomaj\NetteApi\Params\ParamInterface;
 /**
  * Creates operation responses: default error responses and responses from handler outputs
  */
-class ResponseBuilder implements ResponseBuilderInterface
+class ResponseBuilder implements ResponseBuilderInterface, IdempotencyResponseBuilderInterface
 {
     private const string JSON_CONTENT_TYPE = 'application/json; charset=utf-8';
 
@@ -165,6 +168,50 @@ class ResponseBuilder implements ResponseBuilderInterface
                     ],
                 ];
             }
+        }
+
+        return $responses;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $responses
+     * @return array<int, array<string, mixed>>
+     */
+    #[\Override]
+    public function buildIdempotency(array $responses, ApiHandlerInterface $handler): array
+    {
+        // the key is checked on every request that has it, also on an endpoint without params
+        $responses[IResponse::S400_BAD_REQUEST] ??= $this->errorResponse('Bad request', 'ErrorWrongInput');
+        $responses = $this->idempotencyError($responses, IResponse::S409_Conflict, DefaultIdempotencyErrorHandler::CONFLICT);
+        $responses = $this->idempotencyError($responses, IResponse::S422_UnprocessableEntity, DefaultIdempotencyErrorHandler::MISMATCH);
+
+        foreach ($handler->outputs() as $output) {
+            // a 5xx is never kept, so it is never sent again
+            if ($output instanceof AbstractOutput && $output->getCode() < IResponse::S500_InternalServerError && isset($responses[$output->getCode()])) {
+                $responses[$output->getCode()]['headers'] = [...TypeHelper::toArray($responses[$output->getCode()]['headers'] ?? []), IdempotencyPolicy::REPLAYED_HEADER => [
+                    'description' => 'Sent with the value true when the response is the kept response of an earlier request with the same Idempotency-Key',
+                    'schema' => ['type' => 'string', 'enum' => ['true']],
+                ]];
+            }
+        }
+
+        return $responses;
+    }
+
+    /**
+     * A handler may declare an output with the same status: its response stays and the idempotency answer is added to it
+     *
+     * @param array<int, array<string, mixed>> $responses
+     * @return array<int, array<string, mixed>>
+     */
+    private function idempotencyError(array $responses, int $code, string $description): array
+    {
+        if (!isset($responses[$code])) {
+            $responses[$code] = $this->errorResponse($description, 'ErrorWrongInput');
+        } elseif ($this->problemDetails) {
+            $responses[$code]['content'] = [...TypeHelper::toArray($responses[$code]['content'] ?? []), ...TypeHelper::toArray($this->errorResponse($description, 'ErrorWrongInput')['content'])];
+        } else {
+            $responses[$code] = $this->appendOneOfSchema($responses[$code], ['$ref' => '#/components/schemas/ErrorWrongInput']);
         }
 
         return $responses;

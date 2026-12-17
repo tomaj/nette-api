@@ -19,6 +19,8 @@ use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\DefaultErrorHandler;
 use Tomaj\NetteApi\Handlers\BaseHandler;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
+use Tomaj\NetteApi\Idempotency\IdempotencyStorageInterface;
 use Tomaj\NetteApi\Logger\ApiLoggerInterface;
 use Tomaj\NetteApi\Misc\StaticIpDetector;
 use Tomaj\NetteApi\Output\OutputInterface;
@@ -49,7 +51,13 @@ final class Pipeline
     /** the times the handler's response was sent into a PSR-7 recording or to the client */
     public int $sends = 0;
 
-    public function __construct(bool $authorized = true, ?string $identity = null, bool $validOutput = true, bool $withLogger = true, bool $withMiddlewares = true)
+    /** the IdempotencyStorageInterface service of the container, null when the project has none */
+    public ?IdempotencyStorageInterface $idempotencyStorage = null;
+
+    /**
+     * @param IdempotencyPolicy|null $idempotency adds the endpoint POST v1 payments/create with this policy
+     */
+    public function __construct(bool $authorized = true, ?string $identity = null, bool $validOutput = true, bool $withLogger = true, bool $withMiddlewares = true, ?IdempotencyPolicy $idempotency = null)
     {
         $events = &$this->events;
         $logger = new readonly class ($this) implements ApiLoggerInterface {
@@ -78,6 +86,9 @@ final class Pipeline
             {
                 if ($type === IRequest::class) {
                     return $this->pipeline->httpRequest;
+                }
+                if ($type === IdempotencyStorageInterface::class) {
+                    return $this->pipeline->idempotencyStorage;
                 }
                 return $type === ApiLoggerInterface::class ? $this->logger : new StaticIpDetector('127.0.0.1');
             }
@@ -172,6 +183,9 @@ final class Pipeline
 
         $this->decider->addApi(new EndpointIdentifier('GET', '1', 'users', 'list'), $handler, $authorization, $limiter, $withMiddlewares ? [$this->middleware('endpoint')] : []);
         $this->decider->addApi(new EndpointIdentifier('GET', '2', 'users', 'list'), $handler, $authorization, $limiter);
+        if ($idempotency !== null) {
+            $this->decider->addApi(new EndpointIdentifier('POST', '1', 'payments', 'create'), $handler, $authorization, $limiter, $withMiddlewares ? [$this->middleware('endpoint')] : [], idempotency: $idempotency);
+        }
         if ($withMiddlewares) {
             $this->decider->addVersionMiddleware(1, $this->middleware('version 1'));
             $this->decider->addVersionMiddleware(2, $this->middleware('version 2'));

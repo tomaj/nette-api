@@ -8,6 +8,7 @@ use Nette\Application\UI\InvalidLinkException;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
 use Tomaj\NetteApi\Link\ApiLink;
 
 /**
@@ -130,6 +131,22 @@ class PathBuilder implements PathBuilderInterface
         $requestBody = $this->requestBodyBuilder->build($handler, $schemaRegistry);
         // input of handler is validated, so 400 can be returned only if handler has params
         $responses = $this->responseBuilder->build($handler, $api->getAuthorization(), $handler->params() !== [], $schemaRegistry);
+
+        if ($api->getIdempotency() !== null) {
+            // a handler that reads the header itself has described it
+            if (!array_any($parameters, static fn (array $parameter): bool => $parameter['in'] === 'header' && is_string($parameter['name']) && strcasecmp($parameter['name'], IdempotencyPolicy::HEADER) === 0)) {
+                $parameters[] = [
+                    'name' => IdempotencyPolicy::HEADER,
+                    'in' => 'header',
+                    'required' => $api->getIdempotency()->required,
+                    'description' => 'A unique value of the client for this request, for example a UUID. A repeated request with the same key and the same payload gets the response of the first one again, with the header ' . IdempotencyPolicy::REPLAYED_HEADER . ': true.',
+                    'schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => IdempotencyPolicy::MAX_KEY_LENGTH],
+                ];
+            }
+            if ($this->responseBuilder instanceof IdempotencyResponseBuilderInterface) {
+                $responses = $this->responseBuilder->buildIdempotency($responses, $handler);
+            }
+        }
 
         if (!empty($parameters)) {
             $settings['parameters'] = $parameters;

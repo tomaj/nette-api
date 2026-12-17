@@ -20,7 +20,7 @@ use Tomaj\NetteApi\Response\ResponseInterface;
  * Every error response gets "Vary: Accept" (added next to other Vary headers, e.g. Origin from CORS),
  * so caches keep the two formats apart
  */
-final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
+final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface, IdempotencyErrorHandlerInterface
 {
     public function __construct(
         private ErrorHandlerInterface $fallback,
@@ -88,6 +88,18 @@ final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, G
     public function handleUnsupportedMediaType(string $detail): ResponseInterface
     {
         return $this->select()->handleUnsupportedMediaType($detail);
+    }
+
+    #[\Override]
+    public function handleIdempotencyConflict(): ResponseInterface
+    {
+        return DefaultIdempotencyErrorHandler::of($this->select())->handleIdempotencyConflict();
+    }
+
+    #[\Override]
+    public function handleIdempotencyMismatch(): ResponseInterface
+    {
+        return DefaultIdempotencyErrorHandler::of($this->select())->handleIdempotencyMismatch();
     }
 
     private function select(): ErrorHandlerInterface

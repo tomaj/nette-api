@@ -42,6 +42,11 @@ use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\TypedHandler;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
+use Tomaj\NetteApi\Idempotency\IdempotencyStorageInterface;
+use Tomaj\NetteApi\Idempotency\Storage\InMemoryIdempotencyStorage;
+use Tomaj\NetteApi\Idempotency\Storage\NetteCacheIdempotencyStorage;
+use Tomaj\NetteApi\Idempotency\Storage\RedisIdempotencyStorage;
 use Tomaj\NetteApi\Input\DtoCompiler;
 use Tomaj\NetteApi\Input\DtoMetadataRegistry;
 use Tomaj\NetteApi\Input\EndpointTemplate;
@@ -108,6 +113,7 @@ use Tracy\ILogger;
  * @phpstan-type RateLimitValue string|Statement|list<string>|RateLimitDefinition
  * @phpstan-type EndpointValue string|Statement|false|null
  * @phpstan-type AuthorizeValue array{role: string|null, resource: string|null, privilege: string|null}
+ * @phpstan-type IdempotencyValue bool|array{ttl: int|string|null, required: bool|null}
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
  * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
  * @phpstan-type Config object{
@@ -123,11 +129,12 @@ use Tracy\ILogger;
  *     rateLimiting: object{storage: ServiceValue, redis: ServiceValue|null, prefix: string, clock: ServiceValue|null, logger: ServiceValue|null},
  *     pagination: PaginationValue,
  *     deprecation: object{gone: bool},
+ *     idempotency: object{storage: ServiceValue|null, redis: ServiceValue|null, prefix: string, ttl: int|string, lockTtl: int|string, required: bool, methods: list<string>|null},
  *     security: object{identityResolver: ServiceValue|null, authorizator: ServiceValue|null},
- *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null},
+ *     defaults: object{authorization: ServiceValue|null, rateLimit: RateLimitValue|null, idempotency: bool},
  *     openapi: OpenApiConfig,
  *     discovery: object{paths: list<string>, namespace: string|null},
- *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, authorize: list<AuthorizeValue>, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>, deprecation: object{since: string|\DateTimeInterface, sunset: string|\DateTimeInterface|null, link: string|null, replacement: string|null}|null}>
+ *     endpoints: list<object{method: string, version: string|int|float, package: string, action: string|null, handler: ServiceValue, authorization: EndpointValue, authorize: list<AuthorizeValue>, rateLimit: RateLimitValue|false|null, middlewares: list<string|Statement>, deprecation: object{since: string|\DateTimeInterface, sunset: string|\DateTimeInterface|null, link: string|null, replacement: string|null}|null, idempotency: IdempotencyValue|null}>
  * }
  */
 final class NetteApiExtension extends CompilerExtension
@@ -143,6 +150,15 @@ final class NetteApiExtension extends CompilerExtension
     ];
 
     private const array RATE_LIMIT_STORAGES = ['cache', 'memory', 'redis'];
+
+    private const array IDEMPOTENCY_STORAGES = ['cache', 'memory', 'redis'];
+
+    private const array IDEMPOTENCY_METHODS = ['POST', 'PATCH'];
+
+    /** the methods that change something, a repeated GET needs no key */
+    private const array IDEMPOTENT_METHODS = ['POST', 'PATCH', 'PUT', 'DELETE'];
+
+    private const array SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
     private const array REDIS_CLIENTS = [\Redis::class, \RedisCluster::class, PredisClientInterface::class, RedisClientInterface::class];
 
@@ -211,6 +227,7 @@ final class NetteApiExtension extends CompilerExtension
             'resource' => Expect::string()->nullable()->default(null),
             'privilege' => Expect::string()->nullable()->default(null),
         ])->castTo('array');
+        $interval = static fn (): Schema => Expect::anyOf(Expect::int(), Expect::string());
 
         return new ConfigSchema(Expect::structure([
             'outputConfigurator' => $service()->nullable()->default(null),
@@ -274,6 +291,16 @@ final class NetteApiExtension extends CompilerExtension
             'deprecation' => Expect::structure([
                 'gone' => Expect::bool(false),
             ]),
+            'idempotency' => Expect::structure([
+                'storage' => $service()->nullable()->default(null),
+                'redis' => $service()->nullable()->default(null),
+                'prefix' => Expect::string(RedisIdempotencyStorage::PREFIX),
+                'ttl' => $interval()->default(IdempotencyPolicy::DEFAULT_TTL),
+                'lockTtl' => $interval()->default(IdempotencyPolicy::DEFAULT_LOCK_TTL),
+                'required' => Expect::bool(false),
+                // null and not a default list: nette/schema would add the methods of the project to the default ones
+                'methods' => Expect::listOf('string')->nullable()->default(null),
+            ]),
             'security' => Expect::structure([
                 'identityResolver' => $service()->nullable()->default(null),
                 'authorizator' => $service()->nullable()->default(null),
@@ -281,6 +308,7 @@ final class NetteApiExtension extends CompilerExtension
             'defaults' => Expect::structure([
                 'authorization' => $service()->nullable()->default(null),
                 'rateLimit' => $rateLimit()->nullable()->default(null),
+                'idempotency' => Expect::bool(false),
             ]),
             'openapi' => Expect::structure([
                 'export' => Expect::string()->nullable()->default(null),
@@ -325,6 +353,10 @@ final class NetteApiExtension extends CompilerExtension
                     'link' => Expect::string()->nullable()->default(null),
                     'replacement' => Expect::string()->nullable()->default(null),
                 ]), null)->default(null),
+                'idempotency' => Expect::anyOf(Expect::bool(), Expect::structure([
+                    'ttl' => $interval()->nullable()->default(null),
+                    'required' => Expect::bool()->nullable()->default(null),
+                ])->castTo('array'))->nullable()->default(null),
             ])),
         ]));
     }
@@ -402,6 +434,8 @@ final class NetteApiExtension extends CompilerExtension
         if ($config->defaults->rateLimit !== null) {
             $this->rateLimit($config->defaults->rateLimit, 'api.defaults.rateLimit', 'default');
         }
+        // checked here too, so a typo fails even before any endpoint is idempotent
+        $this->idempotencySettings();
 
         foreach ($config->endpoints as $index => $endpoint) {
             $version = $this->checkedVersion($endpoint->version, sprintf('api.endpoints[%d].version', $index));
@@ -417,6 +451,7 @@ final class NetteApiExtension extends CompilerExtension
                 $endpoint->middlewares,
                 $endpoint->deprecation === null ? null : $this->deprecation($endpoint->deprecation, sprintf('api.endpoints[%d].deprecation', $index)),
                 self::rules($endpoint->authorize, sprintf('api.endpoints[%d].authorize', $index)),
+                $endpoint->idempotency,
             ));
         }
 
@@ -723,8 +758,9 @@ final class NetteApiExtension extends CompilerExtension
 
         $this->discoverEndpoints();
 
+        $idempotent = false;
         foreach ($this->endpoints->all() as $endpoint) {
-            $decider->addSetup('addApi', [
+            $arguments = [
                 new Statement(EndpointIdentifier::class, [$endpoint->method, $endpoint->version, $endpoint->package, $endpoint->action]),
                 $this->handlerService($endpoint),
                 $this->endpointAuthorization($endpoint)
@@ -736,7 +772,20 @@ final class NetteApiExtension extends CompilerExtension
                     array_keys($endpoint->middlewares),
                 ),
                 $endpoint->deprecation === null ? null : new Statement(Deprecation::class, $endpoint->deprecation->arguments()),
-            ]);
+            ];
+            $idempotency = $this->endpointIdempotency($endpoint);
+            if ($idempotency !== null) {
+                $arguments[] = $idempotency;
+                $idempotent = true;
+            }
+            $decider->addSetup('addApi', $arguments);
+        }
+
+        // before the storage: redis without storage: redis is a forgotten key, not a missing cache
+        $this->checkIdempotencyRedisSettings();
+        if ($idempotent || $config->idempotency->storage !== null) {
+            // the storage is created on the first request that has an Idempotency-Key header, not with the presenter
+            $presenter->addSetup('setIdempotencyStorage', [new Literal('fn() => $this->getService(?)', [$this->idempotencyStorage()])]);
         }
 
         foreach ($this->rateLimitChecks as $check) {
@@ -1449,6 +1498,175 @@ final class NetteApiExtension extends CompilerExtension
     }
 
     /**
+     * api.idempotency: the intervals and the methods, checked while the container is compiled
+     *
+     * @return array{ttl: int, lockTtl: int, methods: list<string>}
+     */
+    private function idempotencySettings(): array
+    {
+        $idempotency = $this->config()->idempotency;
+        try {
+            $ttl = Interval::toSeconds($idempotency->ttl, 'api.idempotency.ttl');
+            $lockTtl = Interval::toSeconds($idempotency->lockTtl, 'api.idempotency.lockTtl');
+        } catch (\InvalidArgumentException $e) {
+            throw new InvalidConfigurationException($e->getMessage(), previous: $e);
+        }
+        if ($idempotency->methods === []) {
+            throw new InvalidConfigurationException('api.idempotency.methods is an empty list, so no endpoint could be idempotent. List the methods, for example methods: [POST, PATCH], or remove the option.');
+        }
+        $methods = [];
+        foreach ($idempotency->methods ?? self::IDEMPOTENCY_METHODS as $index => $method) {
+            $upper = strtoupper($method);
+            $methods[] = $upper;
+            if (!in_array($upper, self::IDEMPOTENT_METHODS, true)) {
+                throw new InvalidConfigurationException(sprintf(
+                    "api.idempotency.methods[%d] '%s' is not a method an Idempotency-Key is used with.%s Use %s, for example methods: [POST, PATCH].",
+                    $index,
+                    $method,
+                    // GET is two letters from PUT, but it is not a typo of it
+                    in_array($upper, self::SAFE_METHODS, true)
+                        ? sprintf(' A %s request is safe to repeat without one.', $upper)
+                        : Hint::didYouMean($upper, self::IDEMPOTENT_METHODS),
+                    Hint::quoted(self::IDEMPOTENT_METHODS),
+                ));
+            }
+        }
+
+        return ['ttl' => $ttl, 'lockTtl' => $lockTtl, 'methods' => $methods];
+    }
+
+    /**
+     * The IdempotencyPolicy of an endpoint: its own idempotency, or api.defaults.idempotency for the methods of api.idempotency.methods
+     */
+    private function endpointIdempotency(EndpointDefinition $endpoint): ?Statement
+    {
+        $settings = $this->idempotencySettings();
+        $allowed = in_array($endpoint->method, $settings['methods'], true);
+        $value = $endpoint->idempotency ?? ($this->config()->defaults->idempotency && $allowed);
+        if ($value === false) {
+            return null;
+        }
+        if (!in_array($endpoint->method, self::IDEMPOTENT_METHODS, true)) {
+            throw new InvalidConfigurationException(sprintf(
+                'Endpoint %s (%s) is idempotent, but an Idempotency-Key is used only with %s: a %s request is safe to repeat without one. Remove the idempotency of the endpoint. #[Idempotent] applies to every route of its class, so keep the routes of other methods in another handler class.',
+                $endpoint->describe(),
+                $endpoint->source,
+                implode(', ', self::IDEMPOTENT_METHODS),
+                $endpoint->method,
+            ));
+        }
+        if (!$allowed) {
+            throw new InvalidConfigurationException(sprintf(
+                'Endpoint %s (%s) is idempotent, but its method is not in api.idempotency.methods (%s). Add the method there, for example idempotency: {methods: [%s]}, or remove the idempotency of the endpoint.',
+                $endpoint->describe(),
+                $endpoint->source,
+                implode(', ', $settings['methods']),
+                implode(', ', [...$settings['methods'], $endpoint->method]),
+            ));
+        }
+
+        $class = $this->authorizationClass($endpoint);
+        // an interface type of a service is not known, the service can still implement the identity
+        if ($class !== null && class_exists($class) && !is_a($class, AuthorizationIdentityInterface::class, true) && !is_a($class, NoAuthorization::class, true)) {
+            throw new InvalidConfigurationException(sprintf(
+                'Endpoint %s (%s) is idempotent, but its authorization %s does not implement %s, so the kept response of one caller could not be told from the response of another. Implement getIdentity() in the authorization (BearerTokenAuthorization returns the token), or remove the idempotency of the endpoint.',
+                $endpoint->describe(),
+                $endpoint->source,
+                $class,
+                AuthorizationIdentityInterface::class,
+            ));
+        }
+
+        $options = is_array($value) ? $value : [];
+        try {
+            $ttl = isset($options['ttl']) ? Interval::toSeconds($options['ttl'], sprintf('The idempotency ttl of endpoint %s (%s)', $endpoint->describe(), $endpoint->source)) : $settings['ttl'];
+        } catch (\InvalidArgumentException $e) {
+            throw new InvalidConfigurationException($e->getMessage(), previous: $e);
+        }
+
+        return new Statement(IdempotencyPolicy::class, [$ttl, $options['required'] ?? $this->config()->idempotency->required, $settings['lockTtl']]);
+    }
+
+    /**
+     * The storage of the idempotency keys: api.idempotency.storage, without it the storage service of the application,
+     * and without one the Nette cache. Returns the name of its service.
+     */
+    private function idempotencyStorage(): string
+    {
+        $builder = $this->getContainerBuilder();
+        $idempotency = $this->config()->idempotency;
+        if ($idempotency->storage === null) {
+            // a storage the application registers in its services section is used, like its own error handler or ip detector
+            $existing = array_map(strval(...), array_keys($builder->findByType(IdempotencyStorageInterface::class)));
+            if (count($existing) > 1) {
+                throw new InvalidConfigurationException(sprintf(
+                    'Services %s implement %s and api.idempotency.storage is not set, so the api extension does not know which one keeps the idempotency keys. Choose one, for example idempotency: {storage: @%s}.',
+                    Hint::quoted($existing),
+                    IdempotencyStorageInterface::class,
+                    $existing[0],
+                ));
+            }
+            if ($existing !== []) {
+                return $existing[0];
+            }
+        }
+        $storage = $idempotency->storage ?? 'cache';
+        $tempDir = $builder->parameters['tempDir'] ?? null;
+        $factory = match ($storage) {
+            'cache' => new Statement(NetteCacheIdempotencyStorage::class, [
+                // the lock files go to %tempDir% of the application, not to a temp directory shared with other users
+                'lockDirectory' => is_string($tempDir)
+                    ? $tempDir . '/nette-api-idempotency'
+                    : throw new InvalidConfigurationException('api.idempotency.storage cache (the default) keeps its lock files in %tempDir%, but the tempDir parameter is not set. Set it (nette/bootstrap does it for you), or choose another storage, for example idempotency: {storage: redis, redis: @redis}.'),
+            ]),
+            'memory' => new Statement(InMemoryIdempotencyStorage::class),
+            'redis' => new Statement(RedisIdempotencyStorage::class, [
+                $idempotency->redis === null
+                    ? throw new InvalidConfigurationException("api.idempotency.storage is redis, but api.idempotency.redis is not set. Add the Redis client service, for example idempotency: {storage: redis, redis: @redis} with services: {redis: Redis()} (ext-redis, call connect() in the setup) or Predis\Client('tcp://127.0.0.1:6379') (predis/predis).")
+                    : $this->redisClient($idempotency->redis, 'api.idempotency.redis'),
+                $idempotency->prefix,
+            ]),
+            default => is_string($storage) && !str_starts_with($storage, '@') && !class_exists($storage)
+                ? throw new InvalidConfigurationException(sprintf(
+                    "api.idempotency.storage '%s' is not known.%s Use cache (Nette cache, the default, atomic only on one server), memory (one PHP process only, for tests), redis (atomic, needs idempotency.redis), @service or a class implementing %s.",
+                    $storage,
+                    Hint::didYouMean($storage, self::IDEMPOTENCY_STORAGES),
+                    IdempotencyStorageInterface::class,
+                ))
+                : $this->service($storage, [], 'api.idempotency.storage', IdempotencyStorageInterface::class),
+        };
+        if ($storage === 'cache' && $builder->findByType(CacheStorage::class) === []) {
+            throw new InvalidConfigurationException(sprintf(
+                'The idempotent endpoints use api.idempotency.storage cache (the default), but no %s service exists. Register the cache extension (extensions: {cache: Nette\Bridges\CacheDI\CacheExtension(%%tempDir%%)}, nette/bootstrap does it for you), or choose another storage, for example idempotency: {storage: redis, redis: @redis}.',
+                CacheStorage::class,
+            ));
+        }
+
+        $name = $this->prefix('idempotency.storage');
+        $builder->addDefinition($name)
+            ->setType(IdempotencyStorageInterface::class)
+            ->setFactory($factory)
+            ->setAutowired(false);
+
+        return $name;
+    }
+
+    /**
+     * api.idempotency.redis and prefix are read only by storage: redis, with another storage they would be ignored silently
+     */
+    private function checkIdempotencyRedisSettings(): void
+    {
+        $idempotency = $this->config()->idempotency;
+        if ($idempotency->storage !== 'redis' && ($idempotency->redis !== null || $idempotency->prefix !== RedisIdempotencyStorage::PREFIX)) {
+            throw new InvalidConfigurationException(sprintf(
+                'api.idempotency.%s is set, but it is used only with storage: redis and the storage is %s, so the keys would not be in Redis. Add storage: redis, or remove it.',
+                $idempotency->redis !== null ? 'redis' : 'prefix',
+                self::describe($idempotency->storage ?? 'cache'),
+            ));
+        }
+    }
+
+    /**
      * The built-in policy in a rate limit value that needs the identity, null when there is none or it is not known
      *
      * @param string|Statement|array<mixed> $value
@@ -1700,7 +1918,7 @@ final class NetteApiExtension extends CompilerExtension
             'redis' => new Statement(RedisStorage::class, [
                 $rateLimiting->redis === null
                     ? throw new InvalidConfigurationException("api.rateLimiting.storage is redis, but api.rateLimiting.redis is not set. Add the Redis client service, for example rateLimiting: {storage: redis, redis: @redis} with services: {redis: Redis()} (ext-redis, call connect() in the setup) or Predis\Client('tcp://127.0.0.1:6379') (predis/predis).")
-                    : $this->redisClient($rateLimiting->redis),
+                    : $this->redisClient($rateLimiting->redis, 'api.rateLimiting.redis'),
                 $rateLimiting->prefix,
             ]),
             default => is_string($storage) && !str_starts_with($storage, '@') && !class_exists($storage)
@@ -1725,19 +1943,22 @@ final class NetteApiExtension extends CompilerExtension
         return new Reference($name);
     }
 
-    private function redisClient(string|Statement $client): Statement|Reference
+    /**
+     * @param string $where the neon key of the client: api.rateLimiting.redis or api.idempotency.redis
+     */
+    private function redisClient(string|Statement $client, string $where): Statement|Reference
     {
         $class = $this->classOf($client);
         $expected = sprintf('Use @service with a Redis client, or a class: %s.', implode(', ', self::REDIS_CLIENTS));
-        $this->rateLimitChecks[] = function () use ($client, $expected): void {
+        $this->rateLimitChecks[] = function () use ($client, $expected, $where): void {
             $class = $this->classOf($client);
             if ($class !== null && !array_any(self::REDIS_CLIENTS, fn(string $type): bool => is_a($class, $type, true))) {
-                throw new InvalidConfigurationException(sprintf('api.rateLimiting.redis %s is %s, which is not a Redis client. %s', self::describe($client), $class, $expected));
+                throw new InvalidConfigurationException(sprintf('%s %s is %s, which is not a Redis client. %s', $where, self::describe($client), $class, $expected));
             }
         };
         if (is_string($client) && !str_starts_with($client, '@') && ($class === null || !class_exists($class) || new \ReflectionClass($class)->getName() !== ltrim($client, '\\'))) {
             // 'redis' without @ would be the class \Redis: a client without connect(), so every request would pass without a limit
-            throw new InvalidConfigurationException(sprintf("api.rateLimiting.redis '%s' is neither a @service nor a class, for a service write @%s. %s", $client, $client, $expected));
+            throw new InvalidConfigurationException(sprintf("%s '%s' is neither a @service nor a class, for a service write @%s. %s", $where, $client, $client, $expected));
         }
         if (is_string($client) && str_starts_with($client, '@')) {
             return new Reference(substr($client, 1));
