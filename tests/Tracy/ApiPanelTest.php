@@ -14,6 +14,8 @@ use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Response\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Nyholm\Psr7\Response;
+use Nyholm\Psr7\ServerRequest;
+use Tomaj\NetteApi\Response\NotModifiedResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
 use Tomaj\NetteApi\ValidationResult\ValidationResultInterface;
 use Tomaj\NetteApi\ValidationResult\ValidationResult;
@@ -1141,6 +1143,17 @@ final class ApiPanelTest extends TestCase
         $this->assertArrayNotHasKey('Body', $sections['Response']);
         $this->assertSame(['Params', 'Authorization', 'Handler', 'Output', 'Total'], array_keys($sections['Timing']));
         $this->assertMatchesRegularExpression('~^API GET /api/v1/articles 304 · ~', $this->tab());
+    }
+
+    public function testTheCachingHeadersOfTheResponseReplaceThoseOfAPhpSession(): void
+    {
+        $trace = new RequestTrace(new ServerRequest('GET', '/api/v1/articles'));
+        // what a PHP session makes Nette hold before the response is sent
+        $session = ['Cache-Control' => 'no-store, no-cache, must-revalidate', 'Pragma' => 'no-cache', 'Expires' => 'Thu, 19 Nov 1981 08:52:00 GMT'];
+
+        $trace->finish(new Response(304), $session, (new NotModifiedResponse())->withETag('v1')->withCacheControl(CacheControl::public()->maxAge(60)));
+
+        $this->assertSame(['ETag' => '"v1"', 'Cache-Control' => 'public, max-age=60'], $trace->responseHeaders);
     }
 
     public function testTheETagOfTheLibraryAnswers304WhenTheClientHasIt(): void

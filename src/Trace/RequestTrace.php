@@ -173,13 +173,17 @@ final class RequestTrace
         foreach ($psrResponse->getHeaders() as $name => $values) {
             $headers[$name] = implode(', ', $values);
         }
-        // send() of a response that carries validators sets these after the presenter returns, when it was not rendered into the PSR-7 answer
+        // send() of a response that was not rendered into the PSR-7 answer sets these after the presenter returns, over what Nette holds
         if ($response instanceof CacheableResponseInterface) {
-            $headers += array_filter([
+            if ($response->getCacheControl() !== null) {
+                // a PHP session sends these, send() deletes them
+                unset($headers['Pragma'], $headers['Expires']);
+            }
+            $headers = array_filter([
                 'ETag' => $response->getETag(),
                 'Last-Modified' => $response->getLastModified() === null ? null : HttpDate::format($response->getLastModified()),
                 'Cache-Control' => $response->getCacheControl()?->__toString(),
-            ], static fn (?string $value): bool => $value !== null);
+            ], static fn (?string $value): bool => $value !== null) + $headers;
         }
         // Nette sends the Content-Type of the response after the presenter returns
         if (method_exists($response, 'getContentType') && is_string($response->getContentType())) {
