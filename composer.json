@@ -28,7 +28,7 @@
         "tracy/tracy": "^2.10",
         "league/fractal": "^0.21",
         "tomaj/nette-bootstrap-form": "^2.1",
-        "justinrainbow/json-schema": "^6.0",
+        "justinrainbow/json-schema": "^6.3.1",
         "latte/latte": "^3.0.20",
         "psr/clock": "^1.0",
         "nyholm/psr7": "^1.8",
