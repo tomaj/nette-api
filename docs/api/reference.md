@@ -21,6 +21,7 @@ All classes live under `Tomaj\NetteApi`.
 | `Attribute\Authorization`, `Attribute\RateLimit` | authorization and rate limit of the attribute endpoints of a class (4.0.0) | [Attribute endpoints](/guide/attributes#authorization-and-rate-limit) |
 | `Attribute\DeprecatedEndpoint`, `Deprecation\Deprecation` | the announced end of the endpoints of a class, and its value for `addApi()` (4.0.0) | [Deprecation](/guide/deprecation) |
 | `Attribute\Authorize` | a role or ACL rule of `nette/security` for the endpoints of a handler class, repeatable (4.0.0) | [Roles and ACL](/guide/nette-security#the-rules) |
+| `Attribute\Idempotent` | the idempotency key of the attribute endpoints of a class (4.0.0) | [Attribute endpoints](/guide/attributes#idempotency) |
 | `Console\OpenApiExportCommand` | the `api:openapi:export` command, needs `symfony/console` (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `OpenApi\OpenApiExporter` | builds the OpenAPI document outside of a request (4.0.0) | [OpenAPI export and CI check](/guide/openapi-export) |
 | `DI\EndpointDefinition` | one endpoint for `NetteApiExtension::addEndpoint()` from another extension (4.0.0) | [DI extension](/guide/di-extension#can-another-extension-add-endpoints) |
@@ -76,6 +77,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | error responses | [Error handling](/guide/errors) |
 | `Error\GoneErrorHandlerInterface` | words the `410` of an endpoint after its sunset date (4.0.0) | [Deprecation](/guide/deprecation) |
 | `Error\ProblemDetailsErrorHandler`, `NegotiatingErrorHandler`, `ProblemDetails`, `Response\ProblemDetailsResponse` | RFC 9457 errors, 4.0.0 | [Problem Details](/guide/problem-details) |
+| `Error\IdempotencyErrorHandlerInterface`, `DefaultIdempotencyErrorHandler` | the `409` and `422` of an idempotency key, for your own error handler (4.0.0) | [Idempotency keys](/guide/idempotency#errors) |
 | `Pagination\OffsetPagination`, `CursorPagination`, `PaginationConfig` | page and cursor params, signed cursors, the `api: pagination:` settings, 4.0.0 | [Pagination](/guide/pagination) |
 | `Pagination\PaginatedResponse`, `PaginatedOutput`, `PaginationKeys`, `PaginationLinks` | the `data`, `meta` and `links` response, its OpenAPI output, key names and `Link` header, 4.0.0 | [Pagination](/guide/pagination) |
 | `Pagination\InvalidPaginationException` | a wrong `page`, `limit` or `cursor`, answered with `400`, 4.0.0 | [Pagination](/guide/pagination) |
@@ -96,6 +98,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `RateLimit\Storage\RateLimitStorageInterface`, `KeyValueStorage`, `InMemoryStorage`, `NetteCacheStorage`, `RedisStorage`, `LazyStorage`, `AlgorithmStep`, `StorageResult`, `RateLimitStorageException`, `Redis\RedisClientInterface`, `PhpRedisClient`, `PredisClient` | where the counters are kept, with the Redis clients (4.0.0) | [Rate limiting](/guide/rate-limit) |
 | `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | whose quota a request uses (4.0.0) | [Rate limiting](/guide/rate-limit) |
 | `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | interval parsing, the clock of the limiters and the identity of a caller (4.0.0) | [Rate limiting](/guide/rate-limit) |
+| `Idempotency\IdempotencyPolicy`, `IdempotencyStorageInterface`, `IdempotencyRecord`, `StoredResponse`, `IdempotencyStorageException`, `Storage\NetteCacheIdempotencyStorage`, `RedisIdempotencyStorage`, `InMemoryIdempotencyStorage` | how an endpoint answers a repeated `Idempotency-Key`, and where the first responses are kept (4.0.0) | [Idempotency keys](/guide/idempotency) |
 | `Exception\InvalidTokenException` | thrown by a token repository for a token that is not valid | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
 | `RateLimit\RateLimitInterface` (deprecated), `LegacyRateLimitAdapter`, `RateLimitResponse` | the 3.x rate limit; `RateLimitInterface` and its adapter are removed in 5.0 | [Rate limiting](/guide/rate-limit) |
 
@@ -112,6 +115,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Misc\CorsOriginAllowlist` | internal (`@internal`), used by `setCorsAllowedOrigins()`; may change | [CORS](/guide/cors#allowed-origins) |
 | `Misc\OpenApiTransform` | helpers for OpenAPI | [OpenAPI](/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
+| `OpenApi\IdempotencyResponseBuilderInterface` | for an own response builder: the `409`, `422` and `Idempotent-Replayed` of an idempotent endpoint (4.0.0) | [Idempotency keys](/guide/idempotency#openapi) |
 
 The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 

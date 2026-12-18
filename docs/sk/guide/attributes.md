@@ -1,6 +1,6 @@
 ---
 title: Endpointy z atribútov
-description: 'Endpointy Nette API zapísané PHP atribútmi na triede handlera: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization], #[Authorize], #[RateLimit] a #[DeprecatedEndpoint], ktoré nájde DI rozšírenie.'
+description: 'Endpointy Nette API zapísané PHP atribútmi na triede handlera: #[Get], #[Post], #[Put], #[Patch], #[Delete], #[Endpoint], #[Authorization], #[Authorize], #[RateLimit], #[DeprecatedEndpoint] a #[Idempotent], ktoré nájde DI rozšírenie.'
 ---
 
 # Endpointy z atribútov
@@ -158,6 +158,21 @@ Keď nie je nastavené `api: defaults: authorization:`, handler bez `#[Authoriza
 PHP atribúty berú iba konštantné hodnoty, takže `#[Authorization('App\MyAuth(%secret%)')]` nefunguje. Dajte autorizácii meno v `api: authorizations:` a použite meno.
 :::
 
+## Idempotencia
+
+`#[Idempotent]` odpovie na opakovanú požiadavku s rovnakou hlavičkou `Idempotency-Key` prvou odpoveďou, pre všetky endpointy triedy. Berie `ttl` a `required` endpointu, alebo `false`, ktoré vypne `api: defaults: idempotency:`; pozrite si [Idempotentné kľúče](/sk/guide/idempotency).
+
+```php
+use Tomaj\NetteApi\Attribute\Idempotent;
+use Tomaj\NetteApi\Attribute\Post;
+
+#[Post(1, 'payments')]
+#[Idempotent(ttl: '1 hour', required: true)]
+final class PaymentCreateHandler extends BaseHandler
+```
+
+Požiadavku `GET` je bezpečné opakovať aj bez kľúča, preto trieda s `#[Idempotent]` a routou `#[Get]` zastaví kompiláciu. Takú routu dajte do inej triedy handlera.
+
 ## Kde rozšírenie hľadá
 
 ### Adresáre
@@ -213,10 +228,10 @@ Každá správa hovorí, čo urobiť, väčšinou s príkladom. Najčastejšie:
 | `Class App\Api\Foo has an endpoint attribute, but it does not implement ...` | Atribút je na triede, ktorá nie je handler. |
 | `Class App\Api\Foo has an endpoint attribute, but it is abstract` | Atribúty sa nededia, dajte ich na každý konkrétny handler. |
 | `Attribute #[Get] on method App\Api\Foo::handle() is ignored` | Atribúty endpointov fungujú iba na triede. |
-| `Class App\Api\Foo has #[Authorization] but no route attribute` | `#[Authorization]`, `#[RateLimit]` a `#[DeprecatedEndpoint]` potrebujú na tej istej triede atribút cesty. |
+| `Class App\Api\Foo has #[Authorization] but no route attribute` | `#[Authorization]`, `#[RateLimit]`, `#[DeprecatedEndpoint]` a `#[Idempotent]` potrebujú na tej istej triede atribút cesty. |
 | `Endpoint in #[Get] on App\Api\Foo has an invalid version 'v1'` | `v` sa do URL pridá samo, napíšte `#[Get(1, 'users')]`. |
 | `Invalid endpoint attribute on App\Api\Foo (#[RateLimit] has both a rate limit name and options of an inline limit ...)` | Názov sa nedá kombinovať s `limit`, `interval`, `algorithm`, `key` ani `name`, ignorovali by sa. Použite jedno alebo druhé. |
-| `Invalid endpoint attribute on App\Api\Foo (Attribute "...\Authorization" must not be repeated)` | `#[Authorization]`, `#[RateLimit]` a `#[DeprecatedEndpoint]` môžu byť na triede iba raz. |
+| `Invalid endpoint attribute on App\Api\Foo (Attribute "...\Authorization" must not be repeated)` | `#[Authorization]`, `#[RateLimit]`, `#[DeprecatedEndpoint]` a `#[Idempotent]` môžu byť na triede iba raz. |
 | `Class App\Foo (...) found by api.discovery cannot be loaded` | Trieda dedí alebo implementuje triedu, ktorá neexistuje. Opravte `use` alebo názov, alebo obmedzte hľadanie cez `namespace:`. |
 | `Class App\Foo (...) found by api.discovery cannot be autoloaded.` | Opravte namespace alebo sekciu autoload v `composer.json`, alebo obmedzte hľadanie cez `namespace:`. |
 | `api.discovery.paths[0]: directory '...' does not exist.` | Preklep v ceste. Pre cestu relatívnu k aplikácii použite `%appDir%`. |
@@ -247,6 +262,7 @@ api:
 | `Authorize` (dá sa opakovať) | `role = null`, `resource = null`, `privilege = null`; treba rolu alebo zdroj |
 | `RateLimit` | `rateLimit`: meno, zoznam mien, `@service`, názov triedy alebo `false`; alebo `limit`, `interval`, `algorithm = 'slidingWindow'`, `key = 'ip'`, `name = null` |
 | `DeprecatedEndpoint` | `since`, `sunset = null`, `link = null`, `replacement = null` |
+| `Idempotent` | `enabled = true`, `ttl = null`, `required = null`; `false` ju vypne |
 
 ## Rozhodnutia v návrhu
 

@@ -21,8 +21,9 @@ use Tomaj\NetteApi\Response\ResponseInterface;
  * One instance serves one request.
  *
  * A response is rendered into PSR-7 when a middleware of the project can read it, or when a stage of the library needs
- * its headers or body (conditional requests and api: caching:). Otherwise the PSR-7 response only carries the status and
- * the headers that the stages of the library add, and the response itself is sent by Nette, once, as in 3.x.
+ * its headers or body (conditional requests, api: caching: and a request with an Idempotency-Key). Otherwise the PSR-7
+ * response only carries the status and the headers that the stages of the library add, and the response itself is sent
+ * by Nette, once, as in 3.x.
  */
 final class HttpBridge
 {

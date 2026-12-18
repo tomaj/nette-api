@@ -19,6 +19,7 @@ Every API request goes to one presenter, `Tomaj\NetteApi\Presenters\ApiPresenter
 | Handler | `ApiHandlerInterface`, usually `BaseHandler` or `TypedHandler` | Declares params (or a typed input DTO) and outputs, does the work. |
 | Authorization | `ApiAuthorizationInterface` | Says whether the request may run. |
 | Rate limit | `RateLimiterInterface` | Optional, per endpoint. |
+| Idempotency | `IdempotencyPolicy`, `IdempotencyStorageInterface` | Optional, per endpoint: a repeated request with the same `Idempotency-Key` gets the first response. |
 | Errors | `ErrorHandlerInterface`, `DefaultErrorHandler` | Turns failures into JSON responses. |
 | Output checks | `ConfiguratorInterface` | Decides whether outputs are validated and error details shown. |
 | Logger | `ApiLoggerInterface` | Optional, found in the DI container. |
@@ -32,7 +33,7 @@ The full order, with the code and the exit of every step, is on one page: [ApiPr
 <Diagram name="architecture-2" alt="Sequence of a POST request: authorization, then param errors (read before it) and the handler, each with its error branch through the error handler" />
 
 ::: warning Not every response is logged
-The rate limit, authorization and param error steps return early, so `429`, `401`, `400` and the `500` of a failing authorization never reach the logger. `404`, handler responses and handler or output errors are logged.
+The rate limit, authorization and param error steps return early, so `429`, `401`, the `400` of a param error and the `500` of a failing authorization never reach the logger. `404`, handler responses and handler or output errors are logged. So are the answers of an [idempotency key](/guide/idempotency), which come after the logging step: the kept response sent again, `409`, `422` and the `400` of a missing or invalid key.
 :::
 
 ## FAQ

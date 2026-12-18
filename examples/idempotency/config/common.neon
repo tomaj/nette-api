@@ -1,0 +1,48 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	# two callers; a key of one caller never meets the key of the other
+	apiTokens:
+		alice-token: '*'
+		bob-token: '*'
+
+services:
+	router: App\RouterFactory::create
+	# the OpenAPI handler makes the URLs of the endpoints with it
+	apiLink: Tomaj\NetteApi\Link\ApiLink
+	# what the handlers did, in one file shared by the workers of the web server
+	- App\Model\Ledger(%tempDir%/ledger.json)
+
+api:
+	idempotency:
+		# where the responses are kept: cache (the default, the Nette cache in %tempDir%), memory, redis or your own storage
+		storage: cache
+		# how long a response is sent again
+		ttl: 24 hours
+		# how long a request that never finished holds its key; longer than the slowest request
+		lockTtl: 5 minutes
+
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+
+	defaults:
+		authorization: token
+
+	# the endpoint with #[Idempotent] on the class
+	discovery:
+		paths: [%appDir%/Api/Discovered]
+
+	endpoints:
+		# a repeated request with the same Idempotency-Key gets the first response, the header is optional
+		- {method: POST, version: 1, package: orders, handler: App\Api\OrderCreateHandler, idempotency: true}
+		- {method: PATCH, version: 1, package: orders, handler: App\Api\OrderUpdateHandler, idempotency: true}
+		# its own ttl: a quote is sent again for two seconds only
+		- {method: POST, version: 1, package: quotes, handler: App\Api\QuoteCreateHandler, idempotency: {ttl: 2 seconds}}
+		# fails on the first attempt: a 500 is not kept, so the retry runs again
+		- {method: POST, version: 1, package: shipments, handler: App\Api\ShipmentCreateHandler, idempotency: true}
+		# no idempotency: the header is ignored
+		- {method: POST, version: 1, package: notes, handler: App\Api\NoteCreateHandler}
+		# how many times each handler ran
+		- {method: GET, version: 1, package: ledger, handler: App\Api\LedgerHandler, authorization: false}
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler, authorization: false}

@@ -19,6 +19,7 @@ Každá API požiadavka ide do jedného presentera, `Tomaj\NetteApi\Presenters\A
 | Handler | `ApiHandlerInterface`, zvyčajne `BaseHandler` alebo `TypedHandler` | Deklaruje parametre (alebo typované vstupné DTO) a výstupy, robí samotnú prácu. |
 | Autorizácia | `ApiAuthorizationInterface` | Rozhodne, či požiadavka smie bežať. |
 | Obmedzenie požiadaviek | `RateLimiterInterface` | Voliteľné, pre každý endpoint. |
+| Idempotencia | `IdempotencyPolicy`, `IdempotencyStorageInterface` | Voliteľná, pre každý endpoint: opakovaná požiadavka s rovnakým `Idempotency-Key` dostane prvú odpoveď. |
 | Chyby | `ErrorHandlerInterface`, `DefaultErrorHandler` | Zmení zlyhania na JSON odpovede. |
 | Kontrola výstupov | `ConfiguratorInterface` | Rozhodne, či sa výstupy validujú a zobrazujú detaily chýb. |
 | Logger | `ApiLoggerInterface` | Voliteľný, hľadá sa v DI kontajneri. |
@@ -32,7 +33,7 @@ Celé poradie s kódom a výstupom každého kroku je na jednej stránke: [Sprac
 <Diagram name="architecture-2" alt="Priebeh POST požiadavky: autorizácia, potom chyby parametrov (načítaných pred ňou) a handler, každý s chybovou vetvou cez error handler" />
 
 ::: warning Nie každá odpoveď sa loguje
-Kroky obmedzenia požiadaviek, autorizácie a chýb parametrov skončia predčasne, takže `429`, `401`, `400` a `500` zo zlyhanej autorizácie sa k loggeru nedostanú. `404`, odpovede handlera a chyby handlera alebo výstupu sa logujú.
+Kroky obmedzenia požiadaviek, autorizácie a chýb parametrov skončia predčasne, takže `429`, `401`, `400` pri chybe parametrov a `500` zo zlyhanej autorizácie sa k loggeru nedostanú. `404`, odpovede handlera a chyby handlera alebo výstupu sa logujú. Logujú sa aj odpovede [idempotentného kľúča](/sk/guide/idempotency), ktoré prichádzajú až po kroku logovania: znova poslaná uchovaná odpoveď, `409`, `422` a `400` pri chýbajúcom alebo neplatnom kľúči.
 :::
 
 ## Časté otázky

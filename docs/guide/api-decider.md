@@ -18,7 +18,8 @@ public function addApi(
     ApiAuthorizationInterface $apiAuthorization,
     RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(),
     array $middlewares = [],
-    ?Deprecation $deprecation = null
+    ?Deprecation $deprecation = null,
+    ?IdempotencyPolicy $idempotency = null
 ): self
 ```
 
@@ -35,6 +36,8 @@ services:
 ```
 
 The 4th argument is the rate limit, `null` means none. Left out, an autowired `RateLimitInterface` service of 3.x is used, with more of them `addApi()` throws a `LogicException` that names them; a `RateLimiterInterface` is not autowired. See [Rate limiting](/guide/rate-limit#without-the-di-extension).
+
+The 5th argument is the list of the [PSR-15 middlewares](/guide/middlewares) of the endpoint, the 6th its [deprecation](/guide/deprecation). The 7th is its `IdempotencyPolicy`: with it a repeated request that has the same `Idempotency-Key` header gets the first response, see [Idempotency keys](/guide/idempotency#without-the-di-extension).
 
 ## EndpointIdentifier
 

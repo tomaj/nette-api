@@ -16,7 +16,7 @@ use Tracy\Debugger;
 /**
  * Legacy error format: {"status": "error", "message": ...}
  */
-final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
+final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface, IdempotencyErrorHandlerInterface
 {
     public function __construct(private ConfiguratorInterface $outputConfigurator)
     {
@@ -89,6 +89,18 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
     public function handlePreconditionFailed(): JsonApiResponse
     {
         return new JsonApiResponse(Response::S412_PreconditionFailed, ['status' => 'error', 'message' => 'precondition failed']);
+    }
+
+    #[\Override]
+    public function handleIdempotencyConflict(): JsonApiResponse
+    {
+        return new DefaultIdempotencyErrorHandler()->handleIdempotencyConflict();
+    }
+
+    #[\Override]
+    public function handleIdempotencyMismatch(): JsonApiResponse
+    {
+        return new DefaultIdempotencyErrorHandler()->handleIdempotencyMismatch();
     }
 
     private function internalError(Throwable $exception): JsonApiResponse
