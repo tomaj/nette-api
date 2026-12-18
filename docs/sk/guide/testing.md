@@ -149,6 +149,7 @@ $request->send()->assertOk();
 ## Rozdiely oproti webovému serveru
 
 * Parametre čítajú to, čo pošle tester. Váš vlastný kód, ktorý sám volá `filter_input()`, `getallheaders()` alebo číta `php://input`, z toho nič neuvidí.
+* Odpoveď na `HEAD` si v testeri necháva telo, pri `GET` endpointe telo odpovede na `GET`, hoci webový server žiadne neposiela.
 * Odpoveď obsahuje hlavičky odpovede API. Hlavičky, ktoré PHP pridáva samo, napríklad predvolený `Content-Type`, v nej nie sú, rovnako ako hlavičky zapísané priamo do služby `http.response`: `Access-Control-Allow-Headers` z globálneho CORS preflightu (`enableGlobalPreflight()`, `api: cors: preflight`), hlavičky zo sekcie `http:` z Nette alebo hlavičky handlera, ktorý si vyžiada `IResponse`.
 * Schéma `401` v OpenAPI špecifikácii vymenúva len niektoré správy ([#217](https://github.com/tomaj/nette-api/issues/217)), takže `assertMatchesOpenApi()` zlyhá na `401` s inou správou, napríklad pri neznámom tokene.
 

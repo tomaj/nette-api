@@ -149,6 +149,7 @@ $request->send()->assertOk();
 ## Differences from a web server
 
 * Params read what the tester sends. Your own code that calls `filter_input()`, `getallheaders()` or reads `php://input` itself sees nothing of it.
+* A `HEAD` response keeps its body, for a `GET` endpoint the body of `GET`, though a web server sends none.
 * The response has the headers of the API response. Headers that PHP adds on its own, such as a default `Content-Type`, are not in it, and neither are headers written straight to the `http.response` service: `Access-Control-Allow-Headers` of the global CORS preflight (`enableGlobalPreflight()`, `api: cors: preflight`), Nette's `http:` headers, or those of a handler that injects `IResponse`.
 * The `401` schema of the OpenAPI spec lists only some messages ([#217](https://github.com/tomaj/nette-api/issues/217)), so `assertMatchesOpenApi()` fails on a `401` with another one, for example an unknown token.
 
