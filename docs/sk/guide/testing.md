@@ -114,6 +114,8 @@ Každá asercia vráti odpoveď, takže sa dajú reťaziť. Neúspešná ukáže
 | `InMemoryRateLimitStorage` | úložiska [limitov](/sk/guide/rate-limit), takže test nevidí požiadavky iného testu |
 | `FrozenClock` | hodín limiterov; posúva sa cez `set()` a `advance()` |
 
+[Idempotentný endpoint](/sk/guide/idempotency) si predvolene drží kľúče v Nette cache vašej aplikácie, takže neskorší test, ktorý zopakuje `Idempotency-Key`, dostane uloženú odpoveď a handler sa nespustí. V `tests.neon` nastavte `api: idempotency: storage: memory`.
+
 Všetky sú v `Tomaj\NetteApi\Testing`. S kontajnerom ich dosaďte namiesto svojich služieb:
 
 ```yaml

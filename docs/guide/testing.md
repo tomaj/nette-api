@@ -114,6 +114,8 @@ Every assertion returns the response, so they chain. A failed one shows the requ
 | `InMemoryRateLimitStorage` | the [rate limit](/guide/rate-limit) storage, so no test sees the requests of another one |
 | `FrozenClock` | the clock of the limiters; it moves with `set()` and `advance()` |
 
+An [idempotent endpoint](/guide/idempotency) keeps its keys in the Nette cache of your application by default, so a later test that repeats an `Idempotency-Key` gets the kept response and the handler does not run. Set `api: idempotency: storage: memory` in `tests.neon`.
+
 All are in `Tomaj\NetteApi\Testing`. With a container, put them in place of your services:
 
 ```yaml
