@@ -63,7 +63,7 @@ $decider->addApi(new EndpointIdentifier('GET', 1, 'users'), new UsersHandler(), 
 $response = ApiTester::fromApiDecider($decider)->get('/v1/users')->send();
 ```
 
-Tu nie je router, takže cesta je `/v<version>/<package>[/<apiAction>][/<params>]`. Ak nepoužívate predvolený error handler a konfigurátor výstupu, odovzdajte svoje ako druhý a tretí argument.
+Tu nie je router, takže cesta je `/v<version>/<package>[/<apiAction>][/<params>]`. Ak nepoužívate predvolený error handler a konfigurátor výstupu, odovzdajte svoje ako druhý a tretí argument. Idempotentné kľúče idempotentného endpointu si tester drží v pamäti, takže opakovaný `send()` dostane takú odpoveď ako na serveri.
 
 ## Požiadavka
 

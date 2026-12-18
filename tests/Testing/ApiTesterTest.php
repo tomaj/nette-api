@@ -23,6 +23,9 @@ use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
 use Tomaj\NetteApi\Handlers\EchoHandler;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
+use Tomaj\NetteApi\Response\ProblemDetailsResponse;
+use Tomaj\NetteApi\Testing\RecordingErrorHandler;
 use Tomaj\NetteApi\Misc\IpDetector;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
 use Tomaj\NetteApi\Params\GetInputParam;
@@ -639,6 +642,36 @@ final class ApiTesterTest extends TestCase
         $this->api->get('/v1/logger')->send()->assertOk();
 
         $this->assertSame($logger, $handler->logger);
+    }
+
+    /**
+     * Issue #199 (the real pipeline): an idempotent endpoint answers a repeated request as on a server, for asUser() too
+     */
+    public function testRepeatedRequestWithTheSameIdempotencyKeyIsReplayedPerUser(): void
+    {
+        $configurator = new DebuggerConfigurator();
+        $api = ApiTester::fromApiDecider($this->decider, new ProblemDetailsErrorHandler($configurator, 'https://example.com/problems'), $configurator);
+        $this->decider->addApi(new EndpointIdentifier('POST', 1, 'article'), new ArticleHandler(), new BearerTokenAuthorization(new FakeTokenRepository(), new IpDetector()), idempotency: new IdempotencyPolicy());
+        $request = $api->post('/v1/article?id=1')->withHeader('Idempotency-Key', 'key-1')->withJson(['title' => 'Hello']);
+
+        $this->assertArrayNotHasKey('Idempotent-Replayed', $request->asUser(7)->send()->assertOk()->headers());
+        $request->asUser(7)->send()->assertOk()->assertHeader('Idempotent-Replayed', 'true')->assertMatchesOpenApi();
+        $this->assertArrayNotHasKey('Idempotent-Replayed', $request->asUser(8)->send()->assertOk()->headers());
+        $request->asUser(7)->withJson(['title' => 'Bye'])->send()
+            ->assertProblem(422, type: 'https://example.com/problems/' . ProblemDetailsErrorHandler::TYPE_IDEMPOTENCY_MISMATCH);
+    }
+
+    /**
+     * Issue #199 (the real pipeline): the 409 of a request that still runs is in the format of the application
+     */
+    public function testConflictOfAnIdempotencyKeyIsAnsweredByTheErrorHandlerOfTheApplication(): void
+    {
+        $handler = new RecordingErrorHandler(new ProblemDetailsErrorHandler(new DebuggerConfigurator()));
+
+        $response = $handler->handleIdempotencyConflict();
+
+        $this->assertInstanceOf(ProblemDetailsResponse::class, $response);
+        $this->assertSame(409, $response->getCode());
     }
 
     private function add(string $method, string $package, ApiHandlerInterface $handler): void

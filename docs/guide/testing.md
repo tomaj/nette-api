@@ -63,7 +63,7 @@ $decider->addApi(new EndpointIdentifier('GET', 1, 'users'), new UsersHandler(), 
 $response = ApiTester::fromApiDecider($decider)->get('/v1/users')->send();
 ```
 
-There is no router here, so the path is `/v<version>/<package>[/<apiAction>][/<params>]`. Pass your own error handler and output configurator as the second and third argument when the defaults are not what you use.
+There is no router here, so the path is `/v<version>/<package>[/<apiAction>][/<params>]`. Pass your own error handler and output configurator as the second and third argument when the defaults are not what you use. Idempotency keys of an idempotent endpoint are kept in the memory of the tester, so a repeated `send()` is answered as on a server.
 
 ## The request
 

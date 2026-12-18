@@ -15,6 +15,7 @@ use Nette\Http\UrlScript;
 use Nette\Routing\Router;
 use Tracy\Debugger;
 use Tracy\Logger;
+use Tomaj\NetteApi\Idempotency\Storage\InMemoryIdempotencyStorage;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
@@ -101,13 +102,16 @@ final readonly class ApiTester
         $container = TestContainer::create($httpRequest);
         $outputConfigurator ??= new DebuggerConfigurator();
         $errorHandler ??= new DefaultErrorHandler($outputConfigurator);
-        $presenter = static function () use ($apiDecider, $errorHandler, $outputConfigurator, $container): ApiPresenter {
+        // one for the tester, a repeated request finds the response of the first
+        $idempotency = new InMemoryIdempotencyStorage();
+        $presenter = static function () use ($apiDecider, $errorHandler, $outputConfigurator, $container, $idempotency): ApiPresenter {
             $presenter = new ApiPresenter();
             $presenter->apiDecider = $apiDecider;
             $presenter->response = new HttpResponse();
             $presenter->context = $container;
             $presenter->outputConfigurator = $outputConfigurator;
             $presenter->errorHandler = $errorHandler;
+            $presenter->setIdempotencyStorage($idempotency);
             return $presenter;
         };
 
@@ -289,6 +293,7 @@ final readonly class ApiTester
             $api->getRateLimit(),
             $api->getMiddlewares(),
             $api->getDeprecation(),
+            $api->getIdempotency(),
         );
     }
 

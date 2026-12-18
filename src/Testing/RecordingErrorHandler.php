@@ -7,9 +7,11 @@ namespace Tomaj\NetteApi\Testing;
 use Throwable;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
+use Tomaj\NetteApi\Error\DefaultIdempotencyErrorHandler;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Error\GoneErrorHandlerInterface;
 use Tomaj\NetteApi\Error\GoneResponse;
+use Tomaj\NetteApi\Error\IdempotencyErrorHandlerInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
 
@@ -19,7 +21,7 @@ use Tomaj\NetteApi\Response\ResponseInterface;
  *
  * @internal
  */
-final class RecordingErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
+final class RecordingErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface, IdempotencyErrorHandlerInterface
 {
     /** @var array<array-key, mixed> */
     private array $inputErrors = [];
@@ -104,6 +106,18 @@ final class RecordingErrorHandler implements ErrorHandlerInterface, GoneErrorHan
     public function handleGone(EndpointInterface $endpoint): ResponseInterface
     {
         return GoneResponse::of($this->errorHandler, $endpoint);
+    }
+
+    #[\Override]
+    public function handleIdempotencyConflict(): ResponseInterface
+    {
+        return DefaultIdempotencyErrorHandler::of($this->errorHandler)->handleIdempotencyConflict();
+    }
+
+    #[\Override]
+    public function handleIdempotencyMismatch(): ResponseInterface
+    {
+        return DefaultIdempotencyErrorHandler::of($this->errorHandler)->handleIdempotencyMismatch();
     }
 
     #[\Override]
