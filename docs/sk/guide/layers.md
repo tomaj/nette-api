@@ -144,4 +144,4 @@ Obmedzenie požiadaviek, logger a výstupy sú voliteľné. Autorizácia je povi
 
 ### Ako otestujem jednu vrstvu?
 
-Každá je obyčajný objekt: zavolajte priamo `handle()`, `authorized()`, `ParamsProcessor` alebo `validate()`. Pozrite si [príklad testovania](/sk/examples/testing).
+Každá je obyčajný objekt: zavolajte priamo `handle()`, `authorized()`, `ParamsProcessor` alebo `validate()`.Ako otestovať celú požiadavku bez webového servera, opisuje [Testovanie API](/sk/guide/testing).

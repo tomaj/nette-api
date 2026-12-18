@@ -5,34 +5,26 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Api\ArticleDetailHandler;
-use App\Api\ArticleRepository;
-use PHPUnit\Framework\TestCase;
-use Tomaj\NetteApi\Response\JsonApiResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 
-/** The same check ApiPresenter does after handle(): one of outputs() has to accept the response. */
-final class OutputTest extends TestCase
+/** The responses keep the shape that clients and the OpenAPI spec were promised. */
+final class OutputTest extends ApiTestCase
 {
-    public function testEveryResponseMatchesAnOutput(): void
+    public function testArticleMatchesItsSchema(): void
     {
-        $handler = new ArticleDetailHandler(new ArticleRepository([1 => 'One']));
-
-        foreach (['1', '999'] as $id) {
-            $response = $handler->handle(['id' => $id]);
-            $accepted = false;
-            foreach ($handler->outputs() as $output) {
-                $accepted = $accepted || $output->validate($response)->isOk();
-            }
-            $this->assertTrue($accepted, "response for id $id matches no output");
-        }
+        $this->api()->get('/api/v1/articles?id=1')
+            ->withToken('test-token')
+            ->send()
+            ->assertJsonMatchesSchema(ArticleDetailHandler::class);
     }
 
-    public function testWrongShapeIsRejected(): void
+    #[TestWith([1])]
+    #[TestWith([999])]
+    public function testResponseIsInTheOpenApiSpec(int $id): void
     {
-        $handler = new ArticleDetailHandler(new ArticleRepository());
-        $wrong = new JsonApiResponse(200, ['id' => '1', 'title' => 'One', 'extra' => true]);
-
-        foreach ($handler->outputs() as $output) {
-            $this->assertFalse($output->validate($wrong)->isOk());
-        }
+        $this->api()->get("/api/v1/articles?id=$id")
+            ->withToken('test-token')
+            ->send()
+            ->assertMatchesOpenApi();
     }
 }

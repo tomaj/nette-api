@@ -52,6 +52,14 @@ final class AclAuthorization implements IdentityAuthorizationInterface, Authoriz
         $this->rules = $accepted;
     }
 
+    /**
+     * The same rules on another authorization, for example the signed-in user of a test
+     */
+    public function withAuthorization(IdentityAuthorizationInterface $authorization): self
+    {
+        return new self($authorization, $this->rules, $this->authorizator);
+    }
+
     #[\Override]
     public function authorized(): bool
     {

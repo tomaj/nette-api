@@ -1,10 +1,10 @@
 {
     "name": "acme/testing-api",
-    "description": "Unit tests of tomaj/nette-api handlers, params, outputs and authorization with PHPUnit",
+    "description": "Tests of tomaj/nette-api endpoints with PHPUnit and ApiTester, without a web server",
     "type": "project",
     "require": {
-        "php": ">=8.3",
-        "tomaj/nette-api": "^3.6",
+        "php": ">=8.4",
+        "tomaj/nette-api": "^4.0",
         "nette/bootstrap": "^3.2"
     },
     "autoload": {
@@ -13,7 +13,7 @@
         }
     },
     "require-dev": {
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^12.0 || ^13.0"
     },
     "autoload-dev": {
         "psr-4": {

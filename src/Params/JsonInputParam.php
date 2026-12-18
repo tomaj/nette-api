@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Params;
 
+use Tomaj\NetteApi\Input\RequestInput;
 use Exception;
 use Nette\Application\UI\Form;
 use Nette\Forms\Controls\BaseControl;
@@ -33,7 +34,7 @@ class JsonInputParam extends InputParam
     #[\Override]
     public function getValue(): mixed
     {
-        $input = $this->rawInput = file_get_contents('php://input') ?: $this->default;
+        $input = $this->rawInput = RequestInput::rawContents() ?: $this->default;
 
         return json_decode(TypeHelper::toString($input), true);
     }
