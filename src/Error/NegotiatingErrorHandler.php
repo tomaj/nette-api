@@ -90,6 +90,12 @@ final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, G
         return $this->select()->handleUnsupportedMediaType($detail);
     }
 
+    #[\Override]
+    public function handlePreconditionFailed(): ResponseInterface
+    {
+        return $this->select()->handlePreconditionFailed();
+    }
+
     private function select(): ErrorHandlerInterface
     {
         $this->response->addHeader('Vary', 'Accept');

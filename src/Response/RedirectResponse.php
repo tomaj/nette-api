@@ -8,9 +8,10 @@ use Nette\Http\IRequest;
 use Nette\Http\IResponse;
 use Nette\SmartObject;
 
-class RedirectResponse implements ResponseInterface
+class RedirectResponse implements CacheableResponseInterface
 {
     use SmartObject;
+    use CacheableResponse;
 
     public function __construct(private string $url, private int $httpCode = IResponse::S302_FOUND)
     {
@@ -30,6 +31,7 @@ class RedirectResponse implements ResponseInterface
     #[\Override]
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
+        $this->sendCachingHeaders($httpResponse);
         $httpResponse->redirect($this->url, $this->httpCode);
     }
 }

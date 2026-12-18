@@ -1,0 +1,25 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+services:
+	router: App\RouterFactory::create
+	apiLink: Tomaj\NetteApi\Link\ApiLink
+	articles: App\Articles(%tempDir%/articles.json)
+
+api:
+	# validates output schemas unless APP_ENV is production
+	outputConfigurator: Tomaj\NetteApi\Output\Configurator\EnvConfigurator('APP_ENV', 'production')
+
+	caching:
+		# for every successful response whose endpoint sets no Cache-Control of its own
+		defaultCacheControl: no-store
+		# every 200 answer to GET and HEAD without an ETag gets one made of its body
+		autoETag: true
+
+	# GET and PUT /api/v1/articles/detail?id=1, GET /api/v1/articles/list
+	discovery:
+		paths: [%appDir%/Api]
+		namespace: App\Api
+
+	endpoints:
+		- {method: GET, version: 1, package: openapi, handler: Tomaj\NetteApi\Handlers\OpenApiHandler, authorization: false}

@@ -32,6 +32,7 @@ use Tomaj\NetteApi\Authorization\IdentityAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\IdentityResolverInterface;
 use Tomaj\NetteApi\Authorization\NetteUserAuthorization;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\Console\OpenApiExportCommand;
 use Tomaj\NetteApi\Deprecation\Deprecation;
 use Tomaj\NetteApi\EndpointIdentifier;
@@ -111,6 +112,7 @@ use Tracy\ILogger;
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
  * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
  * @phpstan-type Config object{
+ *     caching: object{defaultCacheControl: string|null, autoETag: bool},
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
  *     logger: ServiceValue|null,
@@ -274,6 +276,10 @@ final class NetteApiExtension extends CompilerExtension
             'deprecation' => Expect::structure([
                 'gone' => Expect::bool(false),
             ]),
+            'caching' => Expect::structure([
+                'defaultCacheControl' => Expect::string()->nullable()->default(null),
+                'autoETag' => Expect::bool(false),
+            ]),
             'security' => Expect::structure([
                 'identityResolver' => $service()->nullable()->default(null),
                 'authorizator' => $service()->nullable()->default(null),
@@ -354,6 +360,7 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         $this->addPagination($config->pagination);
+        $this->addCaching($config->caching);
         $this->loadSecurity($config->security);
 
         $policies = [];
@@ -658,6 +665,23 @@ final class NetteApiExtension extends CompilerExtension
     }
 
     /**
+     * api.caching: a service, so ApiPresenter and the OpenAPI spec read the same settings
+     *
+     * @param object{defaultCacheControl: string|null, autoETag: bool} $caching
+     */
+    private function addCaching(object $caching): void
+    {
+        try {
+            new CachingConfig($caching->defaultCacheControl, $caching->autoETag);
+        } catch (\InvalidArgumentException $exception) {
+            throw new InvalidConfigurationException('api.caching.defaultCacheControl: ' . $exception->getMessage() . ' Example: caching: {defaultCacheControl: no-store}.', previous: $exception);
+        }
+
+        $this->getContainerBuilder()->addDefinition($this->prefix('caching'))
+            ->setFactory(CachingConfig::class, [$caching->defaultCacheControl, $caching->autoETag]);
+    }
+
+    /**
      * "@name" becomes $container->getService('name'), because Nette turns a plain reference into
      * a non-autowired alias and ApiPresenter needs these services autowired.
      *
@@ -948,6 +972,10 @@ final class NetteApiExtension extends CompilerExtension
     {
         $this->checkCors($config->cors);
         $this->checkHeaders($config);
+
+        if ($config->caching->defaultCacheControl !== null || $config->caching->autoETag) {
+            $presenter->addSetup('setCaching', [new Reference($this->prefix('caching'))]);
+        }
 
         if ($config->cors->mode !== null) {
             $presenter->addSetup('setCorsHeader', [$config->cors->mode]);

@@ -11,9 +11,10 @@ use Nette\SmartObject;
 /**
  * An HTML page as the response of an endpoint, for example the API documentation of ScalarHandler
  */
-class HtmlApiResponse implements ResponseInterface
+class HtmlApiResponse implements CacheableResponseInterface
 {
     use SmartObject;
+    use CacheableResponse;
 
     public function __construct(private readonly int $code, private readonly string $html)
     {
@@ -34,6 +35,7 @@ class HtmlApiResponse implements ResponseInterface
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
         $httpResponse->setContentType('text/html', 'utf-8');
+        $this->sendCachingHeaders($httpResponse, $this->html);
         $httpResponse->setHeader('Content-Length', (string) strlen($this->html));
         echo $this->html;
     }

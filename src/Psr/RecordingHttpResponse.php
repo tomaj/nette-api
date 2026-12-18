@@ -17,7 +17,8 @@ use Nette\InvalidArgumentException;
  */
 final class RecordingHttpResponse implements IResponse
 {
-    private const string CACHE_OFF = 's-maxage=0, max-age=0, must-revalidate';
+    /** the Cache-Control of a response that sends setExpiration(null) */
+    public const string CACHE_OFF = 's-maxage=0, max-age=0, must-revalidate';
 
     private const string LONG_AGO = 'Mon, 23 Jan 1978 10:00:00 GMT';
 
