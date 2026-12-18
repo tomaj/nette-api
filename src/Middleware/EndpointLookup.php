@@ -23,7 +23,7 @@ final readonly class EndpointLookup implements RequestHandlerInterface
      * @param \Closure(ServerRequestInterface): Api $lookup
      * @param list<MiddlewareInterface> $globalMiddlewares
      * @param \Closure(string): list<MiddlewareInterface> $versionMiddlewares
-     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, input errors, log, conditional request
+     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, input errors, log, idempotency, conditional request
      * @param MiddlewareInterface $deprecation runs before the middlewares of the project, so every response of a deprecated endpoint has the headers
      */
     public function __construct(

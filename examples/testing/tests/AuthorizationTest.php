@@ -4,46 +4,31 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use PHPUnit\Framework\TestCase;
-use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
-use Tomaj\NetteApi\Misc\StaticIpDetector;
-use Tomaj\NetteApi\Misc\StaticTokenRepository;
-
-/** BearerTokenAuthorization reads $_SERVER['HTTP_AUTHORIZATION'], so the test sets it. */
-final class AuthorizationTest extends TestCase
+/** Who may call the endpoint. The tokens are the ones ApiTestCase puts into FakeTokenRepository. */
+final class AuthorizationTest extends ApiTestCase
 {
-    private BearerTokenAuthorization $authorization;
-
-    protected function setUp(): void
+    public function testMissingToken(): void
     {
-        $this->authorization = new BearerTokenAuthorization(
-            new StaticTokenRepository(['test-token' => '*', 'office-token' => '10.0.0.1']),
-            new StaticIpDetector('127.0.0.1'),
-        );
+        $this->api()->get('/api/v1/articles?id=1')
+            ->send()
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Authorization header HTTP_Authorization is not set');
     }
 
-    protected function tearDown(): void
+    public function testTokenWorksOnlyFromItsAddress(): void
     {
-        unset($_SERVER['HTTP_AUTHORIZATION']);
+        $request = $this->api()->get('/api/v1/articles?id=1')->withToken('office-token');
+
+        $request->withIp('10.0.0.1')->send()->assertOk();
+        $request->withIp('192.168.0.9')->send()->assertStatus(401);
     }
 
-    public function testValidToken(): void
+    public function testCallerWithoutAToken(): void
     {
-        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer test-token';
-
-        $this->assertTrue($this->authorization->authorized());
-    }
-
-    public function testMissingHeader(): void
-    {
-        $this->assertFalse($this->authorization->authorized());
-        $this->assertSame('Authorization header HTTP_Authorization is not set', $this->authorization->getErrorMessage());
-    }
-
-    public function testTokenFromAnotherIp(): void
-    {
-        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer office-token';
-
-        $this->assertFalse($this->authorization->authorized());
+        // asUser() stands for the authorization, for the tests that are not about it
+        $this->api()->get('/api/v1/articles?id=1')
+            ->asUser(7)
+            ->send()
+            ->assertOk();
     }
 }

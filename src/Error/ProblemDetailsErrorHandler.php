@@ -17,7 +17,7 @@ use Tomaj\NetteApi\Response\ProblemDetailsResponse;
 /**
  * RFC 9457 error format: application/problem+json
  */
-final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface
+final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface, GoneErrorHandlerInterface, IdempotencyErrorHandlerInterface
 {
     public const string TYPE_VALIDATION = 'validation-error';
 
@@ -38,6 +38,10 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public const string TYPE_INVALID_OUTPUT = 'invalid-output';
 
     public const string TYPE_PRECONDITION_FAILED = 'precondition-failed';
+
+    public const string TYPE_IDEMPOTENCY_CONFLICT = 'idempotency-conflict';
+
+    public const string TYPE_IDEMPOTENCY_MISMATCH = 'idempotency-key-reused';
 
     private ?string $typeBaseUri;
 
@@ -142,6 +146,18 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public function handlePreconditionFailed(): ProblemDetailsResponse
     {
         return $this->problem(Response::S412_PreconditionFailed, 'Precondition Failed', self::TYPE_PRECONDITION_FAILED, 'The resource has another version than the request expects.');
+    }
+
+    #[\Override]
+    public function handleIdempotencyConflict(): ProblemDetailsResponse
+    {
+        return $this->problem(Response::S409_Conflict, 'Conflict', self::TYPE_IDEMPOTENCY_CONFLICT, DefaultIdempotencyErrorHandler::CONFLICT);
+    }
+
+    #[\Override]
+    public function handleIdempotencyMismatch(): ProblemDetailsResponse
+    {
+        return $this->problem(Response::S422_UnprocessableEntity, 'Unprocessable Content', self::TYPE_IDEMPOTENCY_MISMATCH, DefaultIdempotencyErrorHandler::MISMATCH);
     }
 
     private function internalError(Throwable $exception): ProblemDetailsResponse

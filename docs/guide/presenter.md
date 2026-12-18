@@ -70,6 +70,8 @@ Only now, after authorization, a wrong input answers `400`:
 
 `handle($params)` runs inside `try`. An `InvalidPaginationException` (a wrong `page`, `limit` or `cursor`, see [Pagination](/guide/pagination)) goes to `ErrorHandlerInterface::handleInputParams()` and answers `400`. Any other `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy, or to PHP's `error_log` without `tracy/tracy`, and answers `500`. See [Error handling](/guide/errors).
 
+On an endpoint with [idempotency](/guide/idempotency), `IdempotencyMiddleware` runs inside the log, before the conditional request and the handler. A repeated request with the same `Idempotency-Key` header is answered there with the kept response, `409` or `422`, and the handler and the output check do not run; these answers are logged.
+
 ## 8. Output check
 
 When `ConfiguratorInterface::validateSchema()` is true, the response is compared with each of `outputs()`; **the first match is enough**. No match goes to `handleSchema()` and `500`. An empty `outputs()` is not checked. Every code your handler returns needs an output, so a handler that returns `404` lists it. See [Outputs](/guide/outputs).

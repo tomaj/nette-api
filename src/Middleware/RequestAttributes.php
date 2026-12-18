@@ -10,7 +10,7 @@ namespace Tomaj\NetteApi\Middleware;
  * The middlewares you register run after the endpoint lookup and before the rate limit, the params and the authorization,
  * so they read ENDPOINT, HANDLER, API and APPLICATION_REQUEST. PARAMS is added by the params stage, IDENTITY and SECURITY_IDENTITY when the
  * authorization has run: the request that reaches a handler implementing PsrHandlerInterface has them, and so do the rate limit
- * after the authorization and the log.
+ * after the authorization, the log and the idempotency stage.
  */
 final class RequestAttributes
 {

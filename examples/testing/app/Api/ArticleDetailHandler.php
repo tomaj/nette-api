@@ -7,6 +7,7 @@ namespace App\Api;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\Params\GetInputParam;
+use Tomaj\NetteApi\Validation\InputType;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
 
@@ -23,8 +24,7 @@ final class ArticleDetailHandler extends BaseHandler
 
     public function params(): array
     {
-        // untyped: in a CLI test $_GET values skip the type cast that HTTP requests get
-        return [(new GetInputParam('id'))->setRequired()];
+        return [(new GetInputParam('id', InputType::INTEGER))->setRequired()];
     }
 
     public function outputs(): array
@@ -34,7 +34,7 @@ final class ArticleDetailHandler extends BaseHandler
 
     public function handle(array $params): ResponseInterface
     {
-        $id = (int) $params['id'];
+        $id = $params['id'];
         $title = $this->articles->find($id);
         if ($title === null) {
             return new JsonApiResponse(404, ['status' => 'error', 'message' => 'Article not found']);

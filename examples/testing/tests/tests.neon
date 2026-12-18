@@ -1,0 +1,9 @@
+# loaded after config/common.neon: the same application with fakes where a test decides
+
+parameters:
+	articlesPerMinute: 2
+
+services:
+	tokens: Tomaj\NetteApi\Testing\FakeTokenRepository
+	clock: Tomaj\NetteApi\Testing\FrozenClock('2026-01-01 00:00:00 UTC')
+	rateLimitStorage: Tomaj\NetteApi\Testing\InMemoryRateLimitStorage

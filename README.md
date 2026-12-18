@@ -140,10 +140,11 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 | Bearer tokens, API keys, HTTP Basic, IP restrictions | [Authorization](https://tomaj.github.io/nette-api/guide/authorization) |
 | Endpoint deprecation and sunset (4.0) | [Deprecation](https://tomaj.github.io/nette-api/guide/deprecation) |
 | Roles and ACL of Nette Security on endpoints, `401` and `403` (4.0) | [Roles and ACL](https://tomaj.github.io/nette-api/guide/nette-security) |
-| Rate limits, CORS, logging, errors | [Rate limiting](https://tomaj.github.io/nette-api/guide/rate-limit), [CORS](https://tomaj.github.io/nette-api/guide/cors), [Logging](https://tomaj.github.io/nette-api/guide/logging), [Error handling](https://tomaj.github.io/nette-api/guide/errors) |
+| Rate limits, idempotency keys, CORS, logging, errors | [Rate limiting](https://tomaj.github.io/nette-api/guide/rate-limit), [Idempotency keys](https://tomaj.github.io/nette-api/guide/idempotency), [CORS](https://tomaj.github.io/nette-api/guide/cors), [Logging](https://tomaj.github.io/nette-api/guide/logging), [Error handling](https://tomaj.github.io/nette-api/guide/errors) |
 | OpenAPI, web console, `{apiLink}` | [OpenAPI](https://tomaj.github.io/nette-api/guide/openapi), [Web console](https://tomaj.github.io/nette-api/guide/console), [Links and versions](https://tomaj.github.io/nette-api/guide/links) |
 | Export the OpenAPI spec, fail CI when it changes, Scalar and Redoc pages, TypeScript and PHP clients (4.0) | [OpenAPI export and CI check](https://tomaj.github.io/nette-api/guide/openapi-export), [API docs UI](https://tomaj.github.io/nette-api/guide/api-docs-ui), [Generating clients](https://tomaj.github.io/nette-api/guide/client-generation) |
 | One `api:` neon section instead of services (4.0) | [DI extension](https://tomaj.github.io/nette-api/guide/di-extension) |
+| Test endpoints with PHPUnit without a web server (4.0) | [Testing your API](https://tomaj.github.io/nette-api/guide/testing) |
 | Offset and cursor pagination with signed cursors and a `Link` header (4.0) | [Pagination](https://tomaj.github.io/nette-api/guide/pagination) |
 | `ETag`, `304 Not Modified`, `412` optimistic locking and `Cache-Control` (4.0) | [Caching](https://tomaj.github.io/nette-api/guide/caching) |
 | PSR-15 middlewares: global, per version, per endpoint (4.0) | [Middlewares (PSR-15)](https://tomaj.github.io/nette-api/guide/middlewares), [Contributte integration](https://tomaj.github.io/nette-api/guide/contributte) |
@@ -159,14 +160,22 @@ Or put `#[Get(1, 'hello')]` on the handler class and let the extension find it w
 
 ## Examples
 
-Twenty-four runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
-[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [OpenAPI snapshot](examples/openapi-snapshot), [client generation](examples/client-generation), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [typed input DTOs](examples/typed-input), [pagination](examples/pagination), [ETag](examples/etag), [API versions](examples/versions), [rate limit](examples/rate-limit), [testing](examples/testing), [PSR-15 middlewares](examples/psr15-middlewares), [Nette Security roles and ACL](examples/nette-security-acl), [endpoint deprecation](examples/deprecation), [Tracy panel](examples/tracy-panel).
+Twenty-five runnable projects in [`examples/`](examples/), each with an `e2e.sh` test that CI runs against the current code:
+[hello world](examples/hello-world), [params and validation](examples/params-validation), [authorization and rate limit](examples/auth), [CORS](examples/cors), [OpenAPI and console](examples/openapi-console), [logging and errors](examples/logging-errors), [Problem Details](examples/problem-details), [DI extension](examples/di-extension), [attribute endpoints](examples/attributes), [OpenAPI snapshot](examples/openapi-snapshot), [client generation](examples/client-generation), [custom authorization](examples/custom-authorization), [JSON and raw body](examples/json-body), [file upload](examples/file-upload), [typed input DTOs](examples/typed-input), [pagination](examples/pagination), [ETag](examples/etag), [API versions](examples/versions), [rate limit](examples/rate-limit), [idempotency](examples/idempotency), [testing](examples/testing), [PSR-15 middlewares](examples/psr15-middlewares), [Nette Security roles and ACL](examples/nette-security-acl), [endpoint deprecation](examples/deprecation), [Tracy panel](examples/tracy-panel).
 
 ## Upgrading
 
 See [UPGRADE.md](UPGRADE.md) and [CHANGELOG.md](CHANGELOG.md). Documentation for 2.x is the [README of 2.13.0](https://github.com/tomaj/nette-api/tree/2.13.0).
 
 ## Testing
+
+`Tomaj\NetteApi\Testing\ApiTester` tests your endpoints with PHPUnit without a web server, see [the testing example](examples/testing):
+
+```php
+$this->api()->get('/api/v1/articles?id=1')->withToken('test-token')->send()->assertOk()->assertJsonPath('id', 1);
+```
+
+The tests of the library itself:
 
 ```bash
 composer install

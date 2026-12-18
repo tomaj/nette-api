@@ -144,4 +144,4 @@ Rate limit, logger and outputs are optional. Authorization is required per endpo
 
 ### How do I test one layer?
 
-Each is a plain object: call `handle()`, `authorized()`, `ParamsProcessor` or `validate()` directly. See the [testing example](/examples/testing).
+Each is a plain object: call `handle()`, `authorized()`, `ParamsProcessor` or `validate()` directly. To test a whole request without a web server, see [Testing your API](/guide/testing).

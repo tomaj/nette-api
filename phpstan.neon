@@ -2,3 +2,7 @@ parameters:
     level: max
     paths:
         - src
+    ignoreErrors:
+        # the trait is for the test classes of the projects, nothing in src uses it
+        - identifier: trait.unused
+          path: src/Testing/ApiTesting.php

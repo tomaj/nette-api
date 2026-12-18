@@ -13,7 +13,7 @@ use Tomaj\NetteApi\Input\EndpointTemplate;
 /**
  * One endpoint as written in neon (api.endpoints) or found by discovery, before it becomes an addApi() call.
  *
- * Authorization and rate limit: null means "use api.defaults", false means "none".
+ * Authorization, rate limit and idempotency: null means "use api.defaults", false means "none".
  * The rules in authorize are added to the #[Authorize] attributes of the handler class.
  * Another extension can pass it to NetteApiExtension::addEndpoint() in its loadConfiguration().
  */
@@ -42,6 +42,8 @@ final readonly class EndpointDefinition
         public ?Deprecation $deprecation = null,
         /** @var list<Authorize> role and ACL rules the caller must pass, all of them */
         public array $authorize = [],
+        /** @var array{ttl?: int|string|null, required?: bool|null}|bool|null true or the options of the endpoint turn the Idempotency-Key header on */
+        public array|bool|null $idempotency = null,
     ) {
         $this->method = strtoupper(trim($method));
         $this->version = (string) $version;

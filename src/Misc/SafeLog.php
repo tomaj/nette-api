@@ -43,6 +43,8 @@ final class SafeLog
             return;
         }
         // a Throwable as a string has its trace, which is all the project gets without Tracy
-        error_log($level . ': ' . (is_string($value) || $value instanceof \Stringable ? $value : var_export($value, true)));
+        $text = (string) (is_string($value) || $value instanceof \Stringable ? $value : var_export($value, true));
+        // error_log() stops at a NUL byte, which the name of an anonymous class has
+        error_log($level . ': ' . str_replace("\0", '', $text));
     }
 }

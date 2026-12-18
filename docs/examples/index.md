@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: 'Twenty-four runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, ETag, authorization, roles and ACL, rate limit, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints, OpenAPI snapshot, client generation, PSR-15 middlewares, endpoint deprecation, Tracy panel.'
+description: 'Twenty-five runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, ETag, authorization, roles and ACL, rate limit, idempotency, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints, OpenAPI snapshot, client generation, PSR-15 middlewares, endpoint deprecation, Tracy panel.'
 ---
 
 # Examples
@@ -16,7 +16,7 @@ composer install
 
 ## Library version
 
-Nine examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Fifteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Pagination](/examples/pagination), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation) and [Tracy panel](/examples/tracy-panel). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
+Eight examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Seventeen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [Idempotency](/examples/idempotency), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation), [Pagination](/examples/pagination), [Testing](/examples/testing) and [Tracy panel](/examples/tracy-panel). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
@@ -36,15 +36,16 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'JSON and raw body', text: 'A JSON body checked by a schema, and a CSV body.', link: '/examples/json-body' },
   { title: 'File upload', text: 'One file and many files, size and real type checked.', link: '/examples/file-upload' },
   { title: 'Typed input', text: 'A readonly DTO for query, path, header, JSON or form and a file (needs 4.0.0).', link: '/examples/typed-input' },
-  { title: 'Pagination', text: 'Offset and cursor pages, signed cursors, data, meta and links, the Link header.', link: '/examples/pagination' },
+  { title: 'Pagination', text: 'Offset and cursor pages, signed cursors, data, meta and links, the Link header (needs 4.0).', link: '/examples/pagination' },
   { title: 'ETag and conditional requests', text: '304 for GET and HEAD, 412 for a stale If-Match, Cache-Control defaults (needs 4.0).', link: '/examples/etag' },
   { title: 'API versions', text: 'v1 and v2 of one endpoint, deprecation headers, OpenAPI per version.', link: '/examples/versions' },
   { title: 'Rate limit', text: 'A default per IP, a quota per API key, #[RateLimit] and an endpoint without a limit (needs 4.0).', link: '/examples/rate-limit' },
+  { title: 'Idempotency', text: 'A retried POST and PATCH gets the first response, 409, 422, a required key, #[Idempotent] and two callers with one key (needs 4.0).', link: '/examples/idempotency' },
   { title: 'PSR-15 middlewares', text: 'A third-party middleware and your own, global, per API version and per endpoint (needs 4.0).', link: '/examples/psr15-middlewares' },
   { title: 'Deprecation', text: 'Deprecation, Sunset and Link headers on every response of an endpoint that ends, and 410 Gone after the sunset (needs 4.0).', link: '/examples/deprecation' },
   { title: 'Nette Security roles and ACL', text: '#[Authorize] with the roles and the ACL of nette/security, an identity from a token, 401 and 403 (needs 4.0).', link: '/examples/nette-security-acl' },
   { title: 'Tracy panel', text: 'The API panel of the Tracy Bar for a match, a refused token, wrong input and an unknown endpoint (needs 4.0).', link: '/examples/tracy-panel' },
-  { title: 'Testing', text: 'PHPUnit tests for a handler, params, outputs and authorization.', link: '/examples/testing' },
+  { title: 'Testing', text: 'PHPUnit tests that call the endpoint through ApiTester (needs 4.0).', link: '/examples/testing' },
 ]" />
 
 All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the ones listed above, `^4.0` (PHP 8.4).
@@ -69,4 +70,4 @@ Yes, the config, the router and the bootstrap are a complete application. Read [
 
 ### Which ports do they use?
 
-8081 to 8087, 8090 to 8098 and 8101 to 8104, one per example (logging and errors uses two), so they can run side by side.
+8081 to 8087, 8090 to 8098 and 8101 to 8105, one per example (logging and errors and idempotency use two), so they can run side by side.

@@ -1,6 +1,6 @@
 # Testing
 
-PHPUnit tests for a handler, its params, its output schemas and the authorization, without a web server.
+PHPUnit tests that call an endpoint through `ApiTester`: the response, the params, the output schema, the authorization and the rate limit, without a web server. `tests/tests.neon` puts fake tokens, a still clock and an in-memory storage in place of the application's services.
 
 Documentation: [tomaj.github.io/nette-api/examples/testing](https://tomaj.github.io/nette-api/examples/testing)
 

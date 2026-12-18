@@ -8,6 +8,7 @@ use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\Deprecation\Deprecation;
 use Psr\Http\Server\MiddlewareInterface;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
 use Tomaj\NetteApi\RateLimit\LegacyRateLimitAdapter;
 use Tomaj\NetteApi\RateLimit\NoRateLimit;
 use Tomaj\NetteApi\RateLimit\RateLimiterInterface;
@@ -25,6 +26,7 @@ final readonly class Api
         /** @var list<MiddlewareInterface> PSR-15 middlewares of this endpoint only */
         private array $middlewares = [],
         private ?Deprecation $deprecation = null,
+        private ?IdempotencyPolicy $idempotency = null,
     ) {
         $this->rateLimit = $rateLimit === null ? new NoRateLimit() : LegacyRateLimitAdapter::wrap($rateLimit);
     }
@@ -66,5 +68,13 @@ final readonly class Api
     public function getMiddlewares(): array
     {
         return $this->middlewares;
+    }
+
+    /**
+     * How the endpoint answers the Idempotency-Key header, null when it ignores the header
+     */
+    public function getIdempotency(): ?IdempotencyPolicy
+    {
+        return $this->idempotency;
     }
 }

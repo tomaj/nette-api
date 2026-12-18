@@ -5,6 +5,7 @@ application:
 parameters:
 	apiTokens:
 		test-token: '*'
+	articlesPerMinute: 60
 
 services:
 	router: App\RouterFactory::create
@@ -16,6 +17,13 @@ services:
 	- App\Api\ArticleRepository
 	- App\Api\ArticleDetailHandler
 
+	# named, so that tests/tests.neon can put a fake in their place
+	tokens: Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%)
+	clock: Tomaj\NetteApi\RateLimit\SystemClock
+	rateLimitStorage: Tomaj\NetteApi\RateLimit\Storage\NetteCacheStorage
+
+	articleLimit: Tomaj\NetteApi\RateLimit\FixedWindowLimiter('articles', %articlesPerMinute%, '1 minute', Tomaj\NetteApi\RateLimit\Key\IpKey(), @rateLimitStorage, @clock)
+
 	apiDecider:
 		factory: Tomaj\NetteApi\ApiDecider
 		setup:
@@ -23,5 +31,6 @@ services:
 			- addApi(
 				Tomaj\NetteApi\EndpointIdentifier('GET', 1, 'articles'),
 				App\Api\ArticleDetailHandler,
-				Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+				Tomaj\NetteApi\Authorization\BearerTokenAuthorization(@tokens),
+				@articleLimit
 			)

@@ -18,7 +18,8 @@ public function addApi(
     ApiAuthorizationInterface $apiAuthorization,
     RateLimiterInterface|RateLimitInterface|null $rateLimit = new AutowiredRateLimit(),
     array $middlewares = [],
-    ?Deprecation $deprecation = null
+    ?Deprecation $deprecation = null,
+    ?IdempotencyPolicy $idempotency = null
 ): self
 ```
 
@@ -35,6 +36,8 @@ services:
 ```
 
 Štvrtý argument je obmedzenie požiadaviek, `null` znamená žiadne. Keď chýba, použije sa autowirovaná služba `RateLimitInterface` z 3.x, pri viacerých `addApi()` vyhodí `LogicException`, ktorá ich vymenuje; `RateLimiterInterface` sa neautowiruje. Pozrite si [Obmedzenie požiadaviek](/sk/guide/rate-limit#bez-di-rozsirenia).
+
+Piaty argument je zoznam [PSR-15 middlewarov](/sk/guide/middlewares) endpointu, šiesty jeho [zastarávanie](/sk/guide/deprecation). Siedmy je jeho `IdempotencyPolicy`: s ňou opakovaná požiadavka s rovnakou hlavičkou `Idempotency-Key` dostane prvú odpoveď, pozrite si [Idempotentné kľúče](/sk/guide/idempotency#bez-di-rozsirenia).
 
 ## EndpointIdentifier
 

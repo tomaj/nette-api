@@ -21,7 +21,7 @@ Táto stránka vás prevedie od nového Nette projektu k fungujúcemu endpointu 
 | nette/http | ^3.3 |
 | latte/latte | ^3.0.20 |
 | tracy/tracy (voliteľná) | ^2.10, pozrite [Ladenie s Tracy](/sk/guide/tracy-panel) |
-| justinrainbow/json-schema | ^6.0 |
+| justinrainbow/json-schema | ^6.3.1 |
 | league/fractal | ^0.21 |
 | nette/di | ^3.2 |
 | nette/schema | ^1.3.6 |

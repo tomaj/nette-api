@@ -24,6 +24,7 @@ use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
+use Tomaj\NetteApi\Idempotency\IdempotencyStorageInterface;
 use Tomaj\NetteApi\Logger\ApiLoggerInterface;
 use Tomaj\NetteApi\Logger\LogMaskMode;
 use Tomaj\NetteApi\Logger\LogMasking;
@@ -36,6 +37,7 @@ use Tomaj\NetteApi\Middleware\CorsMiddleware;
 use Tomaj\NetteApi\Middleware\DeprecationMiddleware;
 use Tomaj\NetteApi\Middleware\Dispatcher;
 use Tomaj\NetteApi\Middleware\EndpointLookup;
+use Tomaj\NetteApi\Middleware\IdempotencyMiddleware;
 use Tomaj\NetteApi\Middleware\InputErrorMiddleware;
 use Tomaj\NetteApi\Middleware\LoggingMiddleware;
 use Tomaj\NetteApi\Middleware\ParamsMiddleware;
@@ -51,6 +53,7 @@ use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
 use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Tracy\ApiPanel;
@@ -124,6 +127,14 @@ final class ApiPresenter implements IPresenter
     private bool $goneAfterSunset = false;
 
     private ?ClockInterface $clock = null;
+
+    /** @var (\Closure(): ?IdempotencyStorageInterface)|null */
+    private ?\Closure $idempotencyStorage = null;
+
+    private ?RecordingHttpResponse $recording = null;
+
+    /** @var (\Closure(Api): Api)|null */
+    private ?\Closure $endpoint = null;
 
     /**
      * Set cors header
@@ -320,6 +331,19 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
+     * For Testing\ApiTester: the status and the headers go to $response in place of the Nette response, which sends them
+     * with header(), and $endpoint sees the endpoint of the request and returns the one that runs
+     *
+     * @internal
+     * @param \Closure(Api): Api $endpoint
+     */
+    public function record(RecordingHttpResponse $response, \Closure $endpoint): void
+    {
+        $this->recording = $response;
+        $this->endpoint = $endpoint;
+    }
+
+    /**
      * Adds a PSR-15 middleware for every endpoint. It runs after CORS and the endpoint lookup, in the order of the calls,
      * and before the middlewares of the version and of the endpoint.
      */
@@ -338,6 +362,17 @@ final class ApiPresenter implements IPresenter
     {
         $this->goneAfterSunset = $gone;
         $this->clock = $clock;
+    }
+
+    /**
+     * The storage of the idempotency keys, used by the endpoints that have an IdempotencyPolicy. Without this call the presenter
+     * takes the IdempotencyStorageInterface service of the container.
+     *
+     * @param IdempotencyStorageInterface|\Closure(): IdempotencyStorageInterface $storage a closure creates the storage on the first request with an Idempotency-Key header
+     */
+    public function setIdempotencyStorage(IdempotencyStorageInterface|\Closure $storage): void
+    {
+        $this->idempotencyStorage = $storage instanceof \Closure ? $storage : static fn (): IdempotencyStorageInterface => $storage;
     }
 
     #[\Override]
@@ -376,9 +411,10 @@ final class ApiPresenter implements IPresenter
         $psrResponse = $this->pipeline($request)->handle($psrRequest);
 
         // output to nette
-        $this->response->setCode($psrResponse->getStatusCode());
-        $result = $bridge->toNette($psrResponse, $this->response);
-        $trace?->finish($psrResponse, $this->response->getHeaders(), $result);
+        $output = $this->recording ?? $this->response;
+        $output->setCode($psrResponse->getStatusCode());
+        $result = $bridge->toNette($psrResponse, $output);
+        $trace?->finish($psrResponse, $output->getHeaders(), $result);
 
         return $result;
     }
@@ -398,8 +434,8 @@ final class ApiPresenter implements IPresenter
 
     /**
      * CORS, the endpoint lookup, the deprecation headers (410 after the sunset date when gone is on), the middlewares of the project, the rate limit before the authorization, the params,
-     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, the conditional
-     * request (304, 412), and last the answer to a params error (415, 500), the handler and the output check.
+     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, the answer to a repeated request
+     * that has an Idempotency-Key, the conditional request (304, 412), and last the answer to a params error (415, 500), the handler and the output check.
      */
     private function pipeline(Request $request): RequestHandlerInterface
     {
@@ -415,6 +451,11 @@ final class ApiPresenter implements IPresenter
                 $this->apiDecider->getAuthorizations(...),
                 fn (): IpDetectorInterface => $this->context->getByType(IpDetectorInterface::class),
             ),
+            // around the conditional request: the response it keeps has the Cache-Control of api: caching:, as it is sent
+            new IdempotencyMiddleware(
+                $this->errorHandler,
+                $this->idempotencyStorage ?? fn (): ?IdempotencyStorageInterface => $this->context->getByType(IdempotencyStorageInterface::class, false),
+            ),
             // inside the log, so it has the status that is sent
             new ConditionalRequestMiddleware($this->errorHandler, $this->caching ?? new CachingConfig()),
         ];
@@ -422,6 +463,7 @@ final class ApiPresenter implements IPresenter
         $lookup = new EndpointLookup(
             function (ServerRequestInterface $psrRequest) use ($request): Api {
                 $api = $this->getApi($request);
+                $api = $this->endpoint === null ? $api : ($this->endpoint)($api);
                 RequestTrace::of($psrRequest)?->endpoint($api, $this->apiDecider->getEndpoints(...));
                 return $api;
             },

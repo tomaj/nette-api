@@ -15,6 +15,7 @@ use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Handlers\AlwaysOkHandler;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandler;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
 use Tomaj\NetteApi\Params\PathInputParam;
 
 final class ApiDeciderTest extends TestCase
@@ -99,6 +100,30 @@ final class ApiDeciderTest extends TestCase
         $this->assertSame([$deprecation, $deprecation, null], array_map(static fn (Api $api): ?Deprecation => $api->getDeprecation(), $apiDecider->getApis()));
         $this->assertNull($apiDecider->getApi('GET', '1', 'orders', 'list')->getDeprecation());
         $this->assertNull($apiDecider->getApi('GET', '1', 'nothing')->getDeprecation());
+    }
+
+    /**
+     * Issue #201: the policy an endpoint was added with reaches the request, whichever way the endpoint is found
+     */
+    public function testAnEndpointKeepsItsIdempotencyPolicyHoweverItIsFound(): void
+    {
+        $handler = new class extends AlwaysOkHandler {
+            public function params(): array
+            {
+                return [new PathInputParam('id')];
+            }
+        };
+        $policy = new IdempotencyPolicy('1 hour', true);
+        $apiDecider = new ApiDecider($this->container);
+        $apiDecider->addApi(new EndpointIdentifier('POST', 1, 'payments', 'create'), new AlwaysOkHandler(), new NoAuthorization(), idempotency: $policy);
+        $apiDecider->addApi(new EndpointIdentifier('PATCH', 1, 'payments', '{id}'), $handler, new NoAuthorization(), idempotency: $policy);
+        $apiDecider->addApi(new EndpointIdentifier('POST', 1, 'notes', 'create'), new AlwaysOkHandler(), new NoAuthorization());
+
+        $this->assertSame($policy, $apiDecider->getApi('POST', '1', 'payments', 'create')->getIdempotency());
+        $this->assertSame($policy, $apiDecider->matchPath('PATCH', '1', 'payments', '15')?->getIdempotency());
+        $this->assertSame([$policy, $policy, null], array_map(static fn (Api $api): ?IdempotencyPolicy => $api->getIdempotency(), $apiDecider->getApis()));
+        $this->assertNull($apiDecider->getApi('POST', '1', 'notes', 'create')->getIdempotency(), 'an endpoint added without a policy ignores the header');
+        $this->assertNull($apiDecider->getApi('POST', '1', 'unknown')->getIdempotency());
     }
 
     public function testFindRightHandler(): void

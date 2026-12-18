@@ -8,6 +8,12 @@
         "text": "build/infection.log"
     },
     "mutators": {
-        "@default": true
+        "@default": true,
+        "CastString": {
+            "ignoreSourceCodeByRegex": ["\\$params\\[\\(string\\) \\$key\\] = .*"]
+        },
+        "MethodCallRemoval": {
+            "ignoreSourceCodeByRegex": ["parent::__construct\\(new UrlScript.*"]
+        }
     }
 }

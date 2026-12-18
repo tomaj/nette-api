@@ -27,7 +27,7 @@
         "nette/utils": "^4.0",
         "league/fractal": "^0.21",
         "tomaj/nette-bootstrap-form": "^2.1",
-        "justinrainbow/json-schema": "^6.0",
+        "justinrainbow/json-schema": "^6.3.1",
         "latte/latte": "^3.0.20",
         "psr/clock": "^1.0",
         "nyholm/psr7": "^1.8",
@@ -50,9 +50,10 @@
         "tracy/tracy": "^2.10"
     },
     "suggest": {
-        "ext-redis": "Atomic rate limits in Redis with RedisStorage and PhpRedisClient",
+        "ext-redis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PhpRedisClient",
         "nette/security": "Roles and ACL on endpoints: #[Authorize], AclAuthorization, NetteUserAuthorization and identities from tokens",
-        "predis/predis": "Atomic rate limits in Redis with RedisStorage and PredisClient, without the redis extension",
+        "phpunit/phpunit": "Testing endpoints without a web server with Testing\\ApiTester and its assertions",
+        "predis/predis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PredisClient, without the redis extension",
         "symfony/console": "The api:openapi:export command that writes the OpenAPI spec to a file or checks it against a snapshot",
         "symfony/yaml": "YAML output of OpenApiHandler and of api:openapi:export",
         "tracy/tracy": "The debug panel of API requests, the Debugger output configurator and error logs in Tracy files instead of error_log"

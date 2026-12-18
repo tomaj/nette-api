@@ -4,31 +4,27 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use App\Api\ArticleDetailHandler;
-use App\Api\ArticleRepository;
-use PHPUnit\Framework\TestCase;
-use Tomaj\NetteApi\Response\JsonApiResponse;
-
-/** handle() is a plain method: give it the params, check the response. No HTTP, no presenter. */
-final class HandlerTest extends TestCase
+/** What the endpoint answers. */
+final class HandlerTest extends ApiTestCase
 {
     public function testFound(): void
     {
-        $handler = new ArticleDetailHandler(new ArticleRepository([5 => 'Five']));
-
-        $response = $handler->handle(['id' => '5']);
-
-        $this->assertInstanceOf(JsonApiResponse::class, $response);
-        $this->assertSame(200, $response->getCode());
-        $this->assertSame(['id' => 5, 'title' => 'Five'], $response->getPayload());
+        $this->api()->get('/api/v1/articles?id=1')
+            ->withToken('test-token')
+            ->send()
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json; charset=utf-8')
+            ->assertJsonPath('id', 1)
+            ->assertJson(['title' => 'Hello nette-api']);
     }
 
     public function testNotFound(): void
     {
-        $handler = new ArticleDetailHandler(new ArticleRepository([]));
-
-        $response = $handler->handle(['id' => '5']);
-
-        $this->assertSame(404, $response->getCode());
+        $this->api()->get('/api/v1/articles')
+            ->withQuery(['id' => 999])
+            ->withToken('test-token')
+            ->send()
+            ->assertStatus(404)
+            ->assertJsonPath('message', 'Article not found');
     }
 }

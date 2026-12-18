@@ -28,6 +28,7 @@ Dokument zapíšete do súboru a CI zlyhá, keď sa zmení, cez [`api:openapi:ex
 | trieda autorizácie | `securitySchemes` a `security`: `Bearer`, `Basic` alebo `apiKey` v query, hlavičke či cookie |
 | parametre, autorizácia | `400`, keď sú parametre, `401`, ak nejde o `NoAuthorization`, a `500` vždy |
 | [pravidlá s rolami a ACL](/sk/guide/nette-security) (4.0.0) | odpoveď `403` a pravidlá v rozšírení `x-acl` operácie, napríklad `[{"role": "editor"}, {"resource": "article", "privilege": "publish"}]` |
+| [idempotencia](/sk/guide/idempotency#openapi) endpointu | parameter hlavičky `Idempotency-Key`, `409`, `422` a hlavička `Idempotent-Replayed` na odpovediach z `outputs()` |
 
 Endpointy s vlastnou triedou autorizácie sú bez `security`. Endpoint s pravidlami si ponechá bezpečnostnú schému autorizácie, ku ktorej sa pravidlá pridali. Odpoveď `403` dostane aj vlastná autorizácia, ktorá implementuje `AuthorizationForbiddenInterface`.
 

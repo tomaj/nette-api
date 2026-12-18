@@ -112,6 +112,17 @@ final class WithoutTracyTest extends TestCase
         $this->assertStringContainsString('warning: the storage is full', (string) file_get_contents($this->log));
     }
 
+    public function testAMessageIsLoggedWholeAfterTheNulByteOfAnAnonymousClass(): void
+    {
+        $this->logToFile();
+        $authorization = new class {
+        };
+
+        SafeLog::tracy(new RuntimeException($authorization::class . ' gives no identity'), SafeLog::EXCEPTION);
+
+        $this->assertStringContainsString(' gives no identity', (string) file_get_contents($this->log));
+    }
+
     public function testThePanelIsNotRegisteredEvenWhenAskedFor(): void
     {
         $code = ContainerFactory::compile("api:\n    debug:\n        panel: true");
