@@ -394,10 +394,11 @@ final class ApiTesterTest extends TestCase
 
     public function testBufferOfTheResponseIsClosedWhenSendingFails(): void
     {
-        // the handler has no outputs to check, as in production
-        putenv('APP_ENV=production');
+        // the response matches no output, so it gets to be sent only without the check of them, as in production
         if (class_exists(Debugger::class)) {
             Debugger::$productionMode = true;
+        } else {
+            putenv('APP_ENV=production');
         }
         $this->add('GET', 'fails', new FixedResponseHandler(200, '', whenSent: static fn (): never => throw new \LogicException('cannot send')));
         $level = ob_get_level();
