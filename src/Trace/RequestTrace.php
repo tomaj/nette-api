@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Attribute\Authorize;
+use Tomaj\NetteApi\Caching\HttpDate;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
@@ -17,6 +18,7 @@ use Tomaj\NetteApi\Handlers\DefaultHandler;
 use Tomaj\NetteApi\Middleware\RequestAttributes;
 use Tomaj\NetteApi\RateLimit\RateLimitResult;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
+use Tomaj\NetteApi\Response\CacheableResponseInterface;
 
 /**
  * What happened to one request in the pipeline of ApiPresenter. The values are raw, secrets included: whoever shows or
@@ -170,6 +172,14 @@ final class RequestTrace
         $headers = $sentHeaders;
         foreach ($psrResponse->getHeaders() as $name => $values) {
             $headers[$name] = implode(', ', $values);
+        }
+        // send() of a response that carries validators sets these after the presenter returns, when it was not rendered into the PSR-7 answer
+        if ($response instanceof CacheableResponseInterface) {
+            $headers += array_filter([
+                'ETag' => $response->getETag(),
+                'Last-Modified' => $response->getLastModified() === null ? null : HttpDate::format($response->getLastModified()),
+                'Cache-Control' => $response->getCacheControl()?->__toString(),
+            ], static fn (?string $value): bool => $value !== null);
         }
         // Nette sends the Content-Type of the response after the presenter returns
         if (method_exists($response, 'getContentType') && is_string($response->getContentType())) {

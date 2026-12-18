@@ -25,6 +25,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
+use Tomaj\NetteApi\Caching\CacheControl;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
 use Tomaj\NetteApi\Authorization\BasicAuthentication;
 use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
@@ -1117,6 +1119,69 @@ final class ApiPanelTest extends TestCase
         new \ReflectionProperty(RequestTrace::class, 'duration')->setValue($traced, 1234.4);
 
         $this->assertSame(['Params' => '9.9 ms', 'Authorization' => '10 ms', 'Handler' => '25 ms', 'Total' => '1 234 ms'], $this->sections()['Timing']);
+    }
+
+    public function testAHandlerThatAnswers304ShowsNoBodyAndEveryPhase(): void
+    {
+        $this->enableTracy();
+        $this->endpoint('GET', 'articles', new class extends BaseHandler {
+            public function handle(array $params): ResponseInterface
+            {
+                return $this->notModified(etag: 'v1', lastModified: new DateTimeImmutable('2026-12-01 10:00:00 UTC'), cacheControl: CacheControl::public()->maxAge(60)) ?? new JsonApiResponse(200, ['title' => 'full']);
+            }
+        });
+
+        $this->send('GET', 'articles', $this->httpRequest('GET', '/api/v1/articles', ['If-None-Match' => '"v1"']));
+
+        $sections = $this->sections();
+        $this->assertSame('304', $sections['Response']['Status']);
+        $this->assertSame('"v1"', $sections['Response']['Header ETag']);
+        $this->assertSame('Tue, 01 Dec 2026 10:00:00 GMT', $sections['Response']['Header Last-Modified']);
+        $this->assertSame('public, max-age=60', $sections['Response']['Header Cache-Control']);
+        $this->assertArrayNotHasKey('Body', $sections['Response']);
+        $this->assertSame(['Params', 'Authorization', 'Handler', 'Output', 'Total'], array_keys($sections['Timing']));
+        $this->assertMatchesRegularExpression('~^API GET /api/v1/articles 304 · ~', $this->tab());
+    }
+
+    public function testTheETagOfTheLibraryAnswers304WhenTheClientHasIt(): void
+    {
+        $this->enableTracy();
+        $this->endpoint('GET', 'articles', new ClosureHandler(static fn (array $params): JsonApiResponse => new JsonApiResponse(200, ['title' => 'full'])));
+        $run = function (array $headers): array {
+            $presenter = $this->presenter($this->httpRequest('GET', '/api/v1/articles', $headers));
+            $presenter->setCaching(new CachingConfig(autoETag: true));
+            $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'articles']));
+
+            return $this->sections()['Response'];
+        };
+
+        $first = $run([]);
+        $this->assertSame('200', $first['Status']);
+        $this->assertMatchesRegularExpression('~^"[0-9a-f]{64}"$~', $first['Header ETag']);
+        $this->assertSame("{\n    \"title\": \"full\"\n}", $first['Body']);
+
+        $second = $run(['If-None-Match' => $first['Header ETag']]);
+        $this->assertSame('304', $second['Status']);
+        $this->assertSame($first['Header ETag'], $second['Header ETag']);
+        $this->assertArrayNotHasKey('Body', $second);
+    }
+
+    public function testAFailedIfMatchShows412WithItsAnswer(): void
+    {
+        $this->enableTracy();
+        $this->endpoint('PUT', 'articles', new class extends BaseHandler {
+            public function handle(array $params): ResponseInterface
+            {
+                return $this->preconditionFailed('v2') ?? new JsonApiResponse(200, ['saved' => true]);
+            }
+        });
+
+        $this->send('PUT', 'articles', $this->httpRequest('PUT', '/api/v1/articles', ['If-Match' => '"v1"']));
+
+        $response = $this->sections()['Response'];
+        $this->assertSame('412', $response['Status']);
+        $this->assertSame("{\n    \"status\": \"error\",\n    \"message\": \"precondition failed\"\n}", $response['Body']);
+        $this->assertMatchesRegularExpression('~^API PUT /api/v1/articles 412 · ~', $this->tab());
     }
 
     /**

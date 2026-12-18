@@ -20,6 +20,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
@@ -30,6 +31,7 @@ use Tomaj\NetteApi\Logger\LogValueMasker;
 use Tomaj\NetteApi\Logger\LogValueMaskerInterface;
 use Tomaj\NetteApi\Middleware\ApiRequestHandler;
 use Tomaj\NetteApi\Middleware\AuthorizationMiddleware;
+use Tomaj\NetteApi\Middleware\ConditionalRequestMiddleware;
 use Tomaj\NetteApi\Middleware\CorsMiddleware;
 use Tomaj\NetteApi\Middleware\DeprecationMiddleware;
 use Tomaj\NetteApi\Middleware\Dispatcher;
@@ -113,6 +115,8 @@ final class ApiPresenter implements IPresenter
     private ?LogMasking $logMasking = null;
 
     private ?ApiPanel $debugPanel = null;
+
+    private ?CachingConfig $caching = null;
 
     /** @var list<MiddlewareInterface> */
     private array $middlewares = [];
@@ -301,6 +305,12 @@ final class ApiPresenter implements IPresenter
         return $this->logMasking ??= new LogMasking();
     }
 
+    /** The default Cache-Control and automatic ETags, api: caching: in the DI extension */
+    public function setCaching(CachingConfig $caching): void
+    {
+        $this->caching = $caching;
+    }
+
     /**
      * Shows each request in the Tracy panel while Tracy runs in debug mode; the DI extension calls it for api.debug.panel
      */
@@ -388,8 +398,8 @@ final class ApiPresenter implements IPresenter
 
     /**
      * CORS, the endpoint lookup, the deprecation headers (410 after the sunset date when gone is on), the middlewares of the project, the rate limit before the authorization, the params,
-     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, and last the answer to a params
-     * error (415, 500), the handler and the output check.
+     * the authorization, the rate limit after it, the answer to invalid input (400, not logged as in 3.x), the log, the conditional
+     * request (304, 412), and last the answer to a params error (415, 500), the handler and the output check.
      */
     private function pipeline(Request $request): RequestHandlerInterface
     {
@@ -405,6 +415,8 @@ final class ApiPresenter implements IPresenter
                 $this->apiDecider->getAuthorizations(...),
                 fn (): IpDetectorInterface => $this->context->getByType(IpDetectorInterface::class),
             ),
+            // inside the log, so it has the status that is sent
+            new ConditionalRequestMiddleware($this->errorHandler, $this->caching ?? new CachingConfig()),
         ];
 
         $lookup = new EndpointLookup(
@@ -430,6 +442,19 @@ final class ApiPresenter implements IPresenter
         $package = TypeHelper::toString($request->getParameter('package'));
         $apiAction = $request->getParameter('apiAction') === null ? null : TypeHelper::toString($request->getParameter('apiAction'));
         $params = $request->getParameter('params') === null ? null : TypeHelper::toString($request->getParameter('params'));
+
+        $api = $this->findApi($method, $version, $package, $apiAction, $params);
+        if ($method === 'HEAD' && $api->getHandler() instanceof DefaultHandler) {
+            // HEAD asks for the headers of GET (RFC 9110), PHP leaves the body out; a HEAD endpoint of its own wins
+            $get = $this->findApi('GET', $version, $package, $apiAction, $params);
+            return $get->getHandler() instanceof DefaultHandler ? $api : $get;
+        }
+
+        return $api;
+    }
+
+    private function findApi(string $method, string $version, string $package, ?string $apiAction, ?string $params): Api
+    {
 
         // segments after the action are swallowed by the route's <params>: a static endpoint for the shorter URL must not
         // answer them when a URL template matches the whole path, for example users/me/detail with users/{id}/detail

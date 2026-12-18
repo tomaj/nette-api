@@ -163,6 +163,11 @@ final class RateLimitMiddlewareTest extends TestCase
                 return $this->inner->handleAuthorizationException($exception, $params);
             }
 
+            public function handlePreconditionFailed(): ResponseInterface
+            {
+                return $this->inner->handlePreconditionFailed();
+            }
+
             public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
             {
                 return $this->inner->handleNotFound($endpoint);

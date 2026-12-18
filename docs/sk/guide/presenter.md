@@ -21,6 +21,7 @@ description: 'Presné poradie krokov v Nette API ApiPresenter::run(), od CORS a 
 | 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | výnimka: `500`; `InvalidPaginationException`: `400`, zalogované |
 | 8. Kontrola výstupu | `$output->validate($response)` | bez zhody: `500` |
 | 9. Logger | `LoggingMiddleware` | |
+| 10. Podmienená požiadavka | `ConditionalRequestMiddleware`, obaľuje kroky 7 a 8, vnútri logu | `304` alebo `412`, zalogované, pozrite si [Cachovanie](/sk/guide/caching) |
 
 ## 1. CORS
 
@@ -28,7 +29,7 @@ Hlavičky idú von ako prvé, takže ich má aj `404` či `401` a prehliadač ch
 
 ## 2. Hľadanie endpointu
 
-Metóda a parametre routy `version`, `package` a `apiAction` idú do `ApiDecider`. Neznáma URL dostane `DefaultHandler`, ktorý prejde zvyšnými krokmi; namiesto jeho volania si presenter vypýta `404` od metódy `handleNotFound()` error handlera a zaloguje ho. Pozrite si [ApiDecider a endpointy](/sk/guide/api-decider).
+Metóda a parametre routy `version`, `package` a `apiAction` idú do `ApiDecider`. Požiadavka `HEAD` bez vlastného endpointu vezme `GET` endpoint tej istej URL. Neznáma URL dostane `DefaultHandler`, ktorý prejde zvyšnými krokmi; namiesto jeho volania si presenter vypýta `404` od metódy `handleNotFound()` error handlera a zaloguje ho. Pozrite si [ApiDecider a endpointy](/sk/guide/api-decider).
 
 ## 3. Obmedzenie požiadaviek
 

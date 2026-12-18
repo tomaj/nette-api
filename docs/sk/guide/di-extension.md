@@ -367,6 +367,9 @@ api:
 		maxLimit: 100          # najväčší limit, ktorý môže požiadavka žiadať
 		cursorSecret: null     # reťazec s 16 alebo viac znakmi, podpisuje kurzory
 		keys: {data: data, meta: meta, links: links}
+	caching:
+		defaultCacheControl: null   # Cache-Control úspešných odpovedí, ktoré žiadny nenastavia, napríklad no-store
+		autoETag: false             # ETag z tela pre každú odpoveď 200 na GET a HEAD
 	security:
 		identityResolver: null # Trieda | Trieda(args) | @sluzba s IdentityResolverInterface (potrebuje nette/security)
 		authorizator: null     # Trieda | Trieda(args) | @sluzba s Nette\Security\Authorizator, predvolene jediná

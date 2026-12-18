@@ -62,6 +62,8 @@ Volanie z `curl` alebo z inej aplikácie nemá lištu, v ktorej by sa ukázalo. 
 
 Náhľad surového tela a tela odpovede sa ukáže len pre JSON a formulárové dáta, iné formáty sa nedajú maskovať.
 
+`304 Not Modified` ukáže hlavičky `ETag`, `Last-Modified` a `Cache-Control`, ktoré odpoveď posiela, a žiadne telo; `412 Precondition Failed` ukáže svoju chybovú odpoveď. Pozri [Cachovanie a podmienené požiadavky](/sk/guide/caching).
+
 ## Tajné hodnoty
 
 Panel maskuje podľa rovnakých pravidiel ako [log požiadaviek](/sk/guide/logging#maskovanie): maskované hlavičky a query parametre, mená, ktoré čítajú vaše autorizácie s API kľúčom, a režim maskovania. Parametre, polia formulára a kľúče v tele s takým menom sa maskujú tiež, a maskovaná hodnota so štyrmi a viac znakmi sa skryje aj tam, kde sa objaví inde, napríklad v hláške výnimky.

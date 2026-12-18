@@ -17,6 +17,7 @@ use Tomaj\NetteApi\Output\OutputInterface;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
+use Tomaj\NetteApi\Test\Error\LogDirectory;
 use Tomaj\NetteApi\Test\Error\StaticConfigurator;
 use Tomaj\NetteApi\Test\Security\Handlers\WhoAmIHandler;
 use Tomaj\NetteApi\ValidationResult\ValidationResult;
@@ -27,6 +28,8 @@ use Tomaj\NetteApi\ValidationResult\ValidationResultInterface;
  */
 final class ApiRequestHandlerTest extends TestCase
 {
+    use LogDirectory;
+
     public function testTheOutputsAfterTheFirstMatchAreNotAsked(): void
     {
         $asked = new \ArrayObject();
@@ -99,5 +102,26 @@ final class ApiRequestHandlerTest extends TestCase
 
         $response = $pipelineEnd->handle($request->withAttribute(RequestAttributes::SECURITY_IDENTITY, 'emil'));
         $this->assertSame(['id' => null, 'roles' => null], json_decode((string) $response->getBody(), true), 'only a Nette Security identity is an identity');
+    }
+
+    /** the pipeline answers what a handler throws with the error handler, it does not reach the caller */
+    public function testAnExceptionOfTheHandlerIsAnsweredAsAnError(): void
+    {
+        $handler = new class extends BaseHandler {
+            public function handle(array $params): ResponseInterface
+            {
+                throw new \RuntimeException('database is gone');
+            }
+        };
+        $api = new Api(new EndpointIdentifier('GET', 1, 'users', 'list'), $handler, new NoAuthorization());
+        $request = Support::request()
+            ->withAttribute(RequestAttributes::API, $api)
+            ->withAttribute(RequestAttributes::PARAMS_INPUT, new ParamsProcessor([]));
+        $configurator = new StaticConfigurator(false);
+
+        $response = new ApiRequestHandler(new DefaultErrorHandler($configurator), $configurator)->handle($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringContainsString('database is gone', $this->logged('exception'));
     }
 }

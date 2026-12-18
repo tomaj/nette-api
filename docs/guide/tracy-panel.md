@@ -62,6 +62,8 @@ A call from `curl` or another application has no bar to show it in. The [Tracy p
 
 A raw body and a response body are previewed only for JSON and form data, because other formats cannot be masked.
 
+A `304 Not Modified` shows the `ETag`, `Last-Modified` and `Cache-Control` the response sends and no body; a `412 Precondition Failed` shows its error answer. See [Caching and conditional requests](/guide/caching).
+
 ## Secrets
 
 The panel masks with the same rules as the [request log](/guide/logging#masking): the masked headers and query parameters, the names your API key authorizations read, and the masking mode. Params, form fields and body keys with such a name are masked too, and a masked value of four or more characters is also hidden where it turns up elsewhere, such as in an exception message.

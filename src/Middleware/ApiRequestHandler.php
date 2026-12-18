@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
 use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Caching\Preconditions;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Handlers\BaseHandler;
 use Tomaj\NetteApi\Handlers\DefaultHandler;
@@ -20,6 +21,8 @@ use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Pagination\InvalidPaginationException;
 use Tomaj\NetteApi\Params\ParamsProcessor;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Response\NotModifiedResponse;
+use Tomaj\NetteApi\Response\PreconditionFailedResponse;
 
 /**
  * The end of the pipeline: answers a params error that is not invalid input (415, 500), calls the handler of the endpoint and checks its output against outputs().
@@ -57,6 +60,7 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         if ($handler instanceof BaseHandler) {
             $identity = $request->getAttribute(RequestAttributes::SECURITY_IDENTITY);
             $handler->setSecurityIdentity($identity instanceof IIdentity ? $identity : null);
+            $handler->setPreconditions(Preconditions::of($request));
         }
 
         $trace = RequestTrace::of($request);
@@ -74,6 +78,14 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
                 $trace?->stop('handler');
             }
             $trace?->start('output');
+
+            // the answers of notModified() and preconditionFailed() are not outputs of the handler
+            if ($response instanceof PreconditionFailedResponse) {
+                return $bridge->response($this->errorHandler->handlePreconditionFailed());
+            }
+            if ($response instanceof NotModifiedResponse) {
+                return $bridge->response($response);
+            }
 
             if ($this->outputConfigurator->validateSchema()) {
                 $outputs = $handler->outputs();

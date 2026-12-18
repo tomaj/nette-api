@@ -85,6 +85,12 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
         return $this->error(Response::S415_UnsupportedMediaType, 'unsupported media type', $detail);
     }
 
+    #[\Override]
+    public function handlePreconditionFailed(): JsonApiResponse
+    {
+        return new JsonApiResponse(Response::S412_PreconditionFailed, ['status' => 'error', 'message' => 'precondition failed']);
+    }
+
     private function internalError(Throwable $exception): JsonApiResponse
     {
         SafeLog::tracy($exception, SafeLog::EXCEPTION);

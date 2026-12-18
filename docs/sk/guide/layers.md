@@ -116,6 +116,7 @@ public function handle(array $params): ResponseInterface
 | `handleForbidden()` | volajúci je známy, ale nemá oprávnenie | `403` so správou |
 | `handleAuthorizationException()` | `authorized()` vyhodil výnimku | `500 Internal server error`, správa len ako `detail` pri zapnutých detailoch chýb (3.x: `500` so správou) |
 | `handleUnsupportedMediaType()` | typovaný handler dostal telo s iným typom obsahu | `415` |
+| `handlePreconditionFailed()` | `If-Match` alebo `If-None-Match` nezodpovedá aktuálnej verzii, pozrite si [Cachovanie](/sk/guide/caching) | `412` |
 
 Pozrite si [Spracovanie chýb](/sk/guide/errors).
 

@@ -18,6 +18,7 @@ use Tomaj\NetteApi\Logger\LogMasking;
 use Tomaj\NetteApi\Logger\LogValueMasker;
 use Tomaj\NetteApi\Psr\PsrApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
+use Tomaj\NetteApi\Response\NotModifiedResponse;
 use Tomaj\NetteApi\Trace\RequestTrace;
 
 /**
@@ -315,6 +316,9 @@ final class TraceReport
     private function responseBody(): array
     {
         $response = $this->trace->response;
+        if ($response instanceof NotModifiedResponse) {
+            return ['', ''];
+        }
         if ($response instanceof JsonApiResponse) {
             return [(string) json_encode($response->getPayload(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $response->getContentType()];
         }
