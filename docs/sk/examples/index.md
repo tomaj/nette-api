@@ -47,7 +47,7 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'Testovanie', text: 'PHPUnit testy handlera, parametrov, výstupov a autorizácie.', link: '/sk/examples/testing' },
 ]" />
 
-Všetky príklady potrebujú Composer. Ich `composer.json` požaduje `tomaj/nette-api` `^3.6` (PHP 8.3) alebo, pri štrnástich uvedených vyššie, `^4.0` (PHP 8.4).
+Všetky príklady potrebujú Composer. Ich `composer.json` požaduje `tomaj/nette-api` `^3.6` (PHP 8.3) alebo, pri tých uvedených vyššie, `^4.0` (PHP 8.4).
 
 ## Časté otázky
 

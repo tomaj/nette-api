@@ -47,7 +47,7 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'Testing', text: 'PHPUnit tests for a handler, params, outputs and authorization.', link: '/examples/testing' },
 ]" />
 
-All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the fourteen listed above, `^4.0` (PHP 8.4).
+All examples need Composer. Their `composer.json` requires `tomaj/nette-api` `^3.6` (PHP 8.3) or, for the ones listed above, `^4.0` (PHP 8.4).
 
 ## FAQ
 
