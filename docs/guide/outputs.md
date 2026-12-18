@@ -73,7 +73,7 @@ Validation costs time on every request. The usual setup checks outputs in develo
 
 ### My response is right but I get 500 Internal server error. Why?
 
-The output check failed. Look at `detail` in the response (error details on) or at the Tracy log. Every response code you return needs its own output. See [Error handling](/guide/errors).
+The output check failed. Look at `detail` in the response (error details on) or at the Tracy log (PHP's `error_log` without `tracy/tracy`). Every response code you return needs its own output. See [Error handling](/guide/errors).
 
 ### Do I have to declare outputs?
 

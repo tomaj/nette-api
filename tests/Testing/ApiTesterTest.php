@@ -394,6 +394,8 @@ final class ApiTesterTest extends TestCase
 
     public function testBufferOfTheResponseIsClosedWhenSendingFails(): void
     {
+        // the handler has no outputs to check, as in production
+        putenv('APP_ENV=production');
         if (class_exists(Debugger::class)) {
             Debugger::$productionMode = true;
         }
@@ -414,7 +416,6 @@ final class ApiTesterTest extends TestCase
         $this->assertSame(0, $leaked);
     }
 
-    #[RequiresMethod(Debugger::class, 'log')]
     public function testErrorDetailFollowsTheConfiguratorOfTheTester(): void
     {
         $hidden = new class implements ConfiguratorInterface {

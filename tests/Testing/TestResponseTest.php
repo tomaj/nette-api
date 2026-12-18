@@ -17,7 +17,7 @@ use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
-use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
+use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\RateLimit\FixedWindowLimiter;
 use Tomaj\NetteApi\RateLimit\Key\IpKey;
@@ -116,9 +116,6 @@ final class TestResponseTest extends TestCase
     #[DataProvider('failing')]
     public function testAssertionFailsAndSaysWhy(string $query, string $assertion, array $arguments, string $message): void
     {
-        if ($query === 'id=wrong' && !class_exists(Debugger::class)) {
-            $this->markTestSkipped('the outputs are checked only in the debug mode of Tracy');
-        }
         $this->assertFails($this->send($query), $assertion, $arguments, $message);
     }
 
@@ -353,14 +350,14 @@ final class TestResponseTest extends TestCase
 
     private function api(ApiHandlerInterface $handler, bool $problemDetails = false, bool $productionMode = false): ApiTester
     {
+        putenv('APP_ENV=' . ($productionMode ? 'production' : 'test'));
         if (class_exists(Debugger::class)) {
-            Debugger::$productionMode = $productionMode;
             // a test suite that never enabled Tracy has none, and the handler that throws still has to be explained
             Debugger::$logDirectory = null;
         }
         $decider = new ApiDecider(new Container());
         $decider->addApi(new EndpointIdentifier('GET', 1, 'article'), $handler, new NoAuthorization());
-        $configurator = new DebuggerConfigurator();
+        $configurator = new EnvConfigurator();
 
         return ApiTester::fromApiDecider($decider, $problemDetails ? new ProblemDetailsErrorHandler($configurator) : null, $configurator);
     }

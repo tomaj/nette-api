@@ -73,7 +73,7 @@ Validácia stojí čas pri každej požiadavke. Bežné nastavenie kontroluje v�
 
 ### Moja odpoveď je správna, ale dostávam 500 Internal server error. Prečo?
 
-Kontrola výstupu zlyhala. Pozrite sa na `detail` v odpovedi (pri zapnutých detailoch) alebo Tracy log. Každý kód, ktorý vraciate, potrebuje vlastný výstup. Pozrite si [Spracovanie chýb](/sk/guide/errors).
+Kontrola výstupu zlyhala. Pozrite sa na `detail` v odpovedi (pri zapnutých detailoch) alebo Tracy log (bez `tracy/tracy` PHP `error_log`). Každý kód, ktorý vraciate, potrebuje vlastný výstup. Pozrite si [Spracovanie chýb](/sk/guide/errors).
 
 ### Musím výstupy deklarovať?
 

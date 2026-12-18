@@ -22,7 +22,7 @@ use Tomaj\NetteApi\Misc\SafeLog;
 /**
  * Passes the request and its response to the ApiLoggerInterface of the project, with the masked headers and URI.
  * ApiPresenter registers it, after the rate limit and the authorization, so the requests that failed there are not logged.
- * A logger that fails never loses the response: the failure is only written to the Tracy log.
+ * A logger that fails never loses the response: the failure is only written to the Tracy log, or to error_log without tracy/tracy.
  */
 final readonly class LoggingMiddleware implements MiddlewareInterface
 {

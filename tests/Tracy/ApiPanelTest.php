@@ -33,7 +33,13 @@ use Tomaj\NetteApi\Authorization\AuthorizationIdentityInterface;
 use Tomaj\NetteApi\Authorization\BasicAuthentication;
 use Tomaj\NetteApi\Authorization\BearerTokenAuthorization;
 use Tomaj\NetteApi\Authorization\CookieApiKeyAuthentication;
+use Tomaj\NetteApi\EndpointIdentifier;
+use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
+use Tomaj\NetteApi\Idempotency\IdempotencyRecord;
+use Tomaj\NetteApi\Idempotency\IdempotencyStorageInterface;
+use Tomaj\NetteApi\Idempotency\StoredResponse;
 use Tomaj\NetteApi\Authorization\HeaderApiKeyAuthentication;
+use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Authorization\QueryApiKeyAuthentication;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\EchoHandler;
@@ -248,6 +254,57 @@ final class ApiPanelTest extends TestCase
         $sections = $this->sections();
         $this->assertSame([RuntimeException::class => 'params boom'], $sections['Exceptions']);
         $this->assertSame('500', $sections['Response']['Status']);
+    }
+
+    public function testAnIdempotencyStorageThatThrowsIsListedAmongTheExceptions(): void
+    {
+        $this->enableTracy();
+        $this->decider->addApi(new EndpointIdentifier('POST', '1', 'orders'), new ClosureHandler(static fn (): JsonApiResponse => new JsonApiResponse(200, [])), new NoAuthorization(), idempotency: new IdempotencyPolicy());
+        $request = $this->httpRequest('POST', '/api/v1/orders', ['Idempotency-Key' => 'order-1']);
+        $presenter = $this->presenter($request);
+        $presenter->setIdempotencyStorage(new class implements IdempotencyStorageInterface {
+            public function acquire(string $key, string $fingerprint, string $token, int $lockTtl): ?IdempotencyRecord
+            {
+                throw new RuntimeException('Redis is down');
+            }
+
+            public function save(string $key, string $token, StoredResponse $response, int $ttl): void
+            {
+            }
+
+            public function release(string $key, string $token): void
+            {
+            }
+        });
+
+        $presenter->run(new Request('Api:Api:default', 'POST', ['version' => '1', 'package' => 'orders']));
+
+        $sections = $this->sections();
+        $this->assertSame([RuntimeException::class => 'Redis is down'], $sections['Exceptions']);
+        $this->assertSame('500', $sections['Response']['Status']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, string}>
+     */
+    public static function refusedIdempotencyKeys(): iterable
+    {
+        yield 'no key' => [[], 'The Idempotency-Key header is required.'];
+        yield 'a key too long' => [['Idempotency-Key' => str_repeat('a', 256)], 'The Idempotency-Key header must have 1 to 255 characters.'];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    #[DataProvider('refusedIdempotencyKeys')]
+    public function testARefusedIdempotencyKeyIsAValidationError(array $headers, string $message): void
+    {
+        $this->enableTracy();
+        $this->decider->addApi(new EndpointIdentifier('POST', '1', 'orders'), new ClosureHandler(static fn (): JsonApiResponse => new JsonApiResponse(200, [])), new NoAuthorization(), idempotency: new IdempotencyPolicy(required: true));
+
+        $this->send('POST', 'orders', $this->httpRequest('POST', '/api/v1/orders', $headers));
+
+        $this->assertSame(['Idempotency-Key' => "[\n    \"$message\"\n]"], $this->sections()['Validation errors']);
     }
 
     public function testARejectedAndAFailingRateLimit(): void

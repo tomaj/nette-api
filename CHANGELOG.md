@@ -100,7 +100,7 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 
 ### Security
 * `Misc\IpDetector` returns `Nette\Http\IRequest::getRemoteAddress()`, so `Client-IP` and `X-Forwarded-For` are not trusted from any client any more; forwarded headers count only from the proxies in `http: proxy:`. Behind a reverse proxy you have to list it, see `UPGRADE-4.0.md`; in debug mode without `http: proxy:` the default detector logs a warning on the first request with a forwarded header (#234).
-* `DefaultErrorHandler::handleAuthorizationException()` no longer sends the exception message to the client. It answers `500 Internal server error`, logs the exception to Tracy and adds the message as `detail` only when `showErrorDetail()` is true (#188).
+* `DefaultErrorHandler::handleAuthorizationException()` no longer sends the exception message to the client. It answers `500 Internal server error`, logs the exception (to Tracy, or to PHP's `error_log` without `tracy/tracy`) and adds the message as `detail` only when `showErrorDetail()` is true (#188).
 
 ## [3.7.0] - 2026-11-07
 

@@ -22,6 +22,7 @@ use Tomaj\NetteApi\Idempotency\IdempotencyStorageInterface;
 use Tomaj\NetteApi\Idempotency\StoredResponse;
 use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Psr\HttpBridge;
+use Tomaj\NetteApi\Trace\RequestTrace;
 
 /**
  * Answers a repeated request that has the same Idempotency-Key header with the response of the first one, on an endpoint
@@ -63,18 +64,18 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
         }
 
         $bridge = HttpBridge::of($request);
+        $params = $request->getAttribute(RequestAttributes::PARAMS);
+        $params = is_array($params) ? $params : [];
         if (!$request->hasHeader(IdempotencyPolicy::HEADER)) {
             return $policy->required
-                ? $bridge->response($this->errorHandler->handleInputParams([IdempotencyPolicy::HEADER => ['The Idempotency-Key header is required.']]))
+                ? $this->refuseKey($request, $params, 'The Idempotency-Key header is required.')
                 : $handler->handle($request);
         }
         $key = $request->getHeaderLine(IdempotencyPolicy::HEADER);
         if ($key === '' || strlen($key) > IdempotencyPolicy::MAX_KEY_LENGTH) {
-            return $bridge->response($this->errorHandler->handleInputParams([IdempotencyPolicy::HEADER => [sprintf('The Idempotency-Key header must have 1 to %d characters.', IdempotencyPolicy::MAX_KEY_LENGTH)]]));
+            return $this->refuseKey($request, $params, sprintf('The Idempotency-Key header must have 1 to %d characters.', IdempotencyPolicy::MAX_KEY_LENGTH));
         }
 
-        $params = $request->getAttribute(RequestAttributes::PARAMS);
-        $params = is_array($params) ? $params : [];
         try {
             $scope = self::scope($request, $api, $key);
             $fingerprint = self::fingerprint($request);
@@ -87,6 +88,7 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
             $token = bin2hex(random_bytes(16));
             $kept = $storage->acquire($scope, $fingerprint, $token, $policy->lockTtl);
         } catch (Throwable $throwable) {
+            RequestTrace::of($request)?->failed($throwable);
             // refused, not run: without the storage a repeated request would run the handler twice
             return $bridge->response($this->errorHandler->handle($throwable, $params));
         }
@@ -133,6 +135,17 @@ final readonly class IdempotencyMiddleware implements MiddlewareInterface
 
         // the body may be a stream that is read only once
         return $response->withBody(Stream::create($body));
+    }
+
+    /**
+     * @param array<mixed> $params
+     */
+    private function refuseKey(ServerRequestInterface $request, array $params, string $message): ResponseInterface
+    {
+        $errors = [IdempotencyPolicy::HEADER => [$message]];
+        RequestTrace::of($request)?->params($params, $errors);
+
+        return HttpBridge::of($request)->response($this->errorHandler->handleInputParams($errors));
     }
 
     /**

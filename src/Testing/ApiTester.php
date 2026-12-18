@@ -25,6 +25,7 @@ use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
+use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
 use Tomaj\NetteApi\Params\SapiInput;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
@@ -100,7 +101,8 @@ final readonly class ApiTester
     ): self {
         $httpRequest = new TestHttpRequest();
         $container = TestContainer::create($httpRequest);
-        $outputConfigurator ??= new DebuggerConfigurator();
+        // without Tracy there is no mode to follow, and a test has to check the outputs
+        $outputConfigurator ??= class_exists(Debugger::class) ? new DebuggerConfigurator() : new EnvConfigurator();
         $errorHandler ??= new DefaultErrorHandler($outputConfigurator);
         // one for the tester, a repeated request finds the response of the first
         $idempotency = new InMemoryIdempotencyStorage();

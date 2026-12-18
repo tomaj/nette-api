@@ -287,7 +287,7 @@ or implement `RateLimiterInterface::consume(RateLimitContext $context, int $cost
 
 ## Exceptions from authorization are not sent to the client
 
-`DefaultErrorHandler::handleAuthorizationException()` answered with the exception message, which could reveal database hosts or internal paths. It now answers `{"status":"error","message":"Internal server error"}`, logs the exception to Tracy and adds the message as `detail` only when the configurator's `showErrorDetail()` is true, the same as `handle()`. Clients that parsed the message must read the log instead.
+`DefaultErrorHandler::handleAuthorizationException()` answered with the exception message, which could reveal database hosts or internal paths. It now answers `{"status":"error","message":"Internal server error"}`, logs the exception (to Tracy, or to PHP's `error_log` without `tracy/tracy`) and adds the message as `detail` only when the configurator's `showErrorDetail()` is true, the same as `handle()`. Clients that parsed the message must read the log instead.
 
 ## Logs are masked by default
 

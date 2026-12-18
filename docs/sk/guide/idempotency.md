@@ -235,7 +235,7 @@ Uveďte ho v `api.idempotency.storage` (trieda alebo `@service`). Keď kľúč v
 
 ### Keď úložisko zlyhá
 
-Na rozdiel od [obmedzenia požiadaviek](/sk/guide/rate-limit#ked-ulozisko-zlyha) idempotencia zlyháva uzavreto (fail-closed). Keď je úložisko nedostupné (Redis nebeží, adresár cache je len na čítanie), požiadavka s kľúčom dostane `500` cez error handler a handler sa nespustí: bez úložiska by ho opakovanie spustilo dvakrát. Cache úložisko, ktoré neuchová, čo sa doň zapíše (plný disk, `DevNullStorage`), sa berie ako nedostupné: každý zápis sa prečíta späť. Požiadaviek bez hlavičky sa to netýka. Keď úložisko zlyhá až po behu handlera, klient odpoveď aj tak dostane, do Tracy logu ide varovanie a kľúč zostane držaný, kým neuplynie `lockTtl`.
+Na rozdiel od [obmedzenia požiadaviek](/sk/guide/rate-limit#ked-ulozisko-zlyha) idempotencia zlyháva uzavreto (fail-closed). Keď je úložisko nedostupné (Redis nebeží, adresár cache je len na čítanie), požiadavka s kľúčom dostane `500` cez error handler a handler sa nespustí: bez úložiska by ho opakovanie spustilo dvakrát. Cache úložisko, ktoré neuchová, čo sa doň zapíše (plný disk, `DevNullStorage`), sa berie ako nedostupné: každý zápis sa prečíta späť. Požiadaviek bez hlavičky sa to netýka. Keď úložisko zlyhá až po behu handlera, klient odpoveď aj tak dostane, do Tracy logu (bez `tracy/tracy` do PHP `error_log`) ide varovanie a kľúč zostane držaný, kým neuplynie `lockTtl`.
 
 ### Keď prvá požiadavka nikdy neskončí
 
