@@ -334,3 +334,11 @@ Prehliadač sa najprv preflight požiadavkou spýta, či smie poslať hlavičku 
 ### Uchová sa odpoveď, keď sa klient odpojí?
 
 Áno. Odpoveď sa uchová, keď handler skončí, ešte pred odoslaním, takže klient, ktorý stratil spojenie, ju dostane pri opakovaní.
+
+### Ako to funguje s `If-Match` a ETagmi?
+
+Na kľúč sa odpovie skôr, než handler porovná verzie. `PATCH` s `If-Match`, ktorý prešiel, dostane znova svoju prvú odpoveď s `ETag`, `Last-Modified` a `Cache-Control`, ktoré mala, nie `412`, aj keď sa zdroj medzitým zmenil. Hlavičky požiadavky nepatria do [rovnakej požiadavky](#co-je-rovnaka-poziadavka), teda ani `If-Match`.
+
+`412` z [`preconditionFailed()`](/sk/guide/caching#_412-a-optimisticke-zamykanie) je `4xx` handlera a uchová sa. Po ňom prečítajte zdroj znova a zmenu pošlite s novým `If-Match` a novým kľúčom; so starým kľúčom dostanete znova uchované `412`.
+
+`304` je odpoveď na `GET` a `HEAD`, ktoré idempotentné byť nemôžu.

@@ -334,3 +334,11 @@ The browser first asks in a preflight request whether it may send the `Idempoten
 ### Is the response kept when the client disconnects?
 
 Yes. The response is kept when the handler returns, before it is sent, so a client that lost the connection gets it with the retry.
+
+### How does it work with `If-Match` and ETags?
+
+The key is answered before the handler compares the versions. A `PATCH` with `If-Match` that went through is answered again with its first response and the `ETag`, `Last-Modified` and `Cache-Control` it had, not with `412`, also when the resource has changed since. The headers of a request are not part of [the same request](#what-is-the-same-request), so `If-Match` is not either.
+
+A `412` of [`preconditionFailed()`](/guide/caching#_412-and-optimistic-locking) is a `4xx` of the handler and is kept. After it, read the resource again and send the change with the new `If-Match` and a new key; with the old key you get the kept `412` again.
+
+`304` is an answer to `GET` and `HEAD`, which cannot be idempotent.
