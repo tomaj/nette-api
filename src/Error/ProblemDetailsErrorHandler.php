@@ -37,6 +37,8 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
 
     public const string TYPE_INVALID_OUTPUT = 'invalid-output';
 
+    public const string TYPE_PRECONDITION_FAILED = 'precondition-failed';
+
     public const string TYPE_IDEMPOTENCY_CONFLICT = 'idempotency-conflict';
 
     public const string TYPE_IDEMPOTENCY_MISMATCH = 'idempotency-key-reused';
@@ -138,6 +140,12 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
     public function handleUnsupportedMediaType(string $detail): ProblemDetailsResponse
     {
         return $this->problem(Response::S415_UnsupportedMediaType, 'Unsupported Media Type', self::TYPE_UNSUPPORTED_MEDIA, $detail);
+    }
+
+    #[\Override]
+    public function handlePreconditionFailed(): ProblemDetailsResponse
+    {
+        return $this->problem(Response::S412_PreconditionFailed, 'Precondition Failed', self::TYPE_PRECONDITION_FAILED, 'The resource has another version than the request expects.');
     }
 
     #[\Override]

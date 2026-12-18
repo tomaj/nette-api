@@ -23,7 +23,7 @@ final readonly class EndpointLookup implements RequestHandlerInterface
      * @param \Closure(ServerRequestInterface): Api $lookup
      * @param list<MiddlewareInterface> $globalMiddlewares
      * @param \Closure(string): list<MiddlewareInterface> $versionMiddlewares
-     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, input errors, log, idempotency
+     * @param list<MiddlewareInterface> $stages rate limit, params, authorization, rate limit again, input errors, log, idempotency, conditional request
      * @param MiddlewareInterface $deprecation runs before the middlewares of the project, so every response of a deprecated endpoint has the headers
      */
     public function __construct(
@@ -52,7 +52,7 @@ final readonly class EndpointLookup implements RequestHandlerInterface
             ...($this->versionMiddlewares)($endpoint->getVersion()),
             ...$api->getMiddlewares(),
         ];
-        // no middleware of the project can read the response, so the library does not render it to PSR-7 and Nette sends it once
+        // with no middleware of the project to read the response, the library renders it to PSR-7 only if a stage of its own has to
         HttpBridge::of($request)->passThrough($own === []);
 
         $middlewares = [$this->deprecation, ...$own, ...$this->stages];

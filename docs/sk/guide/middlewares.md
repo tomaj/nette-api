@@ -26,7 +26,8 @@ Poradie je to, ktoré mala jediná metóda `run()` v 3.x, teraz ako middlewary. 
 | 9. chyby vstupu | na chybný vstup odpovie `400`; nelogujú sa, ako v 3.x |
 | 10. `LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` |
 | 11. `IdempotencyMiddleware` | na endpointe s [idempotenciou](/sk/guide/idempotency): na opakovaný `Idempotency-Key` odpovie uchovanou odpoveďou, `409` alebo `422` |
-| 12. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
+| 12. `ConditionalRequestMiddleware` | hlavičky [cachovania](/sk/guide/caching), `304` a `412` pre `GET` a `HEAD` |
+| 13. handler | na chybu parametrov odpovie `415` alebo `500`, zavolá handler, skontroluje výstup voči `outputs()` |
 
 Vaše middlewary bežia po nájdení endpointu a kroku zastarávania a pred obmedzením požiadaviek, parametrami a autorizáciou. Z vášho kódu vidia požiadavku prvé a odpoveď posledné. Middleware môže odpovedať sám, napríklad `429` alebo `503`, a kroky za ním sa nespustia.
 
@@ -96,7 +97,7 @@ final class CacheControlMiddleware implements MiddlewareInterface
 }
 ```
 
-Hlavička nastavená takto nahradí hlavičku s rovnakým názvom, ktorú odpoveď alebo Nette už mali, napríklad `Content-Type`; `Vary` a `Set-Cookie` sa pridávajú k existujúcim. Keď beží váš middleware, knižnica vykreslí odpoveď handlera raz do PSR-7, takže vidíte hotové hlavičky a telo a klient dostane to, čo vrátite. Bez vlastného middlewaru sa nič nevykresľuje a Nette odpoveď pošle ako v 3.x.
+Hlavička nastavená takto nahradí hlavičku s rovnakým názvom, ktorú odpoveď alebo Nette už mali, napríklad `Content-Type`; `Vary` a `Set-Cookie` sa pridávajú k existujúcim. Keď beží váš middleware, knižnica vykreslí odpoveď handlera raz do PSR-7, takže vidíte hotové hlavičky a telo a klient dostane to, čo vrátite. Bez vlastného middlewaru Nette odpoveď pošle ako v 3.x, pokiaľ [cachovanie](/sk/guide/caching) nepotrebuje čítať jej hlavičky alebo telo: keď `api: caching:` niečo nastavuje alebo odpoveď na `GET` či `HEAD` má ETag alebo `Last-Modified`, knižnica ju vykreslí tiež.
 
 ## Atribúty požiadavky
 
@@ -149,7 +150,7 @@ final class StreamHandler extends BaseHandler implements PsrHandlerInterface
 | `DeprecationMiddleware` | predvolene, po nájdení endpointu | hlavičky a `410` zastaraného endpointu, pozrite [Zastarávanie](/sk/guide/deprecation) |
 | `LoggingMiddleware` | predvolene, pri handleri | [logovanie](/sk/guide/logging) s maskovaním hlavičiek a URI |
 | `RateLimitMiddleware` | predvolene, dvakrát | [obmedzenie požiadaviek](/sk/guide/rate-limit) endpointu |
-| `IdempotencyMiddleware` | predvolene, tesne pred handlerom | [idempotentný kľúč](/sk/guide/idempotency) endpointu |
+| `IdempotencyMiddleware` | predvolene, vnútri logu | [idempotentný kľúč](/sk/guide/idempotency) endpointu |
 | `ProblemDetailsMiddleware` | vy | odpovie na výnimku middlewaru, ktorý beží po ňom, ako [Problem Details](/sk/guide/problem-details) |
 
 `ProblemDetailsMiddleware` zachytí, čo vyhodia vaše vlastné middlewary. Chyby handlerov ďalej rieši `api: errors`. Dajte ho do zoznamu ako prvý:

@@ -20,9 +20,9 @@ use Tomaj\NetteApi\Response\ResponseInterface;
  * Turns the Nette HTTP request into a PSR-7 request and the responses of this library into PSR-7 responses and back.
  * One instance serves one request.
  *
- * A response is rendered into PSR-7 only when a middleware of the project can read it. Without such a middleware the
- * PSR-7 response only carries the status and the headers that the stages of the library add, and the response itself
- * is sent by Nette, once, as in 3.x.
+ * A response is rendered into PSR-7 when a middleware of the project can read it, or when a stage of the library needs
+ * its headers or body (conditional requests and api: caching:). Otherwise the PSR-7 response only carries the status and
+ * the headers that the stages of the library add, and the response itself is sent by Nette, once, as in 3.x.
  */
 final class HttpBridge
 {
@@ -41,8 +41,8 @@ final class HttpBridge
 
     private bool $passThrough = false;
 
-    /** @var \WeakMap<StreamInterface, array{response: IResponse, code: int}> by the body of the placeholder of an unrendered response */
-    private \WeakMap $unrendered;
+    /** @var \WeakMap<StreamInterface, array{response: IResponse, code: int, rendered: bool}> by the body of what response() returned */
+    private \WeakMap $origins;
 
     /** The attribute of the PSR-7 request that holds the bridge of the request */
     public const string ATTRIBUTE = 'nette-api.bridge';
@@ -50,12 +50,12 @@ final class HttpBridge
     public function __construct(private readonly IRequest $httpRequest, private readonly ?HttpResponse $httpResponse = null)
     {
         $this->factory = new Psr17Factory();
-        $this->unrendered = new \WeakMap();
+        $this->origins = new \WeakMap();
     }
 
     /**
-     * Whether the responses of the library are left unrendered: true when no middleware of the project runs, because the
-     * stages of the library need only the status and the headers they add themselves.
+     * Whether the responses of the library are left unrendered: true when no middleware of the project runs. A stage of
+     * the library that needs the headers or the body of one calls render().
      */
     public function passThrough(bool $passThrough): void
     {
@@ -152,12 +152,15 @@ final class HttpBridge
     public function response(IResponse $response, ?int $code = null): PsrResponse
     {
         $code ??= $response instanceof ResponseInterface ? $response->getCode() : HttpResponse::S200_OK;
-        if ($this->passThrough) {
-            $placeholder = $this->factory->createResponse($code)->withBody($this->factory->createStream(''));
-            $this->unrendered[$placeholder->getBody()] = ['response' => $response, 'code' => $code];
-            return $placeholder;
-        }
+        $psr = $this->passThrough
+            ? $this->factory->createResponse($code)->withBody($this->factory->createStream(''))
+            : $this->record($response, $code);
+        $this->origins[$psr->getBody()] = ['response' => $response, 'code' => $code, 'rendered' => !$this->passThrough];
+        return $psr;
+    }
 
+    private function record(IResponse $response, int $code): PsrResponse
+    {
         $recording = new RecordingHttpResponse($this->httpResponse);
         $recording->setCode($code);
         $body = '';
@@ -185,16 +188,44 @@ final class HttpBridge
         return $psr->withBody($this->factory->createStream($body));
     }
 
+    /** The response of this library that response() made this PSR-7 response of, null once its status or body changed */
+    public function origin(PsrResponse $response): ?IResponse
+    {
+        $origin = $this->origins[$response->getBody()] ?? null;
+        return $origin !== null && $origin['code'] === $response->getStatusCode() ? $origin['response'] : null;
+    }
+
+    private function unrendered(PsrResponse $response): ?IResponse
+    {
+        $origin = $this->origins[$response->getBody()] ?? null;
+        return $origin !== null && !$origin['rendered'] ? $this->origin($response) : null;
+    }
+
+    /**
+     * A response that response() left unrendered, with the headers and the body it sends; any other one is returned as it is.
+     * For a stage of the library that has to read them.
+     */
+    public function render(PsrResponse $response): PsrResponse
+    {
+        $origin = $this->unrendered($response);
+        if ($origin === null) {
+            return $response;
+        }
+
+        $rendered = $this->record($origin, $response->getStatusCode());
+        foreach ($response->getHeaders() as $name => $values) {
+            $rendered = $rendered->withAddedHeader((string) $name, $values);
+        }
+        return $rendered;
+    }
+
     /**
      * Sets the headers of a PSR-7 response on the Nette response and returns what Nette sends as its body: the response
      * itself when response() left it unrendered and nothing changed its status, otherwise a PsrApiResponse.
      */
     public function toNette(PsrResponse $response, HttpResponse|RecordingHttpResponse $http): IResponse
     {
-        $origin = $this->unrendered[$response->getBody()] ?? null;
-        if ($origin !== null && $origin['code'] !== $response->getStatusCode()) {
-            $origin = null;
-        }
+        $origin = $this->unrendered($response);
 
         $seen = [];
         foreach (self::lines(self::headerMap($response)) as [$name, $value]) {
@@ -209,8 +240,13 @@ final class HttpBridge
             }
         }
 
+        if ($response->getStatusCode() === self::NOT_MODIFIED) {
+            // Nette sends Content-Type: text/html at its start, a 304 would tell a cache to store it
+            $http->deleteHeader('Content-Type');
+        }
+
         if ($origin !== null) {
-            return $origin['response'];
+            return $origin;
         }
 
         $size = $response->getBody()->getSize();

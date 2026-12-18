@@ -8,7 +8,9 @@ use Nette\Http\IResponse;
 use Nette\Http\Request;
 use Symfony\Component\Yaml\Yaml;
 use Tomaj\NetteApi\ApiDecider;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\Link\ApiLink;
+use Tomaj\NetteApi\OpenApi\PathBuilder;
 use Tomaj\NetteApi\OpenApi\SpecBuilder;
 use Tomaj\NetteApi\OpenApi\SpecBuilderInterface;
 use Tomaj\NetteApi\Params\GetInputParam;
@@ -25,6 +27,7 @@ class OpenApiHandler extends BaseHandler
      * @param array<string|int, mixed> $allowedEndpoints - list of endpoint (path and methods) which should be included in output, empty means all, wildcard * is supported for path
      *      Example: ['user/*' => ['get', 'post', 'delete'], 'user/list' => 'post', 'user/list' => [], 'user/list']
      * @param SpecBuilderInterface|null $specBuilder - builder of the spec, default builders are used if not set
+     * @param CachingConfig|null $caching - api: caching: settings the default builders document
      */
     public function __construct(
         private readonly ApiDecider $apiDecider,
@@ -33,6 +36,7 @@ class OpenApiHandler extends BaseHandler
         private readonly array $initData = [],
         private readonly array $allowedEndpoints = [],
         private ?SpecBuilderInterface $specBuilder = null,
+        private readonly ?CachingConfig $caching = null,
     ) {
         parent::__construct();
     }
@@ -79,7 +83,7 @@ class OpenApiHandler extends BaseHandler
     #[\Override]
     public function handle(array $params): ResponseInterface
     {
-        $this->specBuilder ??= new SpecBuilder();
+        $this->specBuilder ??= new SpecBuilder(new PathBuilder(caching: $this->caching));
         $data = $this->specBuilder->build(
             $this->apiDecider->getApis(),
             $this->getEndpoint()?->getVersion(),

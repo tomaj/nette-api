@@ -11,9 +11,10 @@ use Nette\Http\IResponse;
 use Nette\SmartObject;
 use Nette\Utils\Json;
 
-class JsonApiResponse implements ResponseInterface
+class JsonApiResponse implements CacheableResponseInterface
 {
     use SmartObject;
+    use CacheableResponse;
 
     private string $contentType;
 
@@ -64,11 +65,13 @@ class JsonApiResponse implements ResponseInterface
     public function send(IRequest $httpRequest, IResponse $httpResponse): void
     {
         $httpResponse->setContentType($this->getContentType(), $this->getCharset());
-        if ($this->expiration !== false) {
+        // the expiration sends Cache-Control too, withCacheControl() replaces it
+        if ($this->expiration !== false && $this->cacheControl === null) {
             $httpResponse->setExpiration($this->getExpiration() ? $this->getExpiration()->format('c') : null);
         }
 
         $result = Json::encode($this->getPayload());
+        $this->sendCachingHeaders($httpResponse, $result);
         $httpResponse->setHeader('Content-Length', (string) strlen($result));
         echo $result;
     }

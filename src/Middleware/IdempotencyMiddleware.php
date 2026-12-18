@@ -30,9 +30,9 @@ use Tracy\ILogger;
  * it is a 5xx. A repetition gets it again with the header Idempotent-Replayed: true, 409 while the first request still runs
  * and 422 when its payload differs.
  *
- * ApiPresenter runs it last, right before the handler: the request is authorized, within its rate limits and its input is
- * valid. The key of the client is kept under the identity of the caller, the method and the path, so two callers who send
- * the same key never get the response of each other.
+ * ApiPresenter runs it inside the log, around the conditional request and the handler: the request is authorized, within
+ * its rate limits and its input is valid. The key of the client is kept under the identity of the caller, the method and
+ * the path, so two callers who send the same key never get the response of each other.
  *
  * @internal
  */

@@ -8,6 +8,7 @@ use Nette\Application\UI\InvalidLinkException;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\Idempotency\IdempotencyPolicy;
 use Tomaj\NetteApi\Link\ApiLink;
 
@@ -24,12 +25,16 @@ class PathBuilder implements PathBuilderInterface
 
     private readonly SecuritySchemeBuilderInterface $securitySchemeBuilder;
 
+    private readonly CachingBuilder $cachingBuilder;
+
     public function __construct(
         ?ParameterBuilderInterface $parameterBuilder = null,
         ?RequestBodyBuilderInterface $requestBodyBuilder = null,
         ?ResponseBuilderInterface $responseBuilder = null,
         ?SecuritySchemeBuilderInterface $securitySchemeBuilder = null,
+        ?CachingConfig $caching = null,
     ) {
+        $this->cachingBuilder = new CachingBuilder($caching ?? new CachingConfig());
         $this->parameterBuilder = $parameterBuilder ?? new ParameterBuilder();
         $this->requestBodyBuilder = $requestBodyBuilder ?? new RequestBodyBuilder();
         $this->responseBuilder = $responseBuilder ?? new ResponseBuilder();
@@ -166,7 +171,7 @@ class PathBuilder implements PathBuilderInterface
             $settings['x-acl'] = array_map(static fn (Authorize $rule): array => $rule->toArray(), $authorization->getRules());
         }
 
-        $settings['responses'] = $responses;
+        $settings['responses'] = $this->cachingBuilder->build($handler, $api->getEndpoint()->getMethod(), $responses);
         return $settings;
     }
 

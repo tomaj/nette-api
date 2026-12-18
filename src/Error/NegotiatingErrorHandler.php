@@ -91,6 +91,12 @@ final readonly class NegotiatingErrorHandler implements ErrorHandlerInterface, G
     }
 
     #[\Override]
+    public function handlePreconditionFailed(): ResponseInterface
+    {
+        return $this->select()->handlePreconditionFailed();
+    }
+
+    #[\Override]
     public function handleIdempotencyConflict(): ResponseInterface
     {
         return DefaultIdempotencyErrorHandler::of($this->select())->handleIdempotencyConflict();

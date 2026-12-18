@@ -69,6 +69,9 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | --- | --- | --- |
 | `Response\ResponseInterface` | čo implementuje každá odpoveď | [Výstupy](/sk/guide/outputs#odpovede) |
 | `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | čo vracia `handle()` | [Výstupy](/sk/guide/outputs#odpovede) |
+| `Response\CacheableResponseInterface`, trait `CacheableResponse` | odpoveď s ETag, `Last-Modified` a `Cache-Control`, 4.0.0 | [Cachovanie](/sk/guide/caching) |
+| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | `304` z `notModified()` a značka z `preconditionFailed()`, na ktorú odpovie `412` error handlera, 4.0.0 | [Cachovanie](/sk/guide/caching) |
+| `Caching\CacheControl`, `CachingConfig` | hodnota `Cache-Control` a nastavenia `api: caching:`, 4.0.0 | [Cachovanie](/sk/guide/caching) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | deklarované výstupy | [Výstupy](/sk/guide/outputs#vystupy) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | kedy kontrolovať výstupy a zobrazovať detaily | [Výstupy](/sk/guide/outputs#kedy-sa-vystupy-validuju) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | chybové odpovede | [Spracovanie chýb](/sk/guide/errors) |
@@ -114,7 +117,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | pre vlastný response builder: `409`, `422` a `Idempotent-Replayed` idempotentného endpointu (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#openapi) |
 
-Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
+Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` a `RateLimit\AutowiredRateLimit` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Middlewary (PSR-15, 4.0.0)
 
@@ -124,6 +127,7 @@ Triedy `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\Gone
 | `Middleware\DeprecationMiddleware` | hlavičky a `410` zastaraného endpointu | [Zastarávanie](/sk/guide/deprecation) |
 | `Middleware\LoggingMiddleware` | pošle požiadavku a odpoveď vášmu `ApiLoggerInterface` | [Logovanie](/sk/guide/logging) |
 | `Middleware\RateLimitMiddleware` | jeden z dvoch krokov obmedzenia požiadaviek, `BeforeAuthorization` alebo `AfterAuthorization` | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
+| `Middleware\ConditionalRequestMiddleware` | použije `api: caching:` a odpovedá `304` a `412` | [Cachovanie](/sk/guide/caching) |
 | `Middleware\ProblemDetailsMiddleware` | výnimku middlewaru za ním odpovie ako Problem Details | [Middlewary](/sk/guide/middlewares) |
 | `Middleware\RequestAttributes` | názvy atribútov požiadavky: endpoint, handler, API, parametre, identita, identita z Nette Security | [Middlewary](/sk/guide/middlewares) |
 | `Handlers\PsrHandlerInterface` | handler, ktorý berie PSR-7 požiadavku a vracia PSR-7 odpoveď | [Middlewary](/sk/guide/middlewares) |

@@ -160,6 +160,11 @@ final class IdempotencyErrorsTest extends TestCase
                 throw new \LogicException('not asked');
             }
 
+            public function handlePreconditionFailed(): ResponseInterface
+            {
+                throw new \LogicException('not asked');
+            }
+
             public function handleIdempotencyConflict(): ResponseInterface
             {
                 return $this->own->handleIdempotencyConflict();

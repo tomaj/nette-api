@@ -757,6 +757,11 @@ final class IdempotencyMiddlewareTest extends TestCase
             {
                 return $this->inner->handleUnsupportedMediaType($detail);
             }
+
+            public function handlePreconditionFailed(): ApiResponse
+            {
+                return $this->inner->handlePreconditionFailed();
+            }
         };
     }
 

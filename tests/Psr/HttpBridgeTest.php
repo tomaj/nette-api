@@ -19,6 +19,7 @@ use Tomaj\NetteApi\Psr\HttpBridge;
 use Tomaj\NetteApi\Psr\PsrApiResponse;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
+use Tomaj\NetteApi\Response\NotModifiedResponse;
 use Tomaj\NetteApi\Response\RedirectResponse;
 use Tomaj\NetteApi\Response\ResponseInterface;
 use Tomaj\NetteApi\Response\TextApiResponse;
@@ -494,6 +495,37 @@ final class HttpBridgeTest extends TestCase
 
         $this->assertSame(['x'], $psr->getHeader('123'));
         $this->assertSame('sent', (string) $psr->getBody());
+    }
+
+    /** Nette's HttpExtension sends a Content-Type when the container starts, a 304 must not keep it */
+    public function testA304DropsTheContentTypeNetteSentAtItsStart(): void
+    {
+        $factory = new Psr17Factory();
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $rendered = new HttpBridge($this->request());
+
+        $sent = [];
+        foreach ([[$bridge, $bridge->response(new NotModifiedResponse())], [$rendered, $factory->createResponse(304)]] as [$through, $psr]) {
+            $http = new RecordingHttpResponse();
+            $http->setHeader('Content-Type', 'text/html; charset=utf-8');
+            $through->toNette($psr, $http);
+            $sent[] = $http->recordedHeaders();
+        }
+
+        $this->assertSame([[], []], $sent);
+    }
+
+    /** issue 202: a stage of the library renders a response to read it, what the stages before added stays */
+    public function testRenderingKeepsTheHeadersAStageAdded(): void
+    {
+        $bridge = new HttpBridge($this->request());
+        $bridge->passThrough(true);
+        $psr = $bridge->response(new JsonApiResponse(200, ['ok' => true]))->withHeader('X-Trace', 't-1');
+
+        $rendered = $bridge->render($psr);
+
+        $this->assertSame(['t-1', '{"ok":true}'], [$rendered->getHeaderLine('X-Trace'), (string) $rendered->getBody()]);
     }
 
     #[RequiresFunction('xdebug_get_headers')]

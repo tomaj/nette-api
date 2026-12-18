@@ -184,7 +184,7 @@ Overriding methods are marked with `#[\Override]`.
 
 ## Error handlers
 
-`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has four new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`), and `handleForbidden()` for the `403` of a caller that is known and not allowed (#208, see [Roles and ACL of Nette Security](#roles-and-acl-of-nette-security-optional)). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
+`ErrorHandlerInterface` methods return `ResponseInterface` instead of `JsonApiResponse`, and the interface has five new methods compared with 3.x: `handleNotFound()` and `handleRateLimit()` (#196), `handleUnsupportedMediaType(string $detail)` for the `415` that a typed handler sends when the body content type is missing or not accepted (#197; a `params()` handler gets it only with a `BodyInputParam`), `handleForbidden()` for the `403` of a caller that is known and not allowed (#208, see [Roles and ACL of Nette Security](#roles-and-acl-of-nette-security-optional)), and `handlePreconditionFailed()` for the `412` of a [conditional request](https://tomaj.github.io/nette-api/guide/caching) (#202). An own implementation must add them; a wrapper can delegate to `DefaultErrorHandler`:
 
 ```php
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
@@ -200,6 +200,11 @@ public function handleForbidden(ApiAuthorizationInterface $auth, array $params):
 public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
 {
     return $this->inner->handleNotFound($endpoint);
+}
+
+public function handlePreconditionFailed(): ResponseInterface
+{
+    return $this->inner->handlePreconditionFailed();
 }
 
 public function handleRateLimit(RateLimitResponse $rateLimit): ResponseInterface
@@ -229,6 +234,16 @@ public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
     return new JsonApiResponse(404, ['status' => 'error', 'message' => 'No endpoint ' . $endpoint->getUrl()]);
 }
 ```
+
+## New methods of handlers and responses
+
+`BaseHandler` has new `final` methods: `notModified()`, `preconditionFailed()` and `setPreconditions()`. A handler with a method of the same name no longer loads, rename it.
+
+`JsonApiResponse`, `XmlApiResponse`, `TextApiResponse`, `HtmlApiResponse` and `RedirectResponse` have new `withETag()`, `withLastModified()`, `withCacheControl()`, `getETag()`, `getLastModified()`, `getCacheControl()` and `hasValidators()`. Check your subclasses of them for methods of the same name.
+
+## HEAD requests reach GET endpoints
+
+A `HEAD` request to a URL with a `GET` endpoint and no `HEAD` endpoint of its own used to get `404`. Now it runs the `GET` endpoint, with its authorization, rate limit and `handle()`, and answers with its status and headers without a body. A `GET` handler that counts or changes something does it for `HEAD` too.
 
 ## Rate limits
 
@@ -313,7 +328,7 @@ With the DI extension you can write `#[Get(1, 'users')]`, `#[Authorization]` and
 * **Removed protected methods of `ApiPresenter`**: `sendCorsHeaders()`, `getRequestDomain()`, `checkAuth()`, `checkRateLimit()`, `logRequest()`, `logResponse()` and `assertPathParams()`. The class is `final`, so only code that reaches them through reflection is affected. Use `CorsMiddleware`, `AuthorizationMiddleware`, `RateLimitMiddleware` and `LoggingMiddleware` from `Tomaj\NetteApi\Middleware`, or your own middleware.
 * **`PATCH` is in `Access-Control-Allow-Methods`**, which is now `POST, DELETE, PUT, PATCH, GET, OPTIONS`. A browser could not send a `PATCH` preflight before.
 * **The order of the response headers can differ** when a handler writes headers to the Nette response itself: the headers of the pipeline (CORS, rate limit) are added around it. A header that a middleware sets replaces the one of the same name that Nette sent by default; `Vary` and `Set-Cookie` add up.
-* **With a middleware of your own, the response of the handler is rendered once into PSR-7** before the middleware sees it and is sent from there, so a response that streams a file is read into memory. Without one, nothing is rendered and the response is sent as before.
+* **With a middleware of your own, the response of the handler is rendered once into PSR-7** before the middleware sees it and is sent from there, so a response that streams a file is read into memory. Without one, the response is rendered only when its headers are needed: with `api: caching: defaultCacheControl`, and for `GET` and `HEAD` also with `autoETag` or a response that has an `ETag` or `Last-Modified`. Otherwise nothing is rendered and the response is sent as before.
 * **Every request reads the Nette HTTP request**, also one for a static endpoint, so a middleware can read it. The raw body is read only when a middleware reads it. A container without the `Nette\Http\IRequest` service falls back to the PHP globals.
 * **`ApiDecider::addApi()`** takes three optional last arguments, `middlewares`, `deprecation` and `idempotency` ([idempotency keys](https://tomaj.github.io/nette-api/guide/idempotency), off unless you set it), and `EndpointDefinition` takes `middlewares`, `deprecation`, `authorize` and `idempotency`. Code that calls them as before is not affected.
 

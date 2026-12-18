@@ -21,6 +21,7 @@ description: 'The exact order of steps in Nette API ApiPresenter::run(), from CO
 | 7. Handler | `ApiRequestHandler`, `$handler->handle($params)` | exception: `500`; `InvalidPaginationException`: `400`, logged |
 | 8. Output check | `$output->validate($response)` | no match: `500` |
 | 9. Logger | `LoggingMiddleware` | |
+| 10. Conditional request | `ConditionalRequestMiddleware`, runs around steps 7 and 8, inside the log | `304` or `412`, logged, see [Caching](/guide/caching) |
 
 ## 1. CORS
 
@@ -28,7 +29,7 @@ Headers go out first, so even a `404` or `401` carries them and the browser can 
 
 ## 2. Endpoint lookup
 
-The method and the `version`, `package` and `apiAction` route parameters go to `ApiDecider`. An unknown URL gets `DefaultHandler`, which goes through the remaining steps; instead of calling it the presenter asks the error handler's `handleNotFound()` for the `404`, which is logged. See [ApiDecider and endpoints](/guide/api-decider).
+The method and the `version`, `package` and `apiAction` route parameters go to `ApiDecider`. A `HEAD` request without an endpoint of its own takes the `GET` endpoint of the URL. An unknown URL gets `DefaultHandler`, which goes through the remaining steps; instead of calling it the presenter asks the error handler's `handleNotFound()` for the `404`, which is logged. See [ApiDecider and endpoints](/guide/api-decider).
 
 ## 3. Rate limit
 
@@ -69,7 +70,7 @@ Only now, after authorization, a wrong input answers `400`:
 
 `handle($params)` runs inside `try`. An `InvalidPaginationException` (a wrong `page`, `limit` or `cursor`, see [Pagination](/guide/pagination)) goes to `ErrorHandlerInterface::handleInputParams()` and answers `400`. Any other `Throwable` goes to `ErrorHandlerInterface::handle()`, which logs it to Tracy and answers `500`. See [Error handling](/guide/errors).
 
-On an endpoint with [idempotency](/guide/idempotency), `IdempotencyMiddleware` runs right before the handler. A repeated request with the same `Idempotency-Key` header is answered there with the kept response, `409` or `422`, and the handler and the output check do not run; these answers are logged.
+On an endpoint with [idempotency](/guide/idempotency), `IdempotencyMiddleware` runs inside the log, before the conditional request and the handler. A repeated request with the same `Idempotency-Key` header is answered there with the kept response, `409` or `422`, and the handler and the output check do not run; these answers are logged.
 
 ## 8. Output check
 

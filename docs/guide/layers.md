@@ -116,6 +116,7 @@ public function handle(array $params): ResponseInterface
 | `handleForbidden()` | the caller is known and not allowed | `403` with the message |
 | `handleAuthorizationException()` | `authorized()` threw | `500 Internal server error`, the message only as `detail` when error details are on (3.x: `500` with the message) |
 | `handleUnsupportedMediaType()` | a typed handler got a body of another content type | `415` |
+| `handlePreconditionFailed()` | `If-Match` or `If-None-Match` does not fit the current version, see [Caching](/guide/caching) | `412` |
 
 See [Error handling](/guide/errors).
 

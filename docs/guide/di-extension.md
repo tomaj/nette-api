@@ -373,6 +373,9 @@ api:
 		maxLimit: 100          # the largest limit a request may ask for
 		cursorSecret: null     # string of 16 or more characters, signs cursors
 		keys: {data: data, meta: meta, links: links}
+	caching:
+		defaultCacheControl: null   # Cache-Control of successful responses that set none, for example no-store
+		autoETag: false             # an ETag of the body for every 200 answer to GET and HEAD
 	security:
 		identityResolver: null # Class | Class(args) | @service implementing IdentityResolverInterface (needs nette/security)
 		authorizator: null     # Class | Class(args) | @service implementing Nette\Security\Authorizator, default the only one

@@ -69,6 +69,9 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | --- | --- | --- |
 | `Response\ResponseInterface` | what every response implements | [Outputs](/guide/outputs#responses) |
 | `Response\JsonApiResponse`, `TextApiResponse`, `XmlApiResponse`, `HtmlApiResponse`, `RedirectResponse` | what `handle()` returns | [Outputs](/guide/outputs#responses) |
+| `Response\CacheableResponseInterface`, the `CacheableResponse` trait | a response with an ETag, `Last-Modified` and `Cache-Control`, 4.0.0 | [Caching](/guide/caching) |
+| `Response\NotModifiedResponse`, `PreconditionFailedResponse` | the `304` of `notModified()` and the marker of `preconditionFailed()`, answered with the error handler's `412`, 4.0.0 | [Caching](/guide/caching) |
+| `Caching\CacheControl`, `CachingConfig` | the `Cache-Control` value and the `api: caching:` settings, 4.0.0 | [Caching](/guide/caching) |
 | `Output\JsonOutput`, `RedirectOutput`, `AbstractOutput`, `OutputInterface` | declared outputs | [Outputs](/guide/outputs#outputs) |
 | `Output\Configurator\ConfiguratorInterface`, `EnvConfigurator`, `QueryConfigurator`, `DebuggerConfigurator` | when to check outputs and show details | [Outputs](/guide/outputs#when-outputs-are-validated) |
 | `Error\ErrorHandlerInterface`, `DefaultErrorHandler` | error responses | [Error handling](/guide/errors) |
@@ -114,7 +117,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, their `*Interface`s, `SchemaRegistry` and `EndpointFilter` | the parts that build the OpenAPI document; replace one to change it | [OpenAPI](/guide/openapi) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | for an own response builder: the `409`, `422` and `Idempotent-Replayed` of an idempotent endpoint (4.0.0) | [Idempotency keys](/guide/idempotency#openapi) |
 
-The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
+The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits` and `RateLimit\AutowiredRateLimit` are `@internal`: they may change in any release and are not listed above.
 
 ## Middlewares (PSR-15, 4.0.0)
 
@@ -124,6 +127,7 @@ The classes `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error
 | `Middleware\DeprecationMiddleware` | the headers and the `410` of a deprecated endpoint | [Deprecation](/guide/deprecation) |
 | `Middleware\LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` | [Logging](/guide/logging) |
 | `Middleware\RateLimitMiddleware` | one of the two rate limit steps, `BeforeAuthorization` or `AfterAuthorization` | [Rate limiting](/guide/rate-limit) |
+| `Middleware\ConditionalRequestMiddleware` | applies `api: caching:` and answers `304` and `412` | [Caching](/guide/caching) |
 | `Middleware\ProblemDetailsMiddleware` | answers an exception of a middleware after it as Problem Details | [Middlewares](/guide/middlewares) |
 | `Middleware\RequestAttributes` | the names of the request attributes: endpoint, handler, API, params, identity, security identity | [Middlewares](/guide/middlewares#request-attributes) |
 | `Handlers\PsrHandlerInterface` | a handler that takes the PSR-7 request and returns a PSR-7 response | [Middlewares](/guide/middlewares) |

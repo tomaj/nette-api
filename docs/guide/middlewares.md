@@ -26,7 +26,8 @@ The order is the one the single `run()` method had in 3.x, now as middlewares. T
 | 9. input errors | answers invalid input with `400`; it is not logged, as in 3.x |
 | 10. `LoggingMiddleware` | passes the request and the answer to your `ApiLoggerInterface` |
 | 11. `IdempotencyMiddleware` | on an endpoint with [idempotency](/guide/idempotency): answers a repeated `Idempotency-Key` with the kept response, `409` or `422` |
-| 12. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
+| 12. `ConditionalRequestMiddleware` | [caching](/guide/caching) headers, `304` and `412` for `GET` and `HEAD` |
+| 13. the handler | answers a params error with `415` or `500`, calls the handler, checks the output against `outputs()` |
 
 Your middlewares run after the endpoint lookup and the deprecation step, and before the rate limit, the params and the authorization. Of your code they see the request first and the response last. A middleware can answer by itself, for example with `429` or `503`, and the steps after it do not run.
 
@@ -96,7 +97,7 @@ final class CacheControlMiddleware implements MiddlewareInterface
 }
 ```
 
-A header you set this way replaces the header of the same name that the response or Nette already had, for example `Content-Type`; `Vary` and `Set-Cookie` add to the ones that are there. When a middleware of yours runs, the library renders the response of the handler once into PSR-7, so you see its finished headers and body, and what you return is what the client gets. Without a middleware of your own nothing is rendered and Nette sends the response as in 3.x.
+A header you set this way replaces the header of the same name that the response or Nette already had, for example `Content-Type`; `Vary` and `Set-Cookie` add to the ones that are there. When a middleware of yours runs, the library renders the response of the handler once into PSR-7, so you see its finished headers and body, and what you return is what the client gets. Without a middleware of your own Nette sends the response as in 3.x, unless [caching](/guide/caching) has to read its headers or body: when `api: caching:` sets something, or a `GET` or `HEAD` answer has an ETag or `Last-Modified`, the library renders it too.
 
 ## Request attributes
 
@@ -149,7 +150,7 @@ final class StreamHandler extends BaseHandler implements PsrHandlerInterface
 | `DeprecationMiddleware` | by default, after the endpoint lookup | the headers and the `410` of a deprecated endpoint, see [Deprecation](/guide/deprecation) |
 | `LoggingMiddleware` | by default, near the handler | [logging](/guide/logging) with the masking of headers and the URI |
 | `RateLimitMiddleware` | by default, twice | the [rate limit](/guide/rate-limit) of the endpoint |
-| `IdempotencyMiddleware` | by default, right before the handler | the [idempotency key](/guide/idempotency) of the endpoint |
+| `IdempotencyMiddleware` | by default, inside the log | the [idempotency key](/guide/idempotency) of the endpoint |
 | `ProblemDetailsMiddleware` | by you | answers the exception of a middleware that runs after it as [Problem Details](/guide/problem-details) |
 
 `ProblemDetailsMiddleware` catches what your own middlewares throw. The errors of the handlers are still answered by `api: errors`. Put it first in the list:

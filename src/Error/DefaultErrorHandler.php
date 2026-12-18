@@ -86,6 +86,12 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
     }
 
     #[\Override]
+    public function handlePreconditionFailed(): JsonApiResponse
+    {
+        return new JsonApiResponse(Response::S412_PreconditionFailed, ['status' => 'error', 'message' => 'precondition failed']);
+    }
+
+    #[\Override]
     public function handleIdempotencyConflict(): JsonApiResponse
     {
         return new DefaultIdempotencyErrorHandler()->handleIdempotencyConflict();
