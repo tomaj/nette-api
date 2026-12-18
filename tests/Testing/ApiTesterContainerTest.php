@@ -206,6 +206,25 @@ final class ApiTesterContainerTest extends TestCase
         ApiTester::fromContainer($container)->get('/v1/article?id=1')->send()->assertMatchesOpenApi();
     }
 
+    public function testConditionalRequestsFollowTheCachingSettingsOfTheApplication(): void
+    {
+        Debugger::$productionMode = false;
+        $container = ContainerFactory::create(<<<'NEON'
+            services:
+                router: Tomaj\NetteApi\Test\Testing\Fixtures\RouterFactory::create
+            api:
+                outputConfigurator: debugger
+                caching: {autoETag: true}
+                endpoints:
+                    - {method: GET, version: 1, package: article, handler: Tomaj\NetteApi\Test\Testing\Fixtures\ArticleHandler}
+            NEON, application: true);
+        $request = ApiTester::fromContainer($container)->get('/backend/v1/article?id=1');
+
+        $etag = (string) $request->send()->assertOk()->assertMatchesOpenApi()->header('ETag');
+        $request->withHeader('If-None-Match', $etag)->send()->assertStatus(304)->assertMatchesOpenApi();
+        $request->withHeader('If-Match', '"another"')->send()->assertStatus(412)->assertJsonPath('message', 'precondition failed');
+    }
+
     public function testCookiesAreSentWithTheSettingsOfTheResponseOfTheApplication(): void
     {
         Debugger::$productionMode = true;

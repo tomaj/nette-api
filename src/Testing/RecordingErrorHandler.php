@@ -89,6 +89,12 @@ final class RecordingErrorHandler implements ErrorHandlerInterface, GoneErrorHan
     }
 
     #[\Override]
+    public function handlePreconditionFailed(): ResponseInterface
+    {
+        return $this->errorHandler->handlePreconditionFailed();
+    }
+
+    #[\Override]
     public function handleNotFound(EndpointInterface $endpoint): ResponseInterface
     {
         return $this->errorHandler->handleNotFound($endpoint);

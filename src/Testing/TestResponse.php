@@ -9,6 +9,7 @@ use Nette\Utils\Json;
 use Nette\Utils\JsonException;
 use PHPUnit\Framework\Assert;
 use Tomaj\NetteApi\Api;
+use Tomaj\NetteApi\Caching\CachingConfig;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Misc\TypeHelper;
 use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
@@ -257,9 +258,10 @@ final readonly class TestResponse
     {
         $services = $this->container->findByType(SpecBuilderInterface::class);
         $builder = $services === [] ? null : $this->container->getByType(SpecBuilderInterface::class);
-        $builder ??= new SpecBuilder(new PathBuilder(responseBuilder: new ResponseBuilder(
-            problemDetails: $this->errorHandler->errorHandler() instanceof ProblemDetailsErrorHandler,
-        )));
+        $builder ??= new SpecBuilder(new PathBuilder(
+            responseBuilder: new ResponseBuilder(problemDetails: $this->errorHandler->errorHandler() instanceof ProblemDetailsErrorHandler),
+            caching: $this->container->findByType(CachingConfig::class) === [] ? null : $this->container->getByType(CachingConfig::class),
+        ));
         // the paths of the spec are links of the router, one endpoint needs none to be found again
         $link = new class extends ApiLink {
             public function __construct()
