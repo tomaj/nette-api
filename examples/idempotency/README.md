@@ -23,4 +23,4 @@ Run the `curl` again: the response is the same and has `Idempotent-Replayed: tru
 ./e2e.sh
 ```
 
-`e2e.sh` starts the PHP built-in server on port 8103 and checks every response with curl. CI runs it against the current code of the library with `examples/ci/example.sh idempotency`.
+`e2e.sh` starts the PHP built-in server on port 8103, and a second one on port 8105 for the two requests at the same time, and checks every response with curl. CI runs it against the current code of the library with `examples/ci/example.sh idempotency`.

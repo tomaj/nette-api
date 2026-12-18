@@ -69,4 +69,4 @@ Yes, the config, the router and the bootstrap are a complete application. Read [
 
 ### Which ports do they use?
 
-8081 to 8087, 8090 to 8098 and 8101 to 8104, one per example (logging and errors uses two), so they can run side by side.
+8081 to 8087, 8090 to 8098 and 8101 to 8105, one per example (logging and errors and idempotency use two), so they can run side by side.

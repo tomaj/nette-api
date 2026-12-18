@@ -8,6 +8,9 @@ cd "$(dirname "$0")"
 source ../ci/lib.sh
 # the ledger, the kept responses and their lock files
 rm -rf temp
+# a second web server for the two requests at the same time; both use temp/, so they share the kept responses
+serve 8105
+OTHER="$BASE"
 serve 8103
 
 alice=(-H 'Authorization: Bearer alice-token')
@@ -83,12 +86,14 @@ expect_body 'Idempotency-Key' "payment without a key"
 ledger '"payments":0' "payment without a key"
 ok "POST /payments without its required Idempotency-Key gets 400, nothing was paid"
 
-# two requests with one key at the same time: the payment takes 1.5 seconds, so one of them finds the other one running
-payment_1=(-X POST "${alice[@]}" -H 'Idempotency-Key: payment-1' -d 'order=1' -d 'amount=25' "$BASE/api/v1/payments")
+# two requests with one key at the same time: the payment takes 1.5 seconds, so one of them finds the other one running.
+# Each goes to a server of its own: one worker of the PHP web server can accept two connections that arrive together,
+# and then it answers them one after the other
+payment_1=(-X POST "${alice[@]}" -H 'Idempotency-Key: payment-1' -d 'order=1' -d 'amount=25')
 answers="$(mktemp -d)"
-curl -sS -w ' %{http_code}\n' "${payment_1[@]}" > "$answers/1" &
+curl -sS -w ' %{http_code}\n' "${payment_1[@]}" "$BASE/api/v1/payments" > "$answers/1" &
 one=$!
-curl -sS -w ' %{http_code}\n' "${payment_1[@]}" > "$answers/2" &
+curl -sS -w ' %{http_code}\n' "${payment_1[@]}" "$OTHER/api/v1/payments" > "$answers/2" &
 wait "$one" "$!"
 # whichever came first was paid: the answers are compared in the order of their text, not of their arrival
 both="$(sort "$answers/1" "$answers/2")"
@@ -100,7 +105,7 @@ if [[ "$both" != '{"payment":1,"order":"1","amount":"25"} 201
     exit 1
 fi
 ledger '"payments":1' "concurrent payments"
-request "${payment_1[@]}"
+request "${payment_1[@]}" "$BASE/api/v1/payments"
 expect_status 201 "payment after it finished"
 replayed '{"payment":1,"order":"1","amount":"25"}' "payment after it finished"
 ledger '"payments":1' "payment after it finished"
