@@ -28,7 +28,7 @@ ID sa dostane do:
 | odpovede | hlavička `X-Request-Id`, v každej odpovedi vrátane `401`, `404`, `429` a chýb |
 | loggera | posledný argument `ApiLoggerInterface::log()`, pozrite [Logovanie](/sk/guide/logging) |
 | Problem Details | člen `requestId`, pozrite [Problem Details](/sk/guide/problem-details) |
-| logu Tracy | predpona `[ID požiadavky]` na každom riadku, ktorý Nette API zapíše; výnimka dostane aj riadok s ID a názvom svojho súboru, keď sa používa vlastný súborový logger Tracy, vlastný logger Tracy dostane výnimku raz, pozrite [Ladenie s Tracy](/sk/guide/tracy-panel) |
+| logu Tracy | predpona `[ID požiadavky]` na každom riadku, ktorý Nette API zapíše; výnimka dostane aj riadok s ID a názvom svojho súboru, keď sa používa súborový logger samotnej Tracy; logger nastavený cez `Debugger::setLogger()` dostane výnimku raz, pozrite [Ladenie s Tracy](/sk/guide/tracy-panel) |
 | panela Tracy | riadok `Request ID` v sekcii požiadavky |
 | spanu | atribút `nette_api.request_id` |
 

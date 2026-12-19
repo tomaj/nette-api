@@ -89,7 +89,7 @@ final class SafeLogRequestIdTest extends TestCase
     }
 
     /**
-     * The captain's choice on the review of issue #204: a logger that forwards to Sentry or Monolog gets one event per exception
+     * A logger that forwards to Sentry or Monolog gets one event per exception
      */
     public function testAnExceptionReachesAnotherLoggerOnce(): void
     {
