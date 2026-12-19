@@ -67,6 +67,14 @@ final class MetricsTest extends TestCase
         $this->assertLessThan(10.0, $records[0]->duration);
     }
 
+    public function testMetricsWithoutATracerLogNothing(): void
+    {
+        ApiTester::fromContainer($this->container)->get('/backend/v1/echo?status=ok')->send()->assertOk();
+
+        $this->assertSame('', $this->logged('exception'));
+        $this->assertSame('', $this->logged('error'));
+    }
+
     public function testTheStepsOfTheRequestAreTimed(): void
     {
         $this->get('/backend/v1/echo?status=ok');

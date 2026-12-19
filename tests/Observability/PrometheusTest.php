@@ -11,6 +11,7 @@ use Nette\DI\InvalidConfigurationException;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\TestCase;
 use Prometheus\CollectorRegistry;
+use Tomaj\NetteApi\Observability\Prometheus\MetricsResponse;
 use Tomaj\NetteApi\Observability\Prometheus\PrometheusMetricsCollector;
 use Tomaj\NetteApi\Observability\RequestMetrics;
 use Tomaj\NetteApi\Test\DI\ContainerFactory;
@@ -120,6 +121,27 @@ final class PrometheusTest extends TestCase
         $names = array_map(static fn (MetricFamilySamples $family): string => $family->getName(), $registry->getMetricFamilySamples());
 
         $this->assertSame(['nette_api_http_requests_total', 'nette_api_http_request_duration_seconds', 'nette_api_http_request_step_duration_seconds'], $names);
+    }
+
+    public function testTheLabelsAreStrings(): void
+    {
+        $registry = new CollectorRegistry(new InMemory(), false);
+        new PrometheusMetricsCollector($registry)->record(new RequestMetrics('GET', 'v1/users', 200, 0.01, 'id-1', ['7' => 0.01]));
+
+        $labels = [];
+        foreach ($registry->getMetricFamilySamples() as $family) {
+            foreach ($family->getSamples() as $sample) {
+                $labels[$family->getName()] = $sample->getLabelValues();
+            }
+        }
+
+        $this->assertSame(['GET', 'v1/users', '200'], $labels['nette_api_http_requests_total']);
+        $this->assertSame(['7'], $labels['nette_api_http_request_step_duration_seconds']);
+    }
+
+    public function testTheResponseNamesThePrometheusMediaType(): void
+    {
+        $this->assertSame('text/plain; version=0.0.4', new MetricsResponse(200, '')->getContentType());
     }
 
     public function testTheRegistryIsRequired(): void

@@ -224,7 +224,8 @@ final class ApiTesterTest extends TestCase
             $this->decider->addApi(new EndpointIdentifier($method, '2.1', 'items', 'all'), new RequestDumpHandler(), new NoAuthorization());
         }
 
-        foreach ([
+        foreach (
+            [
             $this->api->get('v2.1/items/all'),
             $this->api->post('/api/v2.1/items/all'),
             $this->api->put('/v2.1/items/all/'),
@@ -232,7 +233,8 @@ final class ApiTesterTest extends TestCase
             $this->api->delete('/v2.1/items/all'),
             $this->api->options('/v2.1/items/all'),
             $this->api->request('get', '/v2.1/items/all'),
-        ] as $request) {
+            ] as $request
+        ) {
             $this->assertSame(200, $request->send()->status());
         }
     }

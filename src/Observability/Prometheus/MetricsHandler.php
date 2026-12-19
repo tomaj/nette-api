@@ -17,7 +17,6 @@ final class MetricsHandler extends BaseHandler
 {
     public function __construct(private readonly CollectorRegistry $registry)
     {
-        parent::__construct();
     }
 
     #[\Override]

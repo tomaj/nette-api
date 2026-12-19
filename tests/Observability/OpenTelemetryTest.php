@@ -10,7 +10,10 @@ use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\API\Trace\SpanKind;
 use OpenTelemetry\API\Trace\StatusCode;
 use OpenTelemetry\SDK\Trace\ImmutableSpan;
+use Nyholm\Psr7\ServerRequest;
 use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
+use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
+use OpenTelemetry\SDK\Trace\TracerProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Observability\OpenTelemetry\OpenTelemetryTracer;
@@ -105,6 +108,28 @@ final class OpenTelemetryTest extends TestCase
             $this->assertSame(SpanKind::KIND_INTERNAL, $child->getKind());
         }
         $this->assertSame($spans[array_key_last($spans)], $server, 'the span of the request ends last');
+    }
+
+    public function testATracestateOfTheCallerContinues(): void
+    {
+        ApiTester::fromContainer($this->container)->get('/backend/v1/echo?status=ok')
+            ->withHeader('traceparent', self::TRACEPARENT)
+            ->withHeader('tracestate', 'vendor=value')
+            ->send();
+
+        $this->assertSame('value', $this->server($this->spans())->getContext()->getTraceState()?->get('vendor'));
+    }
+
+    public function testASpanThatEndsEndsItsRunningSteps(): void
+    {
+        $exporter = new InMemoryExporter();
+        $tracer = OpenTelemetryTracer::create(new TracerProvider(new SimpleSpanProcessor($exporter)));
+        $span = $tracer->start(new ServerRequest('GET', 'https://api.example.com/backend/v1/echo'), 'id-1');
+
+        $span->startStep('handler');
+        $span->end(200, null);
+
+        $this->assertSame(['handler', 'HTTP GET'], array_map(static fn (ImmutableSpan $span): string => $span->getName(), $exporter->getSpans()));
     }
 
     public function testTheRequestSpanHasTheAttributesOfTheRequest(): void

@@ -37,11 +37,10 @@ final readonly class OpenTelemetryTracer implements RequestTracerInterface
     #[\Override]
     public function start(ServerRequestInterface $request, string $requestId): RequestSpanInterface
     {
-        $carrier = array_filter([
+        $parent = TraceContextPropagator::getInstance()->extract([
             'traceparent' => $request->getHeaderLine('traceparent'),
             'tracestate' => $request->getHeaderLine('tracestate'),
-        ], static fn (string $value): bool => $value !== '');
-        $parent = TraceContextPropagator::getInstance()->extract($carrier);
+        ]);
 
         $span = $this->tracer->spanBuilder('HTTP ' . $request->getMethod())
             ->setParent($parent)

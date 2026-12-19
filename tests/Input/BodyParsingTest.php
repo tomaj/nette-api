@@ -196,7 +196,8 @@ final class BodyParsingTest extends TestCase
 
     public function testABodyInAnotherMediaTypeIsRejected(): void
     {
-        foreach ([
+        foreach (
+            [
             'raw body' => static fn () => RequestInput::setRawBody('x'),
             'form fields' => static function (): void {
                 $_POST = ['a' => 'x'];
@@ -204,7 +205,8 @@ final class BodyParsingTest extends TestCase
             'files' => static function (): void {
                 $_FILES = ['a' => ['name' => 'a.txt', 'error' => UPLOAD_ERR_OK]];
             },
-        ] as $case => $fill) {
+            ] as $case => $fill
+        ) {
             [$_POST, $_FILES] = [[], []];
             RequestInput::setRawBody('');
             $_SERVER['CONTENT_TYPE'] = 'text/plain';
@@ -296,7 +298,6 @@ final class BodyParsingTest extends TestCase
 
         return $processor->isError() ? $processor->getErrors() : null;
     }
-
 }
 
 final readonly class OptionalInput
