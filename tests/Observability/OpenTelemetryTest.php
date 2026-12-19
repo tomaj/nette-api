@@ -22,6 +22,7 @@ use Tomaj\NetteApi\Test\Error\LogDirectory;
 use Tomaj\NetteApi\Test\Observability\Fixtures\Observed;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tracy\Debugger;
+use Tracy\ILogger;
 
 /**
  * Issue #204: one server span for a request, a child span for each step, the parent from traceparent
@@ -239,10 +240,24 @@ final class OpenTelemetryTest extends TestCase
     public function testASpanThatFailsDoesNotChangeTheResponse(): void
     {
         $container = Observed::container('tracer: Tomaj\NetteApi\Test\Observability\Fixtures\BrokenTracer', 'observability: {tracing: {tracer: @tracer}}');
+        // Tracy's own logger renders every exception as a page of its own, and rendering the one of a failing route()
+        // corrupts the heap of PHP 8.4 with Xdebug in develop mode (the CI mode), so the entries are only collected here
+        $logger = new class implements ILogger {
+            /** @var list<string> */
+            public array $messages = [];
+
+            #[\Override]
+            public function log(mixed $value, string $level = self::INFO): mixed
+            {
+                $this->messages[] = $value instanceof \Throwable ? $value->getMessage() : (string) $value;
+                return null;
+            }
+        };
+        Debugger::setLogger($logger);
 
         ApiTester::fromContainer($container)->get('/backend/v1/echo?status=ok')->send()->assertOk();
 
-        $log = $this->logged('exception') . $this->logged('error');
+        $log = implode("\n", $logger->messages);
         $this->assertStringContainsString('The span refused the route', $log);
         $this->assertStringContainsString('The span refused a step', $log);
         $this->assertStringContainsString('The span refused to end', $log);
