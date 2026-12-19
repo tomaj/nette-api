@@ -10,6 +10,7 @@ use Nette\DI\InvalidConfigurationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\TestCase;
+use OpenTelemetry\API\Globals;
 use Prometheus\CollectorRegistry;
 use ReflectionProperty;
 use Tomaj\NetteApi\Observability\InMemoryMetricsCollector;
@@ -86,6 +87,7 @@ final class ObservabilityExtensionTest extends TestCase
         $this->assertNull($container->getByType(MetricsCollectorInterface::class, false));
     }
 
+    #[RequiresMethod(Globals::class, 'tracerProvider')]
     public function testTheTracerOfTheExtensionIsNotAutowired(): void
     {
         $container = ContainerFactory::create("api:\n    observability: {tracing: {tracer: opentelemetry}}");
