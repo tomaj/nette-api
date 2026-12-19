@@ -148,6 +148,16 @@ $clock->advance('1 minute');
 $request->send()->assertOk();
 ```
 
+## Without Tracy
+
+Without `tracy/tracy` the library logs to PHP's `error_log`: for example an exception of a handler, or a response outside its outputs. When PHP has no `error_log` set, the command line prints these lines to stderr, and with `processIsolation` PHPUnit reports them as an error of the test. Point `error_log` at a file in your `phpunit.xml`:
+
+```xml
+<php>
+    <ini name="error_log" value="phpunit-error.log"/>
+</php>
+```
+
 ## Differences from a web server
 
 * Params read what the tester sends. Your own code that calls `filter_input()`, `getallheaders()` or reads `php://input` itself sees nothing of it.
