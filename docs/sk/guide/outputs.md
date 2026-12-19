@@ -61,7 +61,7 @@ Obe prijímajú `addExample($name, $value)` pre OpenAPI. [Príklad parametrov](/
 
 | Konfigurátor | Validuje a zobrazuje detaily chýb, keď |
 | --- | --- |
-| `DebuggerConfigurator` | Tracy nie je v produkčnom režime |
+| `DebuggerConfigurator` | Tracy je nainštalovaná a nie je v produkčnom režime |
 | `EnvConfigurator($envVariable = 'APP_ENV', $productionValue = 'production')` | premenná nemá produkčnú hodnotu |
 | `QueryConfigurator($request, 'schema_validate', 'error_detail')` | validuje s `?schema_validate=1`, detaily zobrazí s `?error_detail=1` (čokoľvek okrem `0` a `false`) |
 
@@ -73,7 +73,7 @@ Validácia stojí čas pri každej požiadavke. Bežné nastavenie kontroluje v�
 
 ### Moja odpoveď je správna, ale dostávam 500 Internal server error. Prečo?
 
-Kontrola výstupu zlyhala. Pozrite sa na `detail` v odpovedi (pri zapnutých detailoch) alebo Tracy log. Každý kód, ktorý vraciate, potrebuje vlastný výstup. Pozrite si [Spracovanie chýb](/sk/guide/errors).
+Kontrola výstupu zlyhala. Pozrite sa na `detail` v odpovedi (pri zapnutých detailoch) alebo Tracy log (bez `tracy/tracy` PHP `error_log`). Každý kód, ktorý vraciate, potrebuje vlastný výstup. Pozrite si [Spracovanie chýb](/sk/guide/errors).
 
 ### Musím výstupy deklarovať?
 

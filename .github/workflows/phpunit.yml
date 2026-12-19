@@ -83,6 +83,39 @@ jobs:
           # CORS tests read sent headers via xdebug_get_headers()
           XDEBUG_MODE: develop
 
+  without-tracy:
+    runs-on: ubuntu-latest
+    name: PHPunit without Tracy
+
+    services:
+      # RedisStorage and the Redis clients are tested against a real Redis
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main after 2.40.0 (PHP 8.6 stable)
+        with:
+          php-version: '8.4'
+          coverage: xdebug
+          extensions: redis
+
+      # tracy/tracy is only suggested: the library has to work without it
+      - name: Composer update without tracy/tracy
+        run: composer remove --dev tracy/tracy --no-progress --no-interaction
+
+      - name: PHPunit
+        run: vendor/bin/phpunit --no-coverage
+        env:
+          # CORS tests read sent headers via xdebug_get_headers()
+          XDEBUG_MODE: develop
+
   infection:
     runs-on: ubuntu-latest
     name: Infection

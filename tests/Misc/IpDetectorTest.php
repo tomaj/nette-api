@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Misc;
 
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tracy\ILogger;
 use Tracy\Debugger;
 use Nette\Http\Request;
@@ -58,6 +59,7 @@ final class IpDetectorTest extends TestCase
         return $tracy->logged;
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAForwardedHeaderWithoutAProxyIsLoggedOnce(): void
     {
         $this->assertSame([[
@@ -66,6 +68,7 @@ final class IpDetectorTest extends TestCase
         ]], $this->warnings(true, [], ['X-Forwarded-For' => '1.2.3.4'], ['Forwarded' => 'for=1.2.3.4'], ['X-Forwarded-For' => '1.2.3.4']));
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testTheForwardedHeaderIsNamed(): void
     {
         $logged = $this->warnings(true, ['Forwarded' => 'for=1.2.3.4']);
@@ -73,6 +76,7 @@ final class IpDetectorTest extends TestCase
         $this->assertStringStartsWith('The request has a Forwarded header,', $logged[0][0]);
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testNoWarningWhenItIsOff(): void
     {
         $this->assertSame([], $this->warnings(false, ['X-Forwarded-For' => '1.2.3.4']));
@@ -85,6 +89,7 @@ final class IpDetectorTest extends TestCase
         $this->assertFalse(new \ReflectionProperty(IpDetector::class, 'warned')->getValue());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testABrokenTracyFallsBackToErrorLog(): void
     {
         $tracy = new class implements ILogger {

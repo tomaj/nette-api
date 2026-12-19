@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
@@ -45,6 +46,8 @@ final readonly class AuthorizationMiddleware implements MiddlewareInterface
         $bridge = HttpBridge::of($request);
         $authorization = $api->getAuthorization();
 
+        $trace = RequestTrace::of($request);
+        $trace?->start('authorization');
         try {
             if (!$authorization instanceof AclAuthorization && Authorize::ofClass($api->getHandler()::class) !== []) {
                 throw new \LogicException(sprintf(
@@ -55,11 +58,15 @@ final readonly class AuthorizationMiddleware implements MiddlewareInterface
                 ));
             }
             if (!$authorization->authorized()) {
+                $trace?->authorization($authorization, false, $authorization->getErrorMessage());
+                $trace?->stop('authorization');
                 return $bridge->response($authorization instanceof AuthorizationForbiddenInterface && $authorization->isForbidden()
                     ? $this->errorHandler->handleForbidden($authorization, $params)
                     : $this->errorHandler->handleAuthorization($authorization, $params));
             }
         } catch (Throwable $throwable) {
+            $trace?->failed($throwable);
+            $trace?->stop('authorization');
             return $bridge->response($this->errorHandler->handleAuthorizationException($throwable, $params));
         }
 
@@ -67,8 +74,12 @@ final readonly class AuthorizationMiddleware implements MiddlewareInterface
             $identity = $authorization instanceof AuthorizationIdentityInterface ? $authorization->getIdentity() : null;
             $securityIdentity = $authorization instanceof IdentityAuthorizationInterface ? $authorization->getSecurityIdentity() : null;
         } catch (Throwable $throwable) {
+            $trace?->failed($throwable);
+            $trace?->stop('authorization');
             return $bridge->response($this->errorHandler->handleAuthorizationException($throwable, $params));
         }
+        $trace?->authorization($authorization, true, identity: $identity);
+        $trace?->stop('authorization');
 
         return $handler->handle($request
             ->withAttribute(RequestAttributes::IDENTITY, $identity)

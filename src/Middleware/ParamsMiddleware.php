@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Tomaj\NetteApi\Handlers\CorsPreflightHandlerInterface;
@@ -40,13 +41,18 @@ final readonly class ParamsMiddleware implements MiddlewareInterface
         $apiHandler = $api->getHandler();
         $params = [];
         $handlerParams = null;
+        $trace = RequestTrace::of($request);
+        $trace?->start('params');
         try {
             $handlerParams = $apiHandler->params();
             $processor = new ParamsProcessor($handlerParams);
             $params = $processor->isError() ? [] : $processor->getValues();
+            $trace?->params($params, $processor->getErrors());
         } catch (Throwable $throwable) {
             $processor = $throwable;
+            $trace?->failed($throwable);
         }
+        $trace?->stop('params');
         if ($handlerParams !== null && !$apiHandler instanceof TypedHandler && !$apiHandler instanceof DefaultHandler && !$apiHandler instanceof CorsPreflightHandlerInterface) {
             // a configuration error of the project, thrown and not answered; a typed handler is checked in ApiDecider.
             // The DefaultHandler of an unknown endpoint and the global preflight handler belong to an endpoint with the URL

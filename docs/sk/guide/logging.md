@@ -401,7 +401,7 @@ Bez rozšírenia `setLogMasking(App\Api\LengthMasker())` v `setup:`.
 
 - Telo: `log()` nikdy nedostane telo požiadavky ani odpovede. Ak telá logujete inde, maskujte ich tam.
 - Argumenty `$requestAgent` a `$requestIp`.
-- [Konzola](/sk/guide/console) a Tracy. Konzola ukazuje požiadavku, ktorú zadáte, a lišta a bluescreen Tracy ukazujú surové hlavičky a `$_GET`. Tracy nechajte v produkčnom režime, kde sa bluescreen neukazuje, a ak treba, jej logy maskujte sami.
+- [Konzola](/sk/guide/console) a Tracy. Konzola ukazuje požiadavku, ktorú zadáte, a lišta a bluescreen Tracy ukazujú surové hlavičky a `$_GET`; maskovaný je len [panel API](/sk/guide/tracy-panel). Tracy nechajte v produkčnom režime, kde sa bluescreen neukazuje, a ak treba, jej logy maskujte sami.
 - Segmenty cesty: `/api/v1/users/secret-id` ostane, ako je. Tajomstvá do cesty nedávajte.
 - Hlavičky odpovede: logujú sa len hlavičky požiadavky.
 - Vaše vlastné volania `log()` inde, napríklad do Tracy.
@@ -436,7 +436,7 @@ Končia predčasne, pozrite tabuľku. Ak ich potrebujete, logujte ich vo vlastno
 
 ### Kam idú výnimky?
 
-Do Tracy, cez `Debugger::log()` v `DefaultErrorHandler`. Pozrite si [Spracovanie chýb](/sk/guide/errors).
+Do Tracy, cez `Debugger::log()` v `DefaultErrorHandler`, alebo bez `tracy/tracy` do PHP `error_log`. Pozrite si [Spracovanie chýb](/sk/guide/errors).
 
 ### Môžem logovať telo odpovede?
 

@@ -238,7 +238,7 @@ api:
 | Value | Class |
 | --- | --- |
 | nothing, or `env` | `EnvConfigurator`: details unless `APP_ENV=production` |
-| `debugger` | `DebuggerConfigurator`: details when Tracy is in development mode |
+| `debugger` | `DebuggerConfigurator`: details when Tracy is installed and in development mode |
 | `query` | `QueryConfigurator`: details with `?error_detail=1` |
 | a class, `Class(arguments)` or `@service` | your own `ConfiguratorInterface` |
 
@@ -345,6 +345,9 @@ api:
 		originValidator: null  # Class | Class(args) | @service implementing CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | map of headers
+	debug:
+		panel: null            # true | false, default %debugMode%
+		bodyPreview: 4096      # bytes or "4 kB", 0 shows no body
 	logging:
 		maskHeaders: true      # false | list of headers | {names, add, remove, patterns}
 		maskQueryParams: true  # false | list of parameters | {names, add, remove}
@@ -357,7 +360,7 @@ api:
 		redis: null            # @service with Redis (ext-redis) or Predis\Client, needed by storage: redis
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Class | Class(args) | @service implementing Psr\Clock\ClockInterface
-		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, the Tracy log by default
+		logger: null           # Class | Class(args) | @service implementing Tracy\ILogger, by default the Tracy log or error_log
 	deprecation:
 		gone: false            # true: 410 after the sunset date of an endpoint
 	idempotency:

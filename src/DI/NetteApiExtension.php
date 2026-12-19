@@ -96,7 +96,10 @@ use Tomaj\NetteApi\Pagination\PaginationConfig;
 use Tomaj\NetteApi\Pagination\PaginationKeys;
 use Tomaj\NetteApi\RateLimit\Redis\RedisClientInterface;
 use Tomaj\NetteApi\RateLimit\TokenBucketLimiter;
+use Tomaj\NetteApi\Tracy\ApiPanel;
+use Tomaj\NetteApi\Tracy\TraceReport;
 use Symfony\Component\Console\Command\Command;
+use Tracy\IBarPanel;
 use Tracy\ILogger;
 
 /**
@@ -121,6 +124,7 @@ use Tracy\ILogger;
  *     caching: object{defaultCacheControl: string|null, autoETag: bool},
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
+ *     debug: object{panel: bool|null, bodyPreview: int|string},
  *     logger: ServiceValue|null,
  *     errors: object{format: string|null, typeBaseUri: string|null, handler: ServiceValue|null},
  *     cors: object{mode: string|null, allowedOrigins: list<string>|null, originValidator: ServiceValue|null, allowCredentials: bool, preflight: bool|array<string, string|list<string>>},
@@ -239,6 +243,10 @@ final class NetteApiExtension extends CompilerExtension
                 'format' => Expect::anyOf(...self::ERROR_FORMATS)->nullable()->default(null),
                 'typeBaseUri' => Expect::string()->nullable()->default(null),
                 'handler' => $service()->nullable()->default(null),
+            ]),
+            'debug' => Expect::structure([
+                'panel' => Expect::bool()->nullable()->default(null),
+                'bodyPreview' => Expect::anyOf(Expect::int()->min(0), Expect::string())->default(TraceReport::DEFAULT_BODY_PREVIEW),
             ]),
             'cors' => Expect::structure([
                 'mode' => Expect::string()->nullable()->default(null),
@@ -771,6 +779,7 @@ final class NetteApiExtension extends CompilerExtension
         $decider = $this->useOwnOrExisting('decider', ApiDecider::class, null);
 
         $this->configurePresenter($presenter, $config);
+        $this->configureDebugPanel($presenter, $config);
         $this->addPresenterMapping();
         $this->configureMiddlewares($presenter, $decider, $config);
 
@@ -1059,6 +1068,40 @@ final class NetteApiExtension extends CompilerExtension
                 $presenter->addSetup($method, $arguments);
             }
         }
+    }
+
+    /**
+     * api.debug.panel is on in debug mode unless set. Without tracy/tracy there is no panel to show.
+     *
+     * @param Config $config
+     */
+    private function configureDebugPanel(ServiceDefinition $presenter, object $config): void
+    {
+        $bodyPreview = self::bytes($config->debug->bodyPreview);
+        $enabled = $config->debug->panel ?? $this->getContainerBuilder()->parameters['debugMode'] ?? false;
+        if ($enabled === true && interface_exists(IBarPanel::class)) {
+            $presenter->addSetup('setDebugPanel', [new Statement(ApiPanel::class, [$bodyPreview])]);
+        }
+    }
+
+    private static function bytes(int|string $size): int
+    {
+        if (is_int($size)) {
+            return $size;
+        }
+        $size = trim($size);
+        if (preg_match('~^\d+ ?(B|kB|MB)?$~i', $size, $matches) !== 1) {
+            throw new InvalidConfigurationException(sprintf(
+                "api.debug.bodyPreview '%s' is not a size. Use bytes or a size with a unit, for example bodyPreview: 4 kB.",
+                $size,
+            ));
+        }
+        // the cast reads the number and stops at the unit
+        return (int) $size * match (strtolower($matches[1] ?? 'b')) {
+            'mb' => 1024 * 1024,
+            'kb' => 1024,
+            default => 1,
+        };
     }
 
     /**

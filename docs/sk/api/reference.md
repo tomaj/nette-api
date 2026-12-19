@@ -11,7 +11,7 @@ Všetky triedy sú pod `Tomaj\NetteApi`.
 
 | Trieda | Čo robí | Príručka |
 | --- | --- | --- |
-| `ApiDecider` | register endpointov: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `enableGlobalPreflight()` | [Architektúra](/sk/guide/architecture) |
+| `ApiDecider` | register endpointov: `addApi()`, `getApi()`, `matchPath()`, `getApis()`, `getEndpoints()`, `enableGlobalPreflight()` | [Architektúra](/sk/guide/architecture) |
 | `Api` | jeden zaregistrovaný endpoint: endpoint, handler, autorizácia, obmedzenie požiadaviek | [Architektúra](/sk/guide/architecture) |
 | `ApiHolder` | používa ho `ApiDecider`: ako uchováva endpoint pred vytvorením handlera; handler môže byť ešte názov triedy alebo služby | [ApiDecider](/sk/guide/api-decider#tri-sposoby-ako-odovzdat-handler) |
 | `EndpointIdentifier` / `EndpointInterface` | metóda, verzia, balík, akcia | [Handlery](/sk/guide/handlers#registracia-handlera) |
@@ -115,6 +115,8 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Misc\CorsOriginAllowlist` | interné (`@internal`), používa ho `setCorsAllowedOrigins()`; môže sa zmeniť | [CORS](/sk/guide/cors#povolene-originy) |
 | `Misc\OpenApiTransform` | pomocné funkcie pre OpenAPI | [OpenAPI](/sk/guide/openapi) |
 | `OpenApi\SpecBuilder`, `PathBuilder`, `ParameterBuilder`, `RequestBodyBuilder`, `ResponseBuilder`, `SecuritySchemeBuilder`, ich `*Interface` rozhrania, `SchemaRegistry` a `EndpointFilter` | časti, ktoré skladajú OpenAPI dokument; jednu vymeňte, aby ste ho zmenili | [OpenAPI](/sk/guide/openapi) |
+| `Tracy\ApiPanel` | panel požiadavky na API v Tracy, potrebuje `tracy/tracy` (4.0.0) | [Ladenie s Tracy](/sk/guide/tracy-panel) |
+| `Trace\RequestTrace` | čo sa stalo s jednou požiadavkou v pipeline, plní sa len pre panel (4.0.0) | [Ladenie s Tracy](/sk/guide/tracy-panel) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | pre vlastný response builder: `409`, `422` a `Idempotent-Replayed` idempotentného endpointu (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#openapi) |
 
 Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` a `TestHttpRequest` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.

@@ -1,0 +1,16 @@
+{
+    "name": "acme/tracy-panel-api",
+    "description": "tomaj/nette-api example: the Tracy debug panel of API requests",
+    "type": "project",
+    "require": {
+        "php": ">=8.4",
+        "tomaj/nette-api": "^4.0",
+        "nette/bootstrap": "^3.2",
+        "tracy/tracy": "^2.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    }
+}

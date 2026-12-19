@@ -37,7 +37,9 @@ final class ApiTesterContainerTest extends TestCase
 
     protected function createApi(): Container
     {
-        Debugger::$productionMode = false;
+        if (class_exists(Debugger::class)) {
+            Debugger::$productionMode = false;
+        }
         $fixtures = 'Tomaj\NetteApi\Test\Testing\Fixtures';
         $this->container = ContainerFactory::create(<<<NEON
             services:
@@ -208,7 +210,9 @@ final class ApiTesterContainerTest extends TestCase
 
     public function testConditionalRequestsFollowTheCachingSettingsOfTheApplication(): void
     {
-        Debugger::$productionMode = false;
+        if (class_exists(Debugger::class)) {
+            Debugger::$productionMode = false;
+        }
         $container = ContainerFactory::create(<<<'NEON'
             services:
                 router: Tomaj\NetteApi\Test\Testing\Fixtures\RouterFactory::create
@@ -227,7 +231,9 @@ final class ApiTesterContainerTest extends TestCase
 
     public function testCookiesAreSentWithTheSettingsOfTheResponseOfTheApplication(): void
     {
-        Debugger::$productionMode = true;
+        if (class_exists(Debugger::class)) {
+            Debugger::$productionMode = true;
+        }
         $container = ContainerFactory::create(<<<'NEON'
             services:
                 - Tomaj\NetteApi\ApiDecider

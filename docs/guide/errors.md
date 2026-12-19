@@ -11,12 +11,12 @@ description: How Nette API turns exceptions, wrong input, failed authorization a
 
 | Method | Called when | DefaultErrorHandler answers |
 | --- | --- | --- |
-| `handle(Throwable, array $params)` | `handle()` threw | `500 Internal server error`, logs to Tracy |
+| `handle(Throwable, array $params)` | `handle()` threw | `500 Internal server error`, logs the error |
 | `handleInputParams(array $errors)` | params are invalid, or a handler throws `InvalidPaginationException` | `400 wrong input` |
-| `handleSchema(array $errors, array $params)` | the output check failed | `500 Internal server error`, logs to Tracy |
+| `handleSchema(array $errors, array $params)` | the output check failed | `500 Internal server error`, logs the error |
 | `handleAuthorization(ApiAuthorizationInterface, array $params)` | `authorized()` is false | `401` with `getErrorMessage()` |
 | `handleForbidden(ApiAuthorizationInterface, array $params)` | the caller is known and not allowed: a [role or ACL rule](/guide/nette-security) refused it | `403` with `getErrorMessage()`, `Access denied` for a rule |
-| `handleAuthorizationException(Throwable, array $params)` | `authorized()` threw | `500 Internal server error`, logs to Tracy |
+| `handleAuthorizationException(Throwable, array $params)` | `authorized()` threw | `500 Internal server error`, logs the error |
 | `handleNotFound(EndpointInterface)` | no endpoint matches the URL | `404 Unknown api endpoint` |
 | `handleRateLimit(RateLimitResponse)` | the rate limit is reached and has no own response | `429 Too many requests.`, plus `Retry after N seconds.` when the time is known |
 | `handleUnsupportedMediaType(string $detail)` | a typed handler gets a body of a content type it does not accept | `415 unsupported media type`, with the accepted types in `detail` only when error details are on |
@@ -71,7 +71,7 @@ Return it from the handler: `new JsonApiResponse(404, [...])`. Error handlers ar
 
 ### Where do I see the exception?
 
-In the Tracy log directory, `exception.log` and an HTML file per exception. The [logging example](/examples/logging-errors) checks it.
+In the Tracy log directory, `exception.log` and an HTML file per exception; without `tracy/tracy`, in PHP's `error_log`. The [logging example](/examples/logging-errors) checks it.
 
 ### Can authorization errors carry their own status code?
 

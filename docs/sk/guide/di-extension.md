@@ -238,7 +238,7 @@ api:
 | Hodnota | Trieda |
 | --- | --- |
 | nič alebo `env` | `EnvConfigurator`: detaily okrem `APP_ENV=production` |
-| `debugger` | `DebuggerConfigurator`: detaily, keď je Tracy vo vývojovom režime |
+| `debugger` | `DebuggerConfigurator`: detaily, keď je Tracy nainštalovaná a vo vývojovom režime |
 | `query` | `QueryConfigurator`: detaily s `?error_detail=1` |
 | trieda, `Trieda(argumenty)` alebo `@sluzba` | váš vlastný `ConfiguratorInterface` |
 
@@ -345,6 +345,9 @@ api:
 		originValidator: null  # Trieda | Trieda(args) | @sluzba s CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | mapa hlavičiek
+	debug:
+		panel: null            # true | false, predvolene %debugMode%
+		bodyPreview: 4096      # bajty alebo "4 kB", 0 telo neukáže
 	logging:
 		maskHeaders: true      # false | zoznam hlavičiek | {names, add, remove, patterns}
 		maskQueryParams: true  # false | zoznam parametrov | {names, add, remove}
@@ -357,7 +360,7 @@ api:
 		redis: null            # @sluzba s Redis (ext-redis) alebo Predis\Client, potrebné pre storage: redis
 		prefix: 'nette-api:rate-limit:'
 		clock: null            # Trieda | Trieda(args) | @sluzba implementujúca Psr\Clock\ClockInterface
-		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log
+		logger: null           # Trieda | Trieda(args) | @sluzba implementujúca Tracy\ILogger, predvolene Tracy log alebo error_log
 	deprecation:
 		gone: false            # true: 410 po dátume sunsetu endpointu
 	idempotency:

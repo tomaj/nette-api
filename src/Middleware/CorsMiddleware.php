@@ -10,6 +10,7 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Tomaj\NetteApi\Misc\CorsOriginPolicy;
 use Tomaj\NetteApi\Psr\Headers;
+use Tomaj\NetteApi\Trace\RequestTrace;
 
 /**
  * Adds the CORS headers to every response. ApiPresenter registers it first with the settings of api.cors,
@@ -34,7 +35,14 @@ final readonly class CorsMiddleware implements MiddlewareInterface
     #[\Override]
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        return Headers::prepend($handler->handle($request), $this->headers($request));
+        $response = $handler->handle($request);
+        $headers = $this->headers($request);
+        RequestTrace::of($request)?->cors(
+            $this->policy !== null ? $this->policy::class : $this->mode,
+            self::single($request, 'Origin'),
+            $headers,
+        );
+        return Headers::prepend($response, $headers);
     }
 
     /**

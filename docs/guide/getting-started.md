@@ -20,7 +20,7 @@ This page takes you from a new Nette project to a working `GET /api/v1/hello` en
 | nette/application | ^3.2 |
 | nette/http | ^3.3 |
 | latte/latte | ^3.0.20 |
-| tracy/tracy | ^2.10 |
+| tracy/tracy (optional) | ^2.10, see [Debugging with Tracy](/guide/tracy-panel) |
 | justinrainbow/json-schema | ^6.3.1 |
 | league/fractal | ^0.21 |
 | nette/di | ^3.2 |

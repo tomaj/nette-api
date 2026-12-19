@@ -18,9 +18,10 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'idempotency', 'pagination', 'deprecation', 'caching', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'debug', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'idempotency', 'pagination', 'deprecation', 'caching', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'caching' => ['defaultCacheControl', 'autoETag'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
+        'debug' => ['panel', 'bodyPreview'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
         'middlewares' => ['global', 'versions'],
@@ -80,6 +81,9 @@ final readonly class ConfigSchema implements Schema
         'errors' => 'errors is a map, for example errors: {format: problemDetails}.',
         'errors.format' => "Use one of 'default', 'problemDetails', 'negotiating'.",
         'errors.typeBaseUri' => 'Use an absolute URI, for example typeBaseUri: https://example.com/errors/.',
+        'debug' => 'debug is a map, for example debug: {panel: %debugMode%, bodyPreview: 4 kB}.',
+        'debug.panel' => 'Use true or false, for example panel: %debugMode%.',
+        'debug.bodyPreview' => 'Use bytes or a size with a unit, for example bodyPreview: 4 kB.',
         'cors' => 'cors is a map, for example cors: {allowedOrigins: [https://app.example.com]}.',
         'cors.mode' => "Use '*', 'off', 'reflect-unsafe', or one origin like https://app.example.com.",
         'cors.allowedOrigins' => 'Use a list, for example allowedOrigins: [https://app.example.com].',

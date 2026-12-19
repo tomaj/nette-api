@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Error;
 
+use Tracy\Debugger;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Nette\Http\Request;
 use Nette\Http\Response;
 use Nette\Http\UrlScript;
@@ -16,6 +18,7 @@ use Tomaj\NetteApi\Test\Error\StaticConfigurator;
 
 final class UnsupportedMediaTypeTest extends TestCase
 {
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testDefaultHandlerHidesTheDetailUntilItIsEnabled(): void
     {
         $hidden = new DefaultErrorHandler(new StaticConfigurator(false));

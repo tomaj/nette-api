@@ -1,0 +1,25 @@
+{define tab}
+<span title="API request"><span class="tracy-label">{$label}</span></span>
+{/define}
+
+{define panel}
+<h1>{$label}</h1>
+<div class="tracy-inner">
+    <div class="tracy-inner-container">
+        {include sections, sections: $sections}
+    </div>
+</div>
+{/define}
+
+{define sections}
+{foreach $sections as $section}
+    <h2>{$section['title']}</h2>
+    <table n:if="$section['rows']">
+        <tr n:foreach="$section['rows'] as [$name, $value]">
+            <th>{$name}</th>
+            <td><pre>{$value}</pre></td>
+        </tr>
+    </table>
+    <p n:if="!$section['rows']">none</p>
+{/foreach}
+{/define}

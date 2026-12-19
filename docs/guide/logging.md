@@ -401,7 +401,7 @@ Without the extension, `setLogMasking(App\Api\LengthMasker())` in `setup:`.
 
 - The body: `log()` never gets the request or the response body. If you log bodies elsewhere, mask them there.
 - The `$requestAgent` and `$requestIp` arguments.
-- The [console](/guide/console) and Tracy. The console shows the request you type, and Tracy's bar and bluescreen show the raw headers and `$_GET`. Keep Tracy in production mode, where the bluescreen is not shown, and mask its logs yourself if you need to.
+- The [console](/guide/console) and Tracy. The console shows the request you type, and Tracy's bar and bluescreen show the raw headers and `$_GET`; only the [API panel](/guide/tracy-panel) is masked. Keep Tracy in production mode, where the bluescreen is not shown, and mask its logs yourself if you need to.
 - Path segments: `/api/v1/users/secret-id` stays as it is. Do not put secrets in the path.
 - Response headers: only the request headers are logged.
 - Your own `log()` calls elsewhere, for example to Tracy.
@@ -436,7 +436,7 @@ Yes, the presenter takes `IpDetectorInterface` from the container. The bundled `
 
 ### Where do exceptions go?
 
-To Tracy, through `Debugger::log()` in `DefaultErrorHandler`. See [Error handling](/guide/errors).
+To Tracy, through `Debugger::log()` in `DefaultErrorHandler`, or to PHP's `error_log` without `tracy/tracy`. See [Error handling](/guide/errors).
 
 ### Can I log the response body?
 

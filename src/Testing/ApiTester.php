@@ -25,6 +25,7 @@ use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
+use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
 use Tomaj\NetteApi\Params\SapiInput;
 use Tomaj\NetteApi\Presenters\ApiPresenter;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
@@ -100,7 +101,8 @@ final readonly class ApiTester
     ): self {
         $httpRequest = new TestHttpRequest();
         $container = TestContainer::create($httpRequest);
-        $outputConfigurator ??= new DebuggerConfigurator();
+        // without Tracy there is no mode to follow, and a test has to check the outputs
+        $outputConfigurator ??= class_exists(Debugger::class) ? new DebuggerConfigurator() : new EnvConfigurator();
         $errorHandler ??= new DefaultErrorHandler($outputConfigurator);
         // one for the tester, a repeated request finds the response of the first
         $idempotency = new InMemoryIdempotencyStorage();
@@ -173,15 +175,18 @@ final readonly class ApiTester
         $globals = [$_SERVER, $_GET, $_POST, $_COOKIE, $_FILES, $_REQUEST];
         $emulated = SapiInput::emulate(true);
         $temporary = [];
+        // without tracy/tracy there is no logger to replace, the errors go to error_log
         // Tracy's own logger throws without a log directory, and the error handler would lose the exception it was handling
-        $logger = Debugger::getLogger();
+        $logger = class_exists(Debugger::class) ? Debugger::getLogger() : null;
         if ($logger instanceof Logger && $logger->directory === null) {
             Debugger::setLogger(new DiscardingLogger());
         }
         try {
             return $this->dispatch($request, $temporary);
         } finally {
-            Debugger::setLogger($logger);
+            if ($logger !== null) {
+                Debugger::setLogger($logger);
+            }
             [$_SERVER, $_GET, $_POST, $_COOKIE, $_FILES, $_REQUEST] = $globals;
             SapiInput::emulate($emulated);
             RequestInput::setRawBody(null);

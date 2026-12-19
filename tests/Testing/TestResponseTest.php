@@ -17,7 +17,7 @@ use Tomaj\NetteApi\ApiDecider;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\EndpointIdentifier;
 use Tomaj\NetteApi\Error\ProblemDetailsErrorHandler;
-use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
+use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
 use Tomaj\NetteApi\Output\JsonOutput;
 use Tomaj\NetteApi\RateLimit\FixedWindowLimiter;
 use Tomaj\NetteApi\RateLimit\Key\IpKey;
@@ -28,12 +28,15 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Testing\TestResponse;
 use Tracy\Debugger;
+use Tomaj\NetteApi\Test\Error\QuietErrorLog;
 
 /**
  * Issue #199: every assertion passes on a match and fails with a message that says what came back
  */
 final class TestResponseTest extends TestCase
 {
+    use QuietErrorLog;
+
     public function testAccessorsOfTheAnswer(): void
     {
         $response = $this->send('id=1');
@@ -350,12 +353,14 @@ final class TestResponseTest extends TestCase
 
     private function api(ApiHandlerInterface $handler, bool $problemDetails = false, bool $productionMode = false): ApiTester
     {
-        Debugger::$productionMode = $productionMode;
-        // a test suite that never enabled Tracy has none, and the handler that throws still has to be explained
-        Debugger::$logDirectory = null;
+        putenv('APP_ENV=' . ($productionMode ? 'production' : 'test'));
+        if (class_exists(Debugger::class)) {
+            // a test suite that never enabled Tracy has none, and the handler that throws still has to be explained
+            Debugger::$logDirectory = null;
+        }
         $decider = new ApiDecider(new Container());
         $decider->addApi(new EndpointIdentifier('GET', 1, 'article'), $handler, new NoAuthorization());
-        $configurator = new DebuggerConfigurator();
+        $configurator = new EnvConfigurator();
 
         return ApiTester::fromApiDecider($decider, $problemDetails ? new ProblemDetailsErrorHandler($configurator) : null, $configurator);
     }

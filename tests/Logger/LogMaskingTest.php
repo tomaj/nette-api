@@ -225,6 +225,55 @@ final class LogMaskingTest extends TestCase
         $masking->$method($value, $name);
     }
 
+    /**
+     * Issue 207: the Tracy panel masks by the same rules as the request log
+     */
+    public function testOneHeaderAsItIsLogged(): void
+    {
+        $masking = new LogMasking();
+        $this->assertSame('***', $masking->header('AUTHORIZATION', 'Bearer abc'));
+        $this->assertSame('***', $masking->header('X-Session', 'abc', ['x-session']));
+        $this->assertSame('***', $masking->header('Cookie', 'sid=abc; theme=dark', authCookies: ['sid']));
+        $masking->removeHeader('Cookie', 'removeHeader');
+        $this->assertSame('sid=***; theme=dark', $masking->header('Cookie', 'sid=abc; theme=dark', authCookies: ['sid']));
+        $this->assertSame('dark', $masking->header('X-Theme', 'dark'));
+        $masking->setMasker(new LogValueMasker(LogMaskMode::Omit));
+        $this->assertNull($masking->header('Authorization', 'Bearer abc'));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, bool}> name of a param or body key, names read by authorizations
+     */
+    public static function fieldNames(): iterable
+    {
+        yield 'a default query parameter' => ['Password', [], true];
+        yield 'a default header' => ['x-api-key', [], true];
+        yield 'a header pattern' => ['clientSecret', [], true];
+        yield 'read by an authorization' => ['Ticket', ['ticket'], true];
+        yield 'another name' => ['email', ['ticket'], false];
+    }
+
+    /**
+     * Issue 207: params and body fields are secrets by their name
+     *
+     * @param list<string> $authNames
+     */
+    #[DataProvider('fieldNames')]
+    public function testIsSecretName(string $name, array $authNames, bool $secret): void
+    {
+        $this->assertSame($secret, new LogMasking()->isSecretName($name, $authNames));
+    }
+
+    public function testNoSecretNamesWhenMaskingIsOff(): void
+    {
+        $masking = new LogMasking();
+        $masking->setHeaders([], 'setHeaders');
+        $masking->setQueryParams([], 'setQueryParams');
+
+        $this->assertFalse($masking->isSecretName('password', ['password']));
+        $this->assertFalse($masking->isSecretName('x-api-key', ['x-api-key']));
+    }
+
     public function testValidNamesPass(): void
     {
         $this->assertNull(LogMasking::headerNameProblem("X-A_b.1!#$%&'+^`|~"));

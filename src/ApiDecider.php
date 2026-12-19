@@ -185,6 +185,16 @@ class ApiDecider
     }
 
     /**
+     * The endpoints of all registered apis, without creating the handlers
+     *
+     * @return list<EndpointInterface>
+     */
+    public function getEndpoints(): array
+    {
+        return array_map(static fn (ApiHolder $api): EndpointInterface => $api->getEndpoint(), $this->apis);
+    }
+
+    /**
      * The authorizations of all registered apis, without creating the handlers
      *
      * @return list<ApiAuthorizationInterface>

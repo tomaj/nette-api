@@ -8,10 +8,10 @@ use Nette\Http\Response;
 use Throwable;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
-use Tracy\Debugger;
 
 /**
  * Legacy error format: {"status": "error", "message": ...}
@@ -37,7 +37,7 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
     #[\Override]
     public function handleSchema(array $errors, array $params): JsonApiResponse
     {
-        Debugger::log($errors, Debugger::ERROR);
+        SafeLog::tracy($errors, SafeLog::ERROR);
         return $this->error(Response::S500_INTERNAL_SERVER_ERROR, 'Internal server error', $errors);
     }
 
@@ -105,7 +105,7 @@ final readonly class DefaultErrorHandler implements ErrorHandlerInterface, GoneE
 
     private function internalError(Throwable $exception): JsonApiResponse
     {
-        Debugger::log($exception, Debugger::EXCEPTION);
+        SafeLog::tracy($exception, SafeLog::EXCEPTION);
         return $this->error(Response::S500_INTERNAL_SERVER_ERROR, 'Internal server error', $exception->getMessage());
     }
 

@@ -1,0 +1,27 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	apiTokens:
+		demo-secret-token: '*'
+
+services:
+	router: App\RouterFactory::create
+
+api:
+	outputConfigurator: Tomaj\NetteApi\Output\Configurator\EnvConfigurator('APP_ENV', 'production')
+
+	# the default: on in debug mode, off in production
+	debug:
+		panel: %debugMode%
+		bodyPreview: 4 kB
+
+	cors:
+		allowedOrigins: [https://app.example.com]
+
+	authorizations:
+		token: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository(%apiTokens%))
+
+	endpoints:
+		- {method: GET, version: 1, package: users, handler: App\Api\UserListHandler, authorization: token, rateLimit: {limit: 60, interval: 1 minute}}
+		- {method: POST, version: 1, package: login, handler: App\Api\LoginHandler}

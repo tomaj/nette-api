@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Params;
 
+use Tomaj\NetteApi\EndpointInterface;
 use Nette\DI\Container;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Api;
@@ -178,5 +179,19 @@ final class ApiDeciderTest extends TestCase
 
         $handler = $apiDecider->getApi('OPTIONS', '2', 'comments', 'list');
         $this->assertInstanceOf(CorsPreflightHandler::class, $handler->getHandler());
+    }
+
+    /**
+     * Issue 207: the Tracy panel lists the registered endpoints when nothing matched
+     */
+    public function testGetEndpoints(): void
+    {
+        $apiDecider = new ApiDecider($this->container);
+        $apiDecider->addApi(new EndpointIdentifier('GET', '1', 'users'), new AlwaysOkHandler(), new NoAuthorization());
+        $apiDecider->addApi(new EndpointIdentifier('POST', '2', 'comments', 'list'), new AlwaysOkHandler(), new NoAuthorization());
+
+        $urls = array_map(static fn (EndpointInterface $endpoint): string => $endpoint->getMethod() . ' ' . $endpoint->getUrl(), $apiDecider->getEndpoints());
+
+        $this->assertSame(['GET v1/users/', 'POST v2/comments/list'], $urls);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Presenters;
 
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tracy\ILogger;
 use Tracy\Debugger;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
@@ -217,6 +218,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
         $this->assertSame([200, 429], [$this->code($presenter), $this->code($presenter)]);
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testABrokenLoggerDoesNotLoseTheResponseOfTheHandler(): void
     {
         $presenter = $this->presenter($this->limiter(new EndpointKey()), ipDetector: false);
@@ -269,6 +271,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
         $this->assertSame([[$error, ILogger::EXCEPTION]], $tracy->logged);
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testABrokenTracyLoggerFallsBackToErrorLog(): void
     {
         $presenter = $this->presenter($this->limiter(new EndpointKey()), ipDetector: false);

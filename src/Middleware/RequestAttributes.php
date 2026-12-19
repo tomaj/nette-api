@@ -38,6 +38,9 @@ final class RequestAttributes
     /** The time the request started, as microtime(true); the log measures the response time from it */
     public const string STARTED = 'nette-api.started';
 
+    /** The Tomaj\NetteApi\Trace\RequestTrace of the request, only while the debug panel collects it */
+    public const string TRACE = 'nette-api.trace';
+
     /**
      * Params read, not yet used: ParamsProcessor, or the Throwable of reading them
      *

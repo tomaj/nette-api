@@ -9,6 +9,7 @@ use Tomaj\NetteApi\Handlers\ApiHandlerInterface;
 use Nette\DI\Container;
 use Nette\Security\Permission;
 use Nette\Security\SimpleIdentity;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\ApiDecider;
@@ -52,6 +53,7 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\LoggerSpyHandler;
 use Tomaj\NetteApi\Testing\FrozenClock;
 use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
 use Tracy\Debugger;
+use Tomaj\NetteApi\Test\Error\QuietErrorLog;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
@@ -61,6 +63,11 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
  */
 final class ApiTesterTest extends TestCase
 {
+    use QuietErrorLog {
+        setUp as private quietErrorLog;
+        tearDown as private restoreErrorLog;
+    }
+
     private ApiDecider $decider;
 
     private ApiTester $api;
@@ -74,14 +81,18 @@ final class ApiTesterTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
+        $this->restoreErrorLog();
         $_SERVER = $this->server;
         array_map(unlink(...), array_filter($this->fixtures, is_file(...)));
     }
 
     protected function setUp(): void
     {
+        $this->quietErrorLog();
         $this->server = $_SERVER;
-        Debugger::$productionMode = false;
+        if (class_exists(Debugger::class)) {
+            Debugger::$productionMode = false;
+        }
         $this->decider = new ApiDecider(new Container());
         $this->api = ApiTester::fromApiDecider($this->decider);
     }
@@ -391,7 +402,12 @@ final class ApiTesterTest extends TestCase
 
     public function testBufferOfTheResponseIsClosedWhenSendingFails(): void
     {
-        Debugger::$productionMode = true;
+        // the response matches no output, so it gets to be sent only without the check of them, as in production
+        if (class_exists(Debugger::class)) {
+            Debugger::$productionMode = true;
+        } else {
+            putenv('APP_ENV=production');
+        }
         $this->add('GET', 'fails', new FixedResponseHandler(200, '', whenSent: static fn (): never => throw new \LogicException('cannot send')));
         $level = ob_get_level();
 
@@ -613,6 +629,7 @@ final class ApiTesterTest extends TestCase
             ->assertHeader('Content-Type');
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testWithoutALogDirectoryNothingIsLogged(): void
     {
         Debugger::$logDirectory = null;
@@ -627,6 +644,7 @@ final class ApiTesterTest extends TestCase
         $this->assertSame($logger, Debugger::getLogger());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testLoggerOfTheProjectIsKept(): void
     {
         Debugger::$logDirectory = null;

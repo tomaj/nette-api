@@ -1,6 +1,6 @@
 ---
 title: Príklady
-description: 'Dvadsaťštyri spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, ETag, autorizácia, roly a ACL, limity, idempotencia, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov a PSR-15 middlewary a zastarávanie endpointov.'
+description: 'Dvadsaťpäť spustiteľných projektov Nette API testovaných v CI: parametre, typovaný vstup, JSON telo, súbory, stránkovanie, ETag, autorizácia, roly a ACL, limity, idempotencia, CORS, verzie, OpenAPI, logovanie, DI rozšírenie, endpointy z atribútov, snapshot OpenAPI a generovanie klientov a PSR-15 middlewary a zastarávanie endpointov a panel Tracy.'
 ---
 
 # Príklady
@@ -16,7 +16,7 @@ composer install
 
 ## Verzia knižnice
 
-Osem príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Šestnásť príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes), [Obmedzenie požiadaviek](/sk/examples/rate-limit), [Idempotencia](/sk/examples/idempotency), [ETag](/sk/examples/etag), [PSR-15 middlewary](/sk/examples/psr15-middlewares), [Roly a ACL z Nette Security](/sk/examples/nette-security-acl), [Zastarávanie](/sk/examples/deprecation), [Stránkovanie](/sk/examples/pagination) a [Testovanie](/sk/examples/testing). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
+Osem príkladov vyžaduje `tomaj/nette-api` `^3.6` a PHP 8.3 alebo novšie, takže `composer install` nainštaluje posledné vydanie 3.x; niektoré používajú funkcie pridané vo verzii 3.6.0. Sedemnásť príkladov potrebuje 4.0, ktorá zatiaľ nevyšla: [Typovaný vstup](/sk/examples/typed-input), [Snapshot OpenAPI](/sk/examples/openapi-snapshot), [Generovanie klientov](/sk/examples/client-generation), [Autorizácia a obmedzenie požiadaviek](/sk/examples/auth), [Logovanie a chyby](/sk/examples/logging-errors), [Problem Details](/sk/examples/problem-details), [DI rozšírenie](/sk/examples/di-extension), [Endpointy z atribútov](/sk/examples/attributes), [Obmedzenie požiadaviek](/sk/examples/rate-limit), [Idempotencia](/sk/examples/idempotency), [ETag](/sk/examples/etag), [PSR-15 middlewary](/sk/examples/psr15-middlewares), [Roly a ACL z Nette Security](/sk/examples/nette-security-acl), [Zastarávanie](/sk/examples/deprecation), [Stránkovanie](/sk/examples/pagination), [Testovanie](/sk/examples/testing) a [Panel Tracy](/sk/examples/tracy-panel). Vyžadujú `^4.0` a PHP 8.4 alebo novšie a e2e skript v CI ich spúšťa proti tomuto checkoutu.
 
 Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa repozitára `examples/ci/example.sh hello-world`.
 
@@ -44,6 +44,7 @@ Ak chcete príklad spustiť proti lokálnemu klonu ako CI, použite z koreňa re
   { title: 'PSR-15 middlewary', text: 'Middleware tretej strany a vlastný, globálne, pre verziu API a pre endpoint (vyžaduje 4.0).', link: '/sk/examples/psr15-middlewares' },
   { title: 'Zastarávanie', text: 'Hlavičky Deprecation, Sunset a Link v každej odpovedi endpointu, ktorý končí, a 410 Gone po dátume sunsetu (potrebuje 4.0).', link: '/sk/examples/deprecation' },
   { title: 'Roly a ACL z Nette Security', text: '#[Authorize] s rolami a ACL z nette/security, identita z tokenu, 401 a 403 (vyžaduje 4.0).', link: '/sk/examples/nette-security-acl' },
+  { title: 'Panel Tracy', text: 'Panel API v lište Tracy pre nájdený endpoint, odmietnutý token, zlý vstup a neznámy endpoint (vyžaduje 4.0).', link: '/sk/examples/tracy-panel' },
   { title: 'Testovanie', text: 'PHPUnit testy, ktoré volajú endpoint cez ApiTester (potrebuje 4.0).', link: '/sk/examples/testing' },
 ]" />
 

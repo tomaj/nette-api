@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\Pagination;
 
+use Tracy\Debugger;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Nette\InvalidStateException;
 use Nette\Application\Request;
 use Nette\DI\Container;
@@ -75,6 +77,7 @@ final class PaginationRequestTest extends TestCase
         $this->assertSame(['limit' => 2, 'total' => 7, 'page' => 1, 'pages' => 4], $response->getPayload()['meta']);
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testALimitOverTheMaxAnswers400WithTheParam(): void
     {
         $_GET = ['limit' => '6'];
@@ -86,6 +89,7 @@ final class PaginationRequestTest extends TestCase
         $this->assertSame(['status' => 'error', 'message' => 'wrong input', 'detail' => ['limit' => ['limit must be at most 5.']]], $response->getPayload());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAPageThatIsNotANumberAnswers400(): void
     {
         $_GET = ['page' => 'abc'];
@@ -96,6 +100,7 @@ final class PaginationRequestTest extends TestCase
         $this->assertStringContainsString('page must be a whole number from 1.', (string) json_encode($response->getPayload()));
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testATamperedCursorAnswers400AndAGenuineOneAnswers200(): void
     {
         $config = new PaginationConfig(cursorSecret: self::SECRET);
@@ -130,6 +135,7 @@ final class PaginationRequestTest extends TestCase
         $this->assertStringContainsString('cursor is not valid.', (string) json_encode($refused->getPayload()));
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testATypedHandlerAnswersWithTheLimitsOfTheConfig(): void
     {
         $handler = new PagedUsersHandler(new PaginationConfig(defaultLimit: 4, maxLimit: 6));

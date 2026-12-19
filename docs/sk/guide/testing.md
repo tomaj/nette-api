@@ -148,6 +148,16 @@ $clock->advance('1 minute');
 $request->send()->assertOk();
 ```
 
+## Bez Tracy
+
+Bez `tracy/tracy` knižnica loguje do PHP `error_log`: napríklad výnimku handlera alebo odpoveď mimo jeho výstupov. Keď PHP nemá `error_log` nastavený, príkazový riadok vypíše tieto riadky na stderr a PHPUnit ich pri `processIsolation` nahlási ako chybu testu. Nasmerujte `error_log` v `phpunit.xml` do súboru:
+
+```xml
+<php>
+    <ini name="error_log" value="phpunit-error.log"/>
+</php>
+```
+
 ## Rozdiely oproti webovému serveru
 
 * Parametre čítajú to, čo pošle tester. Váš vlastný kód, ktorý sám volá `filter_input()`, `getallheaders()` alebo číta `php://input`, z toho nič neuvidí.

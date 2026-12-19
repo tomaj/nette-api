@@ -11,6 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
 use Tomaj\NetteApi\Psr\Headers;
@@ -59,10 +60,12 @@ final readonly class RateLimitMiddleware implements MiddlewareInterface
             // the chain checks the results of each limiter, also of a single one, and names the limiter that returned a wrong one
             $results = new RateLimiterChain($limiter)->consume($context);
         } catch (Throwable $throwable) {
+            RequestTrace::of($request)?->failed($throwable);
             // a wrong configuration or a bug of an own limiter or IP detector, answered like an exception of a handler
             return $bridge->response($this->errorHandler->handle($throwable, $params));
         }
 
+        RequestTrace::of($request)?->rateLimit($this->stage, $results);
         $rejected = null;
         $policies = $states = [];
         foreach ($results as $result) {

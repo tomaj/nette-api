@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Test\RateLimit;
 
+use PHPUnit\Framework\Attributes\RequiresMethod;
 use Tomaj\NetteApi\RateLimit\Algorithm\RateLimitAlgorithmInterface;
 use Tomaj\NetteApi\RateLimit\Algorithm\SlidingWindow;
 use Tomaj\NetteApi\RateLimit\Algorithm\FixedWindow;
@@ -192,6 +193,7 @@ final class LimiterTest extends TestCase
         };
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testFailOpenLogsWarning(): void
     {
         $logger = new class implements ILogger {
@@ -235,6 +237,7 @@ final class LimiterTest extends TestCase
         };
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAnyOutageOfAnOwnStorageFailsOpen(): void
     {
         $logger = $this->memoryLogger();
@@ -250,6 +253,7 @@ final class LimiterTest extends TestCase
         $limiter->consume(ContextFactory::create());
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testAuthorizationWithoutTheExpectedIdentityLogsAWarning(): void
     {
         $authorization = new class (new StaticTokenRepository(['secret' => '*']), new IpDetector()) extends BearerTokenAuthorization {
@@ -305,6 +309,7 @@ final class LimiterTest extends TestCase
         $this->assertSame([], $logger->logs); // @phpstan-ignore property.notFound
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testTheMissingIdentityIsLoggedOncePerPolicy(): void
     {
         $authorization = new class (new StaticTokenRepository(['secret' => '*']), new IpDetector()) extends BearerTokenAuthorization {
@@ -330,6 +335,7 @@ final class LimiterTest extends TestCase
         $this->assertStringContainsString("Rate limit 'b' is skipped", (string) $logger->logs[1][0]); // @phpstan-ignore property.notFound
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testFailOpenLogsToTracyByDefault(): void
     {
         $logger = new class implements ILogger {
@@ -347,6 +353,7 @@ final class LimiterTest extends TestCase
         $this->assertSame([["Rate limit 'p' is skipped, the request passed without a limit: Redis is down", ILogger::WARNING]], $logger->logs);
     }
 
+    #[RequiresMethod(Debugger::class, 'log')]
     public function testFailOpenSurvivesABrokenLogger(): void
     {
         $logger = new class implements ILogger {

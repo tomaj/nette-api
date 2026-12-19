@@ -55,6 +55,8 @@ use Tomaj\NetteApi\Params\PathValues;
 use Tomaj\NetteApi\Psr\HttpBridge;
 use Tomaj\NetteApi\Psr\RecordingHttpResponse;
 use Tomaj\NetteApi\RateLimit\RateLimitStage;
+use Tomaj\NetteApi\Trace\RequestTrace;
+use Tomaj\NetteApi\Tracy\ApiPanel;
 
 final class ApiPresenter implements IPresenter
 {
@@ -114,6 +116,8 @@ final class ApiPresenter implements IPresenter
     private ?CorsOriginPolicy $corsAllowlist = null;
 
     private ?LogMasking $logMasking = null;
+
+    private ?ApiPanel $debugPanel = null;
 
     private ?CachingConfig $caching = null;
 
@@ -319,6 +323,14 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
+     * Shows each request in the Tracy panel while Tracy runs in debug mode; the DI extension calls it for api.debug.panel
+     */
+    public function setDebugPanel(ApiPanel $panel): void
+    {
+        $this->debugPanel = $panel;
+    }
+
+    /**
      * For Testing\ApiTester: the status and the headers go to $response in place of the Nette response, which sends them
      * with header(), and $endpoint sees the endpoint of the request and returns the one that runs
      *
@@ -391,12 +403,20 @@ final class ApiPresenter implements IPresenter
             ->withAttribute(RequestAttributes::STARTED, microtime(true))
             ->withAttribute(RequestAttributes::IP, $ip);
 
+        $trace = $this->debugPanel?->start($psrRequest, $this->logMasking(), $this->apiDecider->getAuthorizations(...));
+        if ($trace !== null) {
+            $psrRequest = $psrRequest->withAttribute(RequestAttributes::TRACE, $trace);
+        }
+
         $psrResponse = $this->pipeline($request)->handle($psrRequest);
 
         // output to nette
         $output = $this->recording ?? $this->response;
         $output->setCode($psrResponse->getStatusCode());
-        return $bridge->toNette($psrResponse, $output);
+        $result = $bridge->toNette($psrResponse, $output);
+        $trace?->finish($psrResponse, $output->getHeaders(), $result);
+
+        return $result;
     }
 
     /**
@@ -443,7 +463,9 @@ final class ApiPresenter implements IPresenter
         $lookup = new EndpointLookup(
             function (ServerRequestInterface $psrRequest) use ($request): Api {
                 $api = $this->getApi($request);
-                return $this->endpoint === null ? $api : ($this->endpoint)($api);
+                $api = $this->endpoint === null ? $api : ($this->endpoint)($api);
+                RequestTrace::of($psrRequest)?->endpoint($api, $this->apiDecider->getEndpoints(...));
+                return $api;
             },
             $this->middlewares,
             $this->apiDecider->getVersionMiddlewares(...),

@@ -9,7 +9,7 @@ Každý endpoint má objekt autorizácie, tretí argument `addApi()`. Implementu
 
 <Diagram name="authorization-1" alt="ApiPresenter zavolá authorized(); false vráti 401 s getErrorMessage(), true pokračuje k parametrom a handleru" />
 
-Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Od verzie 4.0.0 dostane volajúci, ktorý je známy, ale nemá oprávnenie, namiesto toho `403`: odpovedajú tak [pravidlá s rolami a ACL](/sk/guide/nette-security) z `nette/security` a môže tak odpovedať aj [vaša vlastná autorizácia](/sk/guide/nette-security#_403-bez-nette-security). Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb. V 3.x sa klientovi pošle samotná správa výnimky.
+Keď `authorized()` vráti false, `error handler` odpovie `401` s `{"status":"error","message":"..."}` a hláškou z `getErrorMessage()`. Od verzie 4.0.0 dostane volajúci, ktorý je známy, ale nemá oprávnenie, namiesto toho `403`: odpovedajú tak [pravidlá s rolami a ACL](/sk/guide/nette-security) z `nette/security` a môže tak odpovedať aj [vaša vlastná autorizácia](/sk/guide/nette-security#_403-bez-nette-security). Výnimka vyhodená z `authorized()` vráti `500 Internal server error` a zaloguje sa do Tracy, alebo bez `tracy/tracy` do PHP `error_log`; text výnimky sa pošle ako `detail` len keď sú zapnuté detaily chýb. V 3.x sa klientovi pošle samotná správa výnimky.
 
 ## Vstavané triedy
 

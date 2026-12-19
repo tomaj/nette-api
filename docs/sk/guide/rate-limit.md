@@ -113,7 +113,7 @@ api:
 		# redis: @redis         # potrebuje storage: redis; \Redis, \RedisCluster, Predis\ClientInterface alebo RedisClientInterface
 		# prefix: 'myapp:rate-limit:'
 		# clock: App\MyClock    # Psr\Clock\ClockInterface
-		# logger: @myLogger     # Tracy\ILogger pre varovania, predvolene Tracy log
+		# logger: @myLogger     # Tracy\ILogger pre varovania, predvolene Tracy log alebo error_log
 ```
 
 | Úložisko | Atomické | Použitie |
@@ -150,7 +150,7 @@ Nastavte krátke timeouty. Pri PHP-FPM sa každá požiadavka pripája sama, tak
 
 ### Keď úložisko zlyhá
 
-Obmedzenie nesmie zhodiť API. Úložisko sa vytvorí pri prvej požiadavke s limitom, nie spolu s API, takže Redis, ktorý pri štarte aplikácie nebeží, endpointy nezhodí a endpointy bez limitu sa k nemu nikdy nepripájajú; dlho bežiaci proces skúsi neúspešné pripojenie znova po sekunde, pri PHP-FPM ho skúsi každá požiadavka raz. Keď úložisko vyhodí výnimku (Redis nebeží, adresár cache je len na čítanie), požiadavka prejde (fail-open) a varovanie s príčinou ide do Tracy logu alebo do `Tracy\ILogger` z `rateLimiting.logger` či odovzdaného limiteru. Keď zlyhá aj logger (Tracy bez adresára pre logy), varovanie ide do PHP `error_log` a požiadavka aj tak prejde. `\LogicException` alebo `\Error` (chyba v kóde alebo zlá konfigurácia) sa neskrýva: ako každá výnimka vlastného limitera alebo kľúča ide do `handle()` error handlera, ktorý odpovie `500`.
+Obmedzenie nesmie zhodiť API. Úložisko sa vytvorí pri prvej požiadavke s limitom, nie spolu s API, takže Redis, ktorý pri štarte aplikácie nebeží, endpointy nezhodí a endpointy bez limitu sa k nemu nikdy nepripájajú; dlho bežiaci proces skúsi neúspešné pripojenie znova po sekunde, pri PHP-FPM ho skúsi každá požiadavka raz. Keď úložisko vyhodí výnimku (Redis nebeží, adresár cache je len na čítanie), požiadavka prejde (fail-open) a varovanie s príčinou ide do Tracy logu (bez `tracy/tracy` do PHP `error_log`) alebo do `Tracy\ILogger` z `rateLimiting.logger` či odovzdaného limiteru. Keď zlyhá aj logger (Tracy bez adresára pre logy), varovanie ide do PHP `error_log` a požiadavka aj tak prejde. `\LogicException` alebo `\Error` (chyba v kóde alebo zlá konfigurácia) sa neskrýva: ako každá výnimka vlastného limitera alebo kľúča ide do `handle()` error handlera, ktorý odpovie `500`.
 
 ## Hlavičky a 429
 

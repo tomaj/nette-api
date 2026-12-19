@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Caching\Preconditions;
 use Tomaj\NetteApi\Error\ErrorHandlerInterface;
@@ -61,14 +62,22 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             $handler->setSecurityIdentity($identity instanceof IIdentity ? $identity : null);
             $handler->setPreconditions(Preconditions::of($request));
         }
-        try {
-            if ($handler instanceof PsrHandlerInterface) {
-                return $handler->handlePsr($request);
-            }
 
-            $response = $handler instanceof DefaultHandler
-                ? $this->errorHandler->handleNotFound($api->getEndpoint())
-                : $handler->handle($params);
+        $trace = RequestTrace::of($request);
+        $trace?->start('handler');
+        try {
+            try {
+                if ($handler instanceof PsrHandlerInterface) {
+                    return $handler->handlePsr($request);
+                }
+
+                $response = $handler instanceof DefaultHandler
+                    ? $this->errorHandler->handleNotFound($api->getEndpoint())
+                    : $handler->handle($params);
+            } finally {
+                $trace?->stop('handler');
+            }
+            $trace?->start('output');
 
             // the answers of notModified() and preconditionFailed() are not outputs of the handler
             if ($response instanceof PreconditionFailedResponse) {
@@ -99,10 +108,14 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
 
             return $bridge->response($response);
         } catch (InvalidPaginationException $exception) {
+            $trace?->params($params, [$exception->getParam() => [$exception->getMessage()]]);
             // a page, a limit or a cursor of the request that fromParams() refused is a mistake of the client
             return $bridge->response($this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]));
         } catch (Throwable $throwable) {
+            $trace?->failed($throwable);
             return $bridge->response($this->errorHandler->handle($throwable, $params));
+        } finally {
+            $trace?->stop('output');
         }
     }
 }

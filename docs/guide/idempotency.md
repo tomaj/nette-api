@@ -235,7 +235,7 @@ Name it in `api.idempotency.storage` (a class or `@service`). When the key is le
 
 ### When the storage fails
 
-Unlike the [rate limit](/guide/rate-limit#when-the-storage-fails), idempotency fails closed. When the storage cannot be reached (Redis is down, the cache directory is read only), a request with a key is answered with `500` through the error handler and the handler does not run: without the storage a retry would run it twice. A cache storage that does not keep what is written to it (a full disk, `DevNullStorage`) counts as one that cannot be reached: every write is read back. Requests without the header are not affected. When the storage fails after the handler ran, the client still gets the response, a warning goes to the Tracy log, and the key stays held until `lockTtl` passes.
+Unlike the [rate limit](/guide/rate-limit#when-the-storage-fails), idempotency fails closed. When the storage cannot be reached (Redis is down, the cache directory is read only), a request with a key is answered with `500` through the error handler and the handler does not run: without the storage a retry would run it twice. A cache storage that does not keep what is written to it (a full disk, `DevNullStorage`) counts as one that cannot be reached: every write is read back. Requests without the header are not affected. When the storage fails after the handler ran, the client still gets the response, a warning goes to the Tracy log, or to PHP's `error_log` without `tracy/tracy`, and the key stays held until `lockTtl` passes.
 
 ### When the first request never finishes
 

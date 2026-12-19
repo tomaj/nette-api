@@ -9,7 +9,7 @@ Every endpoint has an authorization object, the third argument of `addApi()`. It
 
 <Diagram name="authorization-1" alt="ApiPresenter calls authorized(); false answers 401 with getErrorMessage(), true continues to params and the handler" />
 
-When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. Since 4.0.0 a caller that is known and not allowed gets `403` instead: [role and ACL rules](/guide/nette-security) of `nette/security` answer it, and so can [your own authorization](/guide/nette-security#_403-without-nette-security). An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy; the exception message is sent as `detail` only when error details are on. In 3.x the message itself is sent to the client.
+When `authorized()` returns false, the error handler answers `401` with `{"status":"error","message":"..."}` and the message from `getErrorMessage()`. Since 4.0.0 a caller that is known and not allowed gets `403` instead: [role and ACL rules](/guide/nette-security) of `nette/security` answer it, and so can [your own authorization](/guide/nette-security#_403-without-nette-security). An exception thrown from `authorized()` answers `500 Internal server error` and is logged to Tracy, or to PHP's `error_log` without `tracy/tracy`; the exception message is sent as `detail` only when error details are on. In 3.x the message itself is sent to the client.
 
 ## Built-in classes
 
