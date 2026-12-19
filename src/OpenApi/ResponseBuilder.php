@@ -239,6 +239,7 @@ class ResponseBuilder implements ResponseBuilderInterface, IdempotencyResponseBu
                 'title' => ['type' => 'string'],
                 'detail' => ['type' => 'string'],
                 'instance' => ['type' => 'string', 'format' => 'uri-reference'],
+                'requestId' => ['type' => 'string', 'description' => 'The request ID, also in the X-Request-Id header'],
                 'errors' => [
                     'type' => 'array',
                     'description' => 'Validation errors (400)',

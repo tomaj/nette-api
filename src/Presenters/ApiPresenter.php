@@ -444,38 +444,41 @@ final class ApiPresenter implements IPresenter
         $requestIds = $this->requestIds ??= new RequestIdResolver();
         $requestId = $requestIds->resolve($psrRequest);
         $psrRequest = $psrRequest->withAttribute(RequestAttributes::REQUEST_ID, $requestId);
-        $observation = $this->observe($psrRequest, $requestId);
-        if ($observation !== null) {
-            $psrRequest = $psrRequest->withAttribute(RequestAttributes::OBSERVATION, $observation);
-        }
-
-        $trace = $this->debugPanel?->start($psrRequest, $this->logMasking(), $this->apiDecider->getAuthorizations(...));
-        if ($trace !== null) {
-            $psrRequest = $psrRequest->withAttribute(RequestAttributes::TRACE, $trace);
-        }
-
-        // the error handlers and the log of the library have no request, they read the ID from here
+        // the error handlers and the log of the library have no request, they read the ID from here; it stays until the
+        // metrics and the trace are finished, because their failures are logged too
         CurrentRequestId::set($requestId);
         try {
-            $psrResponse = $this->pipeline($request)->handle($psrRequest);
-        } catch (\Throwable $throwable) {
-            // nobody answers this one, Nette does: its error page is a 500 that the metrics and the trace have to know
-            $observation?->failed($throwable);
-            $observation?->finish(Response::S500_INTERNAL_SERVER_ERROR);
-            throw $throwable;
+            $observation = $this->observe($psrRequest, $requestId);
+            if ($observation !== null) {
+                $psrRequest = $psrRequest->withAttribute(RequestAttributes::OBSERVATION, $observation);
+            }
+
+            $trace = $this->debugPanel?->start($psrRequest, $this->logMasking(), $this->apiDecider->getAuthorizations(...));
+            if ($trace !== null) {
+                $psrRequest = $psrRequest->withAttribute(RequestAttributes::TRACE, $trace);
+            }
+
+            try {
+                $psrResponse = $this->pipeline($request)->handle($psrRequest);
+            } catch (\Throwable $throwable) {
+                // nobody answers this one, Nette does: its error page is a 500 that the metrics and the trace have to know
+                $observation?->failed($throwable);
+                $observation?->finish(Response::S500_INTERNAL_SERVER_ERROR);
+                throw $throwable;
+            }
+            $psrResponse = $psrResponse->withHeader($requestIds->header(), $requestId);
+
+            // output to nette
+            $output = $this->recording ?? $this->response;
+            $output->setCode($psrResponse->getStatusCode());
+            $result = $bridge->toNette($psrResponse, $output);
+            $trace?->finish($psrResponse, $output->getHeaders(), $result);
+            $observation?->finish($psrResponse->getStatusCode());
+
+            return $result;
         } finally {
             CurrentRequestId::set(null);
         }
-        $psrResponse = $psrResponse->withHeader($requestIds->header(), $requestId);
-
-        // output to nette
-        $output = $this->recording ?? $this->response;
-        $output->setCode($psrResponse->getStatusCode());
-        $result = $bridge->toNette($psrResponse, $output);
-        $trace?->finish($psrResponse, $output->getHeaders(), $result);
-        $observation?->finish($psrResponse->getStatusCode());
-
-        return $result;
     }
 
     /**

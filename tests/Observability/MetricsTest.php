@@ -6,6 +6,7 @@ namespace Tomaj\NetteApi\Test\Observability;
 
 use Tomaj\NetteApi\Observability\RequestMetrics;
 use Nette\DI\Container;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Observability\InMemoryMetricsCollector;
 use Tomaj\NetteApi\Test\Error\LogDirectory;
@@ -95,6 +96,26 @@ final class MetricsTest extends TestCase
         $this->assertSame(['v1/users/{id}', 'v1/users/{id}'], array_map(static fn (RequestMetrics $record): string => $record->route, $this->collector()->records));
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function methods(): iterable
+    {
+        foreach (['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'TRACE', 'CONNECT'] as $method) {
+            yield $method => [$method, $method];
+        }
+        yield 'a word of a scanner' => ['SCAN12345', '_OTHER'];
+        yield 'a method of WebDAV' => ['PROPFIND', '_OTHER'];
+    }
+
+    #[DataProvider('methods')]
+    public function testOnlyKnownMethodsAreLabels(string $sent, string $recorded): void
+    {
+        ApiTester::fromContainer($this->container)->request($sent, '/backend/v1/echo?status=ok')->send();
+
+        $this->assertSame($recorded, $this->collector()->records[0]->method);
+    }
+
     public function testAnUnknownUrlHasNoRoute(): void
     {
         $this->get('/backend/v1/nothing-here');
@@ -137,8 +158,10 @@ final class MetricsTest extends TestCase
             'observability: {metrics: {collector: @collector}}',
         );
 
-        ApiTester::fromContainer($container)->get('/backend/v1/echo?status=ok')->send()->assertOk();
+        ApiTester::fromContainer($container)->get('/backend/v1/echo?status=ok')->withHeader('X-Request-Id', 'broken-1')->send()->assertOk();
 
         $this->assertStringContainsString('The metrics backend is unreachable', $this->logged('exception') . $this->logged('error'));
+        // the collector is called after the pipeline, where the ID still has to be set
+        $this->assertStringContainsString('[request broken-1] RuntimeException: The metrics backend is unreachable', $this->logged('exception') . $this->logged('error'));
     }
 }

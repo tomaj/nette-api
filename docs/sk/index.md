@@ -78,7 +78,7 @@ Záložka `params()` je [príklad hello world](/sk/examples/hello-world), ktorý
 <LinkCards :items="[
   { title: 'Začíname', text: 'Inštalácia knižnice, routa a prvý endpoint.', link: '/sk/guide/getting-started' },
   { title: 'Architektúra', text: 'Čo sa deje s požiadavkou, krok za krokom.', link: '/sk/guide/architecture' },
-  { title: 'Príklady', text: 'Dvadsaťpäť spustiteľných projektov, testovaných pri každom pushi.', link: '/sk/examples/' },
+  { title: 'Príklady', text: 'Dvadsaťšesť spustiteľných projektov, testovaných pri každom pushi.', link: '/sk/examples/' },
   { title: 'Referencia', text: 'Všetky triedy a rozhrania.', link: '/sk/api/reference' },
 ]" />
 

@@ -28,7 +28,7 @@ The ID goes to:
 | the response | the `X-Request-Id` header, on every response including `401`, `404`, `429` and errors |
 | the logger | the last argument of `ApiLoggerInterface::log()`, see [Logging](/guide/logging) |
 | Problem Details | the `requestId` member, see [Problem Details](/guide/problem-details) |
-| the Tracy log | a `[request ID]` prefix on every line that Nette API writes, see [Debugging with Tracy](/guide/tracy-panel) |
+| the Tracy log | a `[request ID]` prefix on every line that Nette API writes; an exception also gets a line with the ID and the name of its file when Tracy's own file logger is in use, a custom Tracy logger gets the exception once, see [Debugging with Tracy](/guide/tracy-panel) |
 | the Tracy panel | a `Request ID` row in the request section |
 | the span | the `nette_api.request_id` attribute |
 

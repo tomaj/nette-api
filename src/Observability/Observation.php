@@ -42,7 +42,7 @@ final class Observation
         private readonly ?MetricsCollectorInterface $metrics,
         private readonly ?RequestSpanInterface $span,
     ) {
-        $this->method = $request->getMethod();
+        $this->method = RequestMetrics::method($request->getMethod());
         $this->started = hrtime(true);
     }
 

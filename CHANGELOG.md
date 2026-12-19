@@ -93,7 +93,6 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 * `Params\ParamType` has new cases `Path`, `Header` and `Body`, so an exhaustive `match` without a `default` arm fails on them; `InputParam` has new public methods `setOpenApiSchema()`, `getOpenApiSchema()`, `setContentTypes()` and `getContentTypes()`, which a subclass with the same method names must match (#197).
 
 ### Changed
-* **BREAKING:** `ApiLoggerInterface::log()` has a last argument, `string $requestId` (#204). Own loggers must accept it, see UPGRADE-4.0.md.
 * Dev tools: PHPUnit ^12 || ^13, PHPStan ^2.1 (level max, no baseline), Rector ^2.2, PHP_CodeSniffer ^4.0, Infection; `symfony/yaml` ^7.4.12 || ^8.0.12.
 * `vendor/bin/phpunit` no longer requires `XDEBUG_MODE=coverage`; coverage reports are opt-in via `composer coverage`.
 * Docs tools: `npm run diagrams` writes the same files on Linux and macOS, so `npm run docs:links` also passes on a Mac.

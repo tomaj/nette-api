@@ -99,6 +99,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | čí limit požiadavka využíva (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | čítanie intervalov, hodiny limiterov a identita volajúceho (4.0.0) | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 | `Idempotency\IdempotencyPolicy`, `IdempotencyStorageInterface`, `IdempotencyRecord`, `StoredResponse`, `IdempotencyStorageException`, `Storage\NetteCacheIdempotencyStorage`, `RedisIdempotencyStorage`, `InMemoryIdempotencyStorage` | ako endpoint odpovie na opakovaný `Idempotency-Key` a kde sa prvé odpovede uchovávajú (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency) |
+| `Observability\MetricsCollectorInterface`, `InMemoryMetricsCollector`, `RequestMetrics`, `RequestIdResolver`, `RequestTracerInterface`, `RequestSpanInterface`, `OpenTelemetry\OpenTelemetryTracer`, `Prometheus\PrometheusMetricsCollector`, `MetricsHandler`, `MetricsResponse` | ID requestu, kolektor metrík s adaptérom pre Prometheus a endpoint, ktorý ich vydáva, tracer s adaptérom pre OpenTelemetry (4.0.0) | [Observability](/sk/guide/observability) |
 | `Exception\InvalidTokenException` | vyhodí ju repozitár tokenov pre neplatný token | [Autorizácia](/sk/guide/authorization#tokeny-a-obmedzenie-ip) |
 | `RateLimit\RateLimitInterface` (zastarané), `LegacyRateLimitAdapter`, `RateLimitResponse` | obmedzenie z 3.x; `RateLimitInterface` a jeho adaptér sa odstránia v 5.0 | [Obmedzenie požiadaviek](/sk/guide/rate-limit) |
 
@@ -119,7 +120,7 @@ Ostatné triedy namespace `Input` sú mechanika za týmito (kompilátor, mapper,
 | `Trace\RequestTrace` | čo sa stalo s jednou požiadavkou v pipeline, plní sa len pre panel (4.0.0) | [Ladenie s Tracy](/sk/guide/tracy-panel) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | pre vlastný response builder: `409`, `422` a `Idempotent-Replayed` idempotentného endpointu (4.0.0) | [Idempotentné kľúče](/sk/guide/idempotency#openapi) |
 
-Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` a `TestHttpRequest` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
+Triedy `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Observability\CurrentRequestId`, `Observation`, `StepMiddleware`, `OpenTelemetry\OpenTelemetrySpan`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` a `TestHttpRequest` sú `@internal`: môžu sa zmeniť v ktoromkoľvek vydaní a vyššie nie sú uvedené.
 
 ## Middlewary (PSR-15, 4.0.0)
 

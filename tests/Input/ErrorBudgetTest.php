@@ -206,6 +206,7 @@ final class ErrorBudgetTest extends TestCase
 
         return $processor->isError() ? $processor->getErrors() : null;
     }
+
 }
 
 final readonly class BudgetLeaf

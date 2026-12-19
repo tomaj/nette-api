@@ -57,7 +57,7 @@ A call from `curl` or another application has no bar to show it in. The [Tracy p
 | Rate limit | every policy, whether it accepted the request and what is left |
 | CORS | the setting, the origin of the request and the decision |
 | Timing | params, authorization, handler, output check and the total |
-| Request | URL, headers, query, form fields, files, or the raw body |
+| Request | the request ID, URL, headers, query, form fields, files, or the raw body |
 | Response | status, headers and a preview of the body |
 
 A raw body and a response body are previewed only for JSON and form data, because other formats cannot be masked.

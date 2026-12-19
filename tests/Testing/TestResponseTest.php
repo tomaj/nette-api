@@ -210,15 +210,13 @@ final class TestResponseTest extends TestCase
         $body = '{"author":{"name":"Ada","born":1815},"tags":[{"name":"math","id":3},{"name":"code","id":4}],"ids":[1,2],"id":7}';
 
         $this->respond(200, $body)->assertJson(['author' => ['name' => 'Ada'], 'tags' => [['name' => 'math'], ['name' => 'code']], 'ids' => [1, 2]]);
-        foreach (
-            [
+        foreach ([
             'a list of other length' => ['ids' => [1]],
             'a missing member before a present one' => ['missing' => 1, 'id' => 7],
             'a list instead of a value' => ['id' => [7]],
             'a value instead of a list' => ['ids' => 1],
             'an object instead of a value' => ['author' => 'Ada'],
-            ] as $case => $expected
-        ) {
+        ] as $case => $expected) {
             $this->assertFails($this->respond(200, $body), 'assertJson', [$expected], 'The JSON body does not contain the expected values.');
         }
         $this->assertFails($this->respond(200, '"text"'), 'assertJson', [['a' => 1]], 'Expected a JSON object or array.');

@@ -122,13 +122,11 @@ final class RedisIdempotencyStorageTest extends TestCase
     {
         $storage = new RedisIdempotencyStorage(self::client(new \RuntimeException('Connection refused')), 'app:');
 
-        foreach (
-            [
+        foreach ([
             'acquire' => static fn (): ?IdempotencyRecord => $storage->acquire('key', 'fingerprint', 'token', 60),
             'save' => static fn () => $storage->save('key', 'token', new StoredResponse(200, [], 'body'), 60),
             'release' => static fn () => $storage->release('key', 'token'),
-            ] as $name => $operation
-        ) {
+        ] as $name => $operation) {
             try {
                 $operation();
                 $this->fail($name . ': an error expected');

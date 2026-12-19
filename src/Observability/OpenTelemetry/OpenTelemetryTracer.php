@@ -10,6 +10,7 @@ use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Trace\TracerInterface;
 use OpenTelemetry\API\Trace\TracerProviderInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Tomaj\NetteApi\Observability\RequestMetrics;
 use Tomaj\NetteApi\Observability\RequestSpanInterface;
 use Tomaj\NetteApi\Observability\RequestTracerInterface;
 
@@ -42,10 +43,11 @@ final readonly class OpenTelemetryTracer implements RequestTracerInterface
             'tracestate' => $request->getHeaderLine('tracestate'),
         ]);
 
-        $span = $this->tracer->spanBuilder('HTTP ' . $request->getMethod())
+        $method = RequestMetrics::method($request->getMethod());
+        $span = $this->tracer->spanBuilder('HTTP ' . $method)
             ->setParent($parent)
             ->setSpanKind(SpanKind::KIND_SERVER)
-            ->setAttribute('http.request.method', $request->getMethod())
+            ->setAttribute('http.request.method', $method)
             ->setAttribute('url.path', $request->getUri()->getPath())
             ->setAttribute('nette_api.request_id', $requestId)
             ->startSpan();

@@ -8,7 +8,7 @@ use Tomaj\NetteApi\Logger\ApiLoggerInterface;
 
 /**
  * One JSON line per request. The request ID is the key that ties the line to the response header, the Problem Details
- * body, the metrics exemplar and the trace of the same request.
+ * body and the trace of the same request.
  */
 final class FileApiLogger implements ApiLoggerInterface
 {

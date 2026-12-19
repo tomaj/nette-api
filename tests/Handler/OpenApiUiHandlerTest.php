@@ -121,7 +121,7 @@ final class OpenApiUiHandlerTest extends TestCase
 
     public function testTheFractalManagerOfBaseHandlerIsInitialized(): void
     {
-        $handler = new class ('/api/v1/openapi') extends ScalarHandler {
+        $handler = new class('/api/v1/openapi') extends ScalarHandler {
             public function manager(): Manager
             {
                 return $this->getFractal();

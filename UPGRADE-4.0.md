@@ -336,7 +336,7 @@ public function log(
 The ID is a valid `X-Request-Id` of the request, else the trace ID of a valid `traceparent`, else a generated UUIDv7, and it is also the `X-Request-Id` header of every response. Write it to the log line, and your logs, [metrics and traces](https://tomaj.github.io/nette-api/guide/observability) can be followed together. Nothing else changes: a project with an own logger only adds the argument.
 
 * Every response has an `X-Request-Id` header, and Problem Details have a `requestId` member.
-* The lines that Nette API writes to the Tracy log, or to `error_log` without Tracy, start with `[request ID]`.
+* The lines that Nette API writes to the Tracy log, or to `error_log` without Tracy, start with `[request ID]`. Next to an exception, Tracy's own file logger gets one more line with the ID and the name of the exception file; a logger that you set with `Debugger::setLogger()` gets the exception once.
 * Metrics and tracing are optional (`api: observability: metrics`, `tracing`). `promphp/prometheus_client_php` and `open-telemetry/api` are only suggested; nothing of them is loaded unless you configure it.
 
 ## Problem Details (optional, recommended)
