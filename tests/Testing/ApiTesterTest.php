@@ -53,6 +53,7 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\LoggerSpyHandler;
 use Tomaj\NetteApi\Testing\FrozenClock;
 use Tomaj\NetteApi\Testing\InMemoryRateLimitStorage;
 use Tracy\Debugger;
+use Tomaj\NetteApi\Test\Error\QuietErrorLog;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
@@ -62,6 +63,11 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
  */
 final class ApiTesterTest extends TestCase
 {
+    use QuietErrorLog {
+        setUp as private quietErrorLog;
+        tearDown as private restoreErrorLog;
+    }
+
     private ApiDecider $decider;
 
     private ApiTester $api;
@@ -75,12 +81,14 @@ final class ApiTesterTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
+        $this->restoreErrorLog();
         $_SERVER = $this->server;
         array_map(unlink(...), array_filter($this->fixtures, is_file(...)));
     }
 
     protected function setUp(): void
     {
+        $this->quietErrorLog();
         $this->server = $_SERVER;
         if (class_exists(Debugger::class)) {
             Debugger::$productionMode = false;

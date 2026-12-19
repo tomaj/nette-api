@@ -28,12 +28,15 @@ use Tomaj\NetteApi\Test\Testing\Fixtures\FixedResponseHandler;
 use Tomaj\NetteApi\Testing\ApiTester;
 use Tomaj\NetteApi\Testing\TestResponse;
 use Tracy\Debugger;
+use Tomaj\NetteApi\Test\Error\QuietErrorLog;
 
 /**
  * Issue #199: every assertion passes on a match and fails with a message that says what came back
  */
 final class TestResponseTest extends TestCase
 {
+    use QuietErrorLog;
+
     public function testAccessorsOfTheAnswer(): void
     {
         $response = $this->send('id=1');
