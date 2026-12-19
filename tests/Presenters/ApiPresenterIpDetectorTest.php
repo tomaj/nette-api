@@ -268,11 +268,8 @@ final class ApiPresenterIpDetectorTest extends TestCase
             Debugger::setLogger($previous);
         }
         $this->assertSame(200, $presenter->response->getCode());
-        // the exception, then a line that says which request it belongs to (issue #204)
-        $this->assertCount(2, $tracy->logged);
-        $this->assertSame([$error, ILogger::EXCEPTION], $tracy->logged[0]);
-        $this->assertMatchesRegularExpression('~^\[request [0-9a-f-]{36}\] RuntimeException: the detector is down$~', (string) $tracy->logged[1][0]);
-        $this->assertSame(ILogger::EXCEPTION, $tracy->logged[1][1]);
+        // a logger that is not the file logger of Tracy gets the exception once (issue #204)
+        $this->assertSame([[$error, ILogger::EXCEPTION]], $tracy->logged);
     }
 
     #[RequiresMethod(Debugger::class, 'log')]
