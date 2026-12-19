@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tomaj\NetteApi\Test\Authorization;
 
 use Nette\Security\Authorizator;
+use Nette\Security\IIdentity;
 use Nette\Security\SimpleIdentity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Attribute\Authorize;
 use Tomaj\NetteApi\Authorization\AclAuthorization;
+use Tomaj\NetteApi\Authorization\AuthorizationForbiddenInterface;
+use Tomaj\NetteApi\Authorization\IdentityAuthorizationInterface;
 use Tomaj\NetteApi\Authorization\NoAuthorization;
 use Tomaj\NetteApi\Test\Security\GivenCaller;
 use Tomaj\NetteApi\Test\Security\NewsroomPermission;
@@ -125,6 +128,80 @@ final class AclAuthorizationTest extends TestCase
         $this->assertNull($acl->getDeniedRule());
         $this->assertNull($acl->getIdentity());
         $this->assertNull($acl->getSecurityIdentity());
+    }
+
+    /**
+     * The extension wraps an AclAuthorization of the application in its own when the endpoint has rules too:
+     * a caller that a rule of the inner one refuses is forbidden as with a single one, not unknown.
+     */
+    public function testACallerARuleOfAnInnerAclAuthorizationRefusesIsForbidden(): void
+    {
+        $staff = new Authorize(role: 'editor');
+        $acl = new AclAuthorization(self::acl(['reader'], [$staff]), [new Authorize(role: 'reader')]);
+
+        $this->assertFalse($acl->authorized());
+        $this->assertTrue($acl->isForbidden(), 'a known caller that a rule refuses is answered 403');
+        $this->assertSame('Access denied', $acl->getErrorMessage());
+        $this->assertSame($staff, $acl->getDeniedRule());
+        $this->assertNull($acl->getIdentity());
+        $this->assertNull($acl->getSecurityIdentity());
+    }
+
+    public function testACallerAnInnerAclAuthorizationDoesNotKnowIsNotForbidden(): void
+    {
+        $inner = new AclAuthorization(new GivenCaller(false, null, 'Token is not valid'), [new Authorize(role: 'editor')]);
+        $acl = new AclAuthorization($inner, [new Authorize(role: 'admin')]);
+
+        $this->assertFalse($acl->authorized());
+        $this->assertFalse($acl->isForbidden(), 'nobody is known, so the answer is 401');
+        $this->assertSame('Token is not valid', $acl->getErrorMessage());
+        $this->assertNull($acl->getDeniedRule());
+    }
+
+    /**
+     * AuthorizationForbiddenInterface: an own authorization that knows the caller and refuses it answers 403,
+     * also inside the AclAuthorization that the rules of its endpoint add
+     */
+    public function testACallerAnOwnInnerAuthorizationRefusesAsForbiddenIsForbidden(): void
+    {
+        $nightDesk = new class implements IdentityAuthorizationInterface, AuthorizationForbiddenInterface {
+            public bool $onShift = false;
+
+            public function authorized(): bool
+            {
+                return $this->onShift;
+            }
+
+            public function isForbidden(): bool
+            {
+                return !$this->onShift;
+            }
+
+            public function getErrorMessage(): ?string
+            {
+                return $this->onShift ? null : 'The night shift starts at 22:00';
+            }
+
+            public function getSecurityIdentity(): ?IIdentity
+            {
+                return new SimpleIdentity(8, ['editor']);
+            }
+
+            public function getIdentity(): ?string
+            {
+                return 'user-8';
+            }
+        };
+        $acl = new AclAuthorization($nightDesk, [new Authorize(role: 'editor')]);
+
+        $this->assertFalse($acl->authorized());
+        $this->assertTrue($acl->isForbidden());
+        $this->assertSame('The night shift starts at 22:00', $acl->getErrorMessage());
+        $this->assertNull($acl->getDeniedRule(), 'no rule refused the caller');
+
+        $nightDesk->onShift = true;
+        $this->assertTrue($acl->authorized());
+        $this->assertFalse($acl->isForbidden(), 'the answer of the request before is forgotten');
     }
 
     public function testAValidCallerWithoutAnIdentityIsNotForbidden(): void

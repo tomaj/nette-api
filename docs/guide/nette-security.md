@@ -36,6 +36,8 @@ The [authorization](/guide/authorization) of the endpoint says who is calling. T
 
 `401` means "tell me who you are", `403` means "I know who you are, and you may not". A client that gets `403` gains nothing by sending the same credentials again.
 
+The authorization of an endpoint with rules can be an `AclAuthorization` of your own. The extension wraps it in another one: the caller must pass the rules of both, and a rule of either that refuses a known caller answers `403`.
+
 ## The rules
 
 | Rule | The caller passes when |
@@ -141,7 +143,7 @@ The error handler builds it in `handleForbidden()`:
 `ErrorHandlerInterface` has the new method `handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface`. Your own error handler must add it, see the [upgrade guide](/upgrade-4.0). A handler that wraps another one delegates it like the other methods.
 :::
 
-The answer does not say which rule refused the caller. Your error handler can read it: `$auth` is the `AclAuthorization`, and `getDeniedRule()` returns the rule.
+The answer does not say which rule refused the caller. Your error handler can read it: `$auth` is the `AclAuthorization`, and `getDeniedRule()` returns the rule, also a rule of an `AclAuthorization` inside it.
 
 ## OpenAPI
 
@@ -159,7 +161,7 @@ See [OpenAPI](/guide/openapi).
 
 ## 403 without Nette Security
 
-An authorization of your own can answer `403` too, with no `nette/security`: implement `AuthorizationForbiddenInterface` and return `true` from `isForbidden()` when the last `authorized()` refused a caller that it knows. The error handler then answers with `handleForbidden()` and OpenAPI lists `403`.
+An authorization of your own can answer `403` too, with no `nette/security`: implement `AuthorizationForbiddenInterface` and return `true` from `isForbidden()` when the last `authorized()` refused a caller that it knows. The error handler then answers with `handleForbidden()` and OpenAPI lists `403`. On an endpoint with rules, the `AclAuthorization` around it answers `403` for such a caller too.
 
 ## Endpoints registered by hand
 

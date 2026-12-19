@@ -36,6 +36,8 @@ final class ArticlePublishHandler extends BaseHandler
 
 `401` znamená „povedz, kto si“, `403` znamená „viem, kto si, a nesmieš“. Klient, ktorý dostane `403`, nič nezíska tým, že pošle tie isté údaje znova.
 
+Autorizácia endpointu s pravidlami môže byť aj vaša vlastná `AclAuthorization`. Rozšírenie ju obalí ďalšou: volajúci musí prejsť pravidlami oboch a pravidlo ktorejkoľvek z nich, ktoré odmietne známeho volajúceho, odpovie `403`.
+
 ## Pravidlá
 
 | Pravidlo | Volajúci prejde, keď |
@@ -141,7 +143,7 @@ Vytvára ju `error handler` v metóde `handleForbidden()`:
 `ErrorHandlerInterface` má novú metódu `handleForbidden(ApiAuthorizationInterface $auth, array $params): ResponseInterface`. Vlastný `error handler` ju musí doplniť, pozrite si [návod na upgrade](/sk/upgrade-4.0). Handler, ktorý obaľuje iný, ju deleguje ako ostatné metódy.
 :::
 
-Odpoveď nehovorí, ktoré pravidlo volajúceho odmietlo. Váš `error handler` si to prečítať môže: `$auth` je `AclAuthorization` a `getDeniedRule()` vráti to pravidlo.
+Odpoveď nehovorí, ktoré pravidlo volajúceho odmietlo. Váš `error handler` si to prečítať môže: `$auth` je `AclAuthorization` a `getDeniedRule()` vráti to pravidlo, aj keď patrí `AclAuthorization` vnútri nej.
 
 ## OpenAPI
 
@@ -159,7 +161,7 @@ Pozrite si [OpenAPI](/sk/guide/openapi).
 
 ## 403 bez Nette Security
 
-Odpovedať `403` vie aj vaša vlastná autorizácia, bez `nette/security`: implementujte `AuthorizationForbiddenInterface` a z `isForbidden()` vráťte `true`, keď posledné `authorized()` odmietlo volajúceho, ktorého pozná. `Error handler` potom odpovie cez `handleForbidden()` a OpenAPI uvedie `403`.
+Odpovedať `403` vie aj vaša vlastná autorizácia, bez `nette/security`: implementujte `AuthorizationForbiddenInterface` a z `isForbidden()` vráťte `true`, keď posledné `authorized()` odmietlo volajúceho, ktorého pozná. `Error handler` potom odpovie cez `handleForbidden()` a OpenAPI uvedie `403`. Na endpointe s pravidlami odpovie takému volajúcemu `403` aj `AclAuthorization`, ktorá ju obalí.
 
 ## Endpointy registrované ručne
 

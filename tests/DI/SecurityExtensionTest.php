@@ -172,6 +172,31 @@ final class SecurityExtensionTest extends TestCase
         );
     }
 
+    /**
+     * An AclAuthorization of the application on an endpoint whose handler has #[Authorize]: the extension wraps it
+     * in its own, and a caller that the rule of the application refuses gets 403 as with a single AclAuthorization.
+     */
+    public function testARuleOfAnOwnAclAuthorizationAnswers403BehindTheRulesOfTheHandler(): void
+    {
+        $container = ContainerFactory::create(<<<'NEON'
+            services:
+                - Tomaj\NetteApi\Misc\StaticTokenRepository(Tomaj\NetteApi\Test\Security\NewsroomIdentities::TOKENS)
+            api:
+                security:
+                    identityResolver: Tomaj\NetteApi\Test\Security\NewsroomIdentities
+                authorizations:
+                    staff: Tomaj\NetteApi\Authorization\AclAuthorization(Tomaj\NetteApi\Authorization\BearerTokenAuthorization(), [Tomaj\NetteApi\Attribute\Authorize(role: editor)])
+                endpoints:
+                    - {method: GET, version: 1, package: reports, handler: Tomaj\NetteApi\Test\Security\Handlers\AdminReportHandler, authorization: staff}
+            NEON);
+        $denied = ['status' => 'error', 'message' => 'Access denied'];
+
+        $this->assertSame([403, $denied], self::call($container, 'GET', 'reports', null, 'token-of-anna-the-admin'), 'an admin who is no editor is refused by the rule of the application');
+        $this->assertSame([403, $denied], self::call($container, 'GET', 'reports', null, 'token-of-emil-the-editor'), 'an editor who is no admin is refused by the rule of the handler');
+        $this->assertSame([200, ['status' => 'report']], self::call($container, 'GET', 'reports', null, 'token-of-olga-the-owner'));
+        $this->assertSame([401, ['status' => 'error', 'message' => 'Caller identity is not known']], self::call($container, 'GET', 'reports', null, 'token-of-the-printer'));
+    }
+
     public function testTheRulesWrapTheAuthorizationOfTheEndpoint(): void
     {
         $container = ContainerFactory::create(self::NEWSROOM);
