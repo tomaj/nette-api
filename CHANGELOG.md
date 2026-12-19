@@ -13,7 +13,7 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 * Tracy panel (#207): in debug mode the API tab of the Tracy Bar and the bluescreen show the matched endpoint or the registered ones, authorization with its role and ACL rules and the one that refused the caller, params, validation errors, exceptions, rate limit, CORS, timing, request and response, with secrets masked by the log masking. `api: debug: {panel, bodyPreview}` in the DI extension, `ApiPresenter::setDebugPanel()` without it; nothing is collected in production mode. `examples/tracy-panel` and the documentation page. `ApiDecider::getEndpoints()`, `LogMasking::header()` and `isSecretName()`.
 * Log masking API (#187): `add`/`remove`/`get` methods for masked headers, header patterns and query parameters on `ApiPresenter`; `setLogMasking()` with `LogMaskMode::Full`, `Partial`, `Hash` (optional HMAC key) or `Omit`, or your own `LogValueMaskerInterface`; DI extension `logging: maskHeaders` / `maskQueryParams` as `true`, `false`, a list or `{names, add, remove, patterns}`, plus `masking` and `hashKey` (also from an `env` that is a dynamic parameter). Wrong entries fail with what is wrong and how to fix it (a did-you-mean for typos), and a `logging:` key together with an `ApiPresenter` `setup:` call that changes the same list fails when the container is compiled, because the extension would replace the setup.
 * `ApiPresenter::setCorsOriginValidator()` and `Misc\CorsOriginValidatorInterface` for origins not known in advance (for example customer domains in a database): a callable or the interface decides per request, the allowed origin is reflected with `Vary: Origin` and optional credentials. Only a valid `scheme://host[:port]` origin reaches the validator. Also `api: cors: originValidator` in the DI extension. Misconfigurations (not callable, wrong signature, a non-bool result, combined with `setCorsAllowedOrigins()` / `mode` / `allowedOrigins`) throw a message with the fix (#186).
-* Rector config with a CI dry-run job, PHP_CodeSniffer config (PSR-12), Infection mutation testing in CI, lowest-dependency test job.
+* Rector config with a CI dry-run job, PHP_CodeSniffer config (PSR-12), Infection mutation testing as a workflow started by hand, lowest-dependency test job.
 * `UPGRADE-4.0.md`.
 * Enums `Validation\InputType`, `Params\ParamType` (`InputParam::getParamType()`) and `Presenters\CorsMode` (accepted by `ApiPresenter::setCorsHeader()`). Constructors and validators accept an enum case or a string.
 * `#[\Override]` on all overriding methods.
@@ -93,6 +93,7 @@ Planned for 4.0, developed on `master`. 3.x gets changes only when they are need
 ### Changed
 * Dev tools: PHPUnit ^12 || ^13, PHPStan ^2.1 (level max, no baseline), Rector ^2.2, PHP_CodeSniffer ^4.0, Infection; `symfony/yaml` ^7.4.12 || ^8.0.12.
 * `vendor/bin/phpunit` no longer requires `XDEBUG_MODE=coverage`; coverage reports are opt-in via `composer coverage`.
+* Infection no longer runs on every pull request and push. The `Infection` workflow is started by hand, and Infection uses PCOV instead of Xdebug.
 * Docs tools: `npm run diagrams` writes the same files on Linux and macOS, so `npm run docs:links` also passes on a Mac.
 
 ### Deprecated

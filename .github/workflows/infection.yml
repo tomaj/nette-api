@@ -1,0 +1,66 @@
+name: Infection
+
+# Mutation testing is not part of the routine checks. It runs only when started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Branch to diff against when scope is changed-lines'
+        required: true
+        default: master
+        type: string
+      scope:
+        description: 'changed-lines: mutate only the lines changed since the base branch, 100% required. full: mutate all of src/, no minimum score.'
+        required: true
+        default: changed-lines
+        type: choice
+        options:
+          - changed-lines
+          - full
+
+permissions:
+  contents: read
+
+jobs:
+  infection:
+    runs-on: ubuntu-latest
+    name: Infection ${{ inputs.scope }}
+
+    services:
+      # RedisStorage and the Redis clients are tested against a real Redis
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main after 2.40.0 (PHP 8.6 stable)
+        with:
+          php-version: '8.4'
+          # PCOV collects coverage for the mutant runs; it is faster than Xdebug
+          coverage: pcov
+          extensions: redis
+          # setup-php removes the memory limit. Some mutants loop forever and keep taking memory, and Infection's
+          # timeout stops PHPUnit but not its isolated test process, which then fills the runner's memory until
+          # GitHub shuts the runner down. With a limit that process ends in a fatal error instead.
+          ini-values: memory_limit=1G
+
+      - name: Composer update
+        run: composer update --no-progress --no-interaction
+
+      - name: Infection on changed lines
+        if: inputs.scope == 'changed-lines'
+        run: |
+          git fetch --depth=1 origin ${{ inputs.base }}
+          vendor/bin/infection --threads=max --git-diff-lines --git-diff-base=origin/${{ inputs.base }} --min-msi=100 --min-covered-msi=100 --ignore-msi-with-no-mutations --show-mutations
+
+      - name: Infection
+        if: inputs.scope == 'full'
+        run: vendor/bin/infection --threads=max --show-mutations
