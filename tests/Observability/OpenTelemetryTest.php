@@ -110,6 +110,23 @@ final class OpenTelemetryTest extends TestCase
         $this->assertSame($spans[array_key_last($spans)], $server, 'the span of the request ends last');
     }
 
+    public function testTheProviderOfTheConfigurationIsUsedEvenWhenItIsNotAutowired(): void
+    {
+        $container = Observed::container(
+            "exporter: OpenTelemetry\\SDK\\Trace\\SpanExporter\\InMemoryExporter\n"
+            . "provider:\n"
+            . "    factory: OpenTelemetry\\SDK\\Trace\\TracerProvider(OpenTelemetry\\SDK\\Trace\\SpanProcessor\\SimpleSpanProcessor(@exporter))\n"
+            . "    autowired: false",
+            'observability: {tracing: {tracer: opentelemetry, provider: @provider}}',
+        );
+
+        ApiTester::fromContainer($container)->get('/backend/v1/echo?status=ok')->send()->assertOk();
+
+        $exporter = $container->getService('exporter');
+        $this->assertInstanceOf(InMemoryExporter::class, $exporter);
+        $this->assertNotSame([], $exporter->getSpans());
+    }
+
     public function testATracestateOfTheCallerContinues(): void
     {
         ApiTester::fromContainer($this->container)->get('/backend/v1/echo?status=ok')

@@ -62,6 +62,21 @@ final class ObservabilityExtensionTest extends TestCase
         $this->assertSame($container->getService('tracer'), $container->getByType(RequestTracerInterface::class));
     }
 
+    public function testACollectorGivenAsAClassIsNotAutowired(): void
+    {
+        $container = ContainerFactory::create("api:\n    observability: {metrics: {collector: Tomaj\\NetteApi\\Observability\\InMemoryMetricsCollector}}");
+
+        $this->assertNull($container->getByType(MetricsCollectorInterface::class, false));
+    }
+
+    #[RequiresMethod(CollectorRegistry::class, 'getMetricFamilySamples')]
+    public function testARegistryGivenAsAClassIsNotAutowired(): void
+    {
+        $container = ContainerFactory::create("api:\n    observability: {metrics: {collector: prometheus, registry: Prometheus\\CollectorRegistry(Prometheus\\Storage\\InMemory(), false)}}");
+
+        $this->assertNull($container->getByType(CollectorRegistry::class, false));
+    }
+
     #[RequiresMethod(CollectorRegistry::class, 'getMetricFamilySamples')]
     public function testThePrometheusServicesAreNotAutowired(): void
     {

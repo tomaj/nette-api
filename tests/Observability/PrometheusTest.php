@@ -123,6 +123,21 @@ final class PrometheusTest extends TestCase
         $this->assertSame(['nette_api_http_requests_total', 'nette_api_http_request_duration_seconds', 'nette_api_http_request_step_duration_seconds'], $names);
     }
 
+    public function testTheEndpointReadsTheRegistryOfTheConfigurationEvenWhenItIsNotAutowired(): void
+    {
+        $container = Observed::container(
+            "registry:\n    factory: Prometheus\\CollectorRegistry(Prometheus\\Storage\\InMemory(), false)\n    autowired: false",
+            "authorizations: {metrics: Tomaj\\NetteApi\\Authorization\\BearerTokenAuthorization(Tomaj\\NetteApi\\Misc\\StaticTokenRepository({scrape-token: '*'}))}\n"
+            . "observability: {metrics: {collector: prometheus, registry: @registry, endpoint: {authorization: metrics}}}",
+        );
+        $api = ApiTester::fromContainer($container);
+        $api->get('/backend/v1/echo?status=ok')->send();
+
+        $body = $api->get('/backend/v1/metrics')->withToken('scrape-token')->send()->assertOk()->body();
+
+        $this->assertStringContainsString('nette_api_http_requests_total{method="GET",route="v1/echo",status="200"} 1', $body);
+    }
+
     public function testTheLabelsAreStrings(): void
     {
         $registry = new CollectorRegistry(new InMemory(), false);
