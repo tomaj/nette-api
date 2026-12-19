@@ -34,6 +34,16 @@ final class ApiPresenterCorsTest extends TestCase
 {
     private array $server;
 
+    /**
+     * The headers sent since $before, without the X-Request-Id that every response has; tests/Observability owns it
+     *
+     * @return list<string>
+     */
+    private static function headersSince(int $before): array
+    {
+        return array_values(array_filter(array_slice(xdebug_get_headers(), $before), static fn (string $header): bool => !str_starts_with($header, 'X-Request-Id:')));
+    }
+
     protected function setUp(): void
     {
         $this->server = $_SERVER;
@@ -63,7 +73,7 @@ final class ApiPresenterCorsTest extends TestCase
         $before = count(xdebug_get_headers());
         $result = $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'test', 'apiAction' => 'api']));
         $this->assertSame(200, $result->getCode());
-        return array_slice(xdebug_get_headers(), $before);
+        return self::headersSince($before);
     }
 
     public function testDefaultSendsNoOrigin(): void
@@ -171,12 +181,12 @@ final class ApiPresenterCorsTest extends TestCase
         $result = $presenter->run(new Request('Api:Api:default', 'OPTIONS', ['version' => '1', 'package' => 'test', 'apiAction' => 'api']));
         $this->assertSame(200, $result->getCode());
         // the order of different headers does not matter, the preflight handler sets its own header before the CORS ones are added
-        $this->assertEqualsCanonicalizing([...$allowed, 'Access-Control-Allow-Headers: Authorization'], array_slice(xdebug_get_headers(), $before), 'the preflight gets the same origin decision');
+        $this->assertEqualsCanonicalizing([...$allowed, 'Access-Control-Allow-Headers: Authorization'], self::headersSince($before), 'the preflight gets the same origin decision');
 
         $before = count(xdebug_get_headers());
         $result = $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'test', 'apiAction' => 'unknown']));
         $this->assertSame(404, $result->getCode());
-        $this->assertSame($allowed, array_slice(xdebug_get_headers(), $before), 'errors are readable by the allowed origin');
+        $this->assertSame($allowed, self::headersSince($before), 'errors are readable by the allowed origin');
         $this->assertSame(['https://shop.customer.example.com', 'https://shop.customer.example.com'], $origins, 'the validator runs once per request');
     }
 
@@ -269,7 +279,7 @@ final class ApiPresenterCorsTest extends TestCase
                 'Vary: Origin',
                 'Access-Control-Allow-Origin: https://app.example.com',
                 'Vary: Accept',
-            ], array_slice(xdebug_get_headers(), $before), $accept);
+            ], self::headersSince($before), $accept);
         }
     }
 
