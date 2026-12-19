@@ -107,10 +107,7 @@ final class RequestTrace
         $this->authorized = $authorized;
         $this->authorizationMessage = $message;
         $this->identity = $identity;
-        // an AclAuthorization of the application may sit inside the one the extension adds, the rule is in the one that refused
-        for ($acl = $authorization; $acl instanceof AclAuthorization && $this->deniedRule === null; $acl = $acl->getAuthorization()) {
-            $this->deniedRule = $acl->getDeniedRule();
-        }
+        $this->deniedRule = $authorization instanceof AclAuthorization ? $authorization->getDeniedRule() : null;
     }
 
     /**

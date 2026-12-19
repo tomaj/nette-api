@@ -17,8 +17,10 @@ use Tomaj\NetteApi\Attribute\Authorize;
  *     new AclAuthorization($bearer, [new Authorize(resource: 'article', privilege: 'edit')], $authorizator)
  *
  * The inner authorization refusing answers 401 with its message, and so does a caller without an identity. A caller
- * that a rule refuses answers 403. A role rule asks for exactly that role, as Nette\Security\User::isInRole() does; a parent
- * role of the Permission passes a resource rule, not a role rule. Needs nette/security.
+ * that a rule refuses answers 403, and so does one that the inner authorization refuses as forbidden
+ * (AuthorizationForbiddenInterface, for example another AclAuthorization). A role rule asks for exactly that role, as
+ * Nette\Security\User::isInRole() does; a parent role of the Permission passes a resource rule, not a role rule.
+ * Needs nette/security.
  */
 final class AclAuthorization implements IdentityAuthorizationInterface, AuthorizationForbiddenInterface
 {
@@ -70,6 +72,10 @@ final class AclAuthorization implements IdentityAuthorizationInterface, Authoriz
 
         if (!$this->authorization->authorized()) {
             $this->errorMessage = $this->authorization->getErrorMessage();
+            // the extension wraps the authorization of an endpoint with rules in another AclAuthorization,
+            // which must not turn a 403 of the inner one into 401
+            $this->forbidden = $this->authorization instanceof AuthorizationForbiddenInterface && $this->authorization->isForbidden();
+            $this->deniedRule = $this->authorization instanceof self ? $this->authorization->getDeniedRule() : null;
             return false;
         }
 
@@ -100,7 +106,8 @@ final class AclAuthorization implements IdentityAuthorizationInterface, Authoriz
     }
 
     /**
-     * The first rule that refused the caller in the last authorized(), null when it passed or nobody was known
+     * The first rule that refused the caller in the last authorized(), also when it is a rule of an inner AclAuthorization;
+     * null when the caller passed, nobody was known or an inner authorization of another kind refused it
      */
     public function getDeniedRule(): ?Authorize
     {
