@@ -18,10 +18,15 @@ final readonly class ConfigSchema implements Schema
     private const string ENDPOINT = '{method: GET, version: 1, package: users, handler: App\Api\UsersHandler}';
 
     private const array KEYS = [
-        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'debug', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'idempotency', 'pagination', 'deprecation', 'caching', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
+        '' => ['outputConfigurator', 'ipDetector', 'logger', 'errors', 'debug', 'observability', 'cors', 'logging', 'middlewares', 'authorizations', 'rateLimits', 'rateLimiting', 'idempotency', 'pagination', 'deprecation', 'caching', 'security', 'defaults', 'openapi', 'discovery', 'endpoints'],
         'caching' => ['defaultCacheControl', 'autoETag'],
         'errors' => ['format', 'typeBaseUri', 'handler'],
         'debug' => ['panel', 'bodyPreview'],
+        'observability' => ['requestId', 'metrics', 'tracing'],
+        'observability.requestId' => ['header'],
+        'observability.metrics' => ['collector', 'registry', 'namespace', 'endpoint'],
+        'observability.metrics.endpoint' => ['authorization', 'version', 'package', 'action'],
+        'observability.tracing' => ['tracer', 'provider'],
         'cors' => ['mode', 'allowedOrigins', 'originValidator', 'allowCredentials', 'preflight'],
         'logging' => ['maskHeaders', 'maskQueryParams', 'masking', 'hashKey'],
         'middlewares' => ['global', 'versions'],
@@ -51,6 +56,11 @@ final readonly class ConfigSchema implements Schema
         'outputConfigurator' => "'env', 'debugger', 'query', a class implementing Tomaj\\NetteApi\\Output\\Configurator\\ConfiguratorInterface",
         'ipDetector' => 'a class implementing Tomaj\NetteApi\Misc\IpDetectorInterface',
         'logger' => 'a class implementing Tomaj\NetteApi\Logger\ApiLoggerInterface',
+        'observability.metrics.collector' => "'prometheus', a class implementing Tomaj\\NetteApi\\Observability\\MetricsCollectorInterface",
+        'observability.metrics.registry' => 'a Prometheus\CollectorRegistry',
+        'observability.metrics.endpoint.authorization' => 'a name from api.authorizations, a class implementing Tomaj\NetteApi\Authorization\ApiAuthorizationInterface',
+        'observability.tracing.tracer' => "'opentelemetry', a class implementing Tomaj\\NetteApi\\Observability\\RequestTracerInterface",
+        'observability.tracing.provider' => 'an OpenTelemetry\API\Trace\TracerProviderInterface',
         'logging.masking' => "'full', 'partial', 'hash', 'omit', a class implementing Tomaj\\NetteApi\\Logger\\LogValueMaskerInterface",
         'errors.handler' => 'a class implementing Tomaj\NetteApi\Error\ErrorHandlerInterface',
         'cors.originValidator' => 'a class implementing Tomaj\NetteApi\Misc\CorsOriginValidatorInterface',
@@ -84,6 +94,16 @@ final readonly class ConfigSchema implements Schema
         'debug' => 'debug is a map, for example debug: {panel: %debugMode%, bodyPreview: 4 kB}.',
         'debug.panel' => 'Use true or false, for example panel: %debugMode%.',
         'debug.bodyPreview' => 'Use bytes or a size with a unit, for example bodyPreview: 4 kB.',
+        'observability' => 'observability is a map, for example observability: {metrics: {collector: prometheus, registry: @prometheusRegistry}, tracing: {tracer: opentelemetry}}.',
+        'observability.requestId' => 'requestId is a map, for example requestId: {header: X-Correlation-Id}.',
+        'observability.requestId.header' => 'Use a header name, for example header: X-Correlation-Id.',
+        'observability.metrics' => 'metrics is a map, for example metrics: {collector: prometheus, registry: @prometheusRegistry, endpoint: {authorization: metrics}}.',
+        'observability.metrics.namespace' => 'Use a prefix of the metric names of letters, digits and underscores, for example namespace: myapp.',
+        'observability.metrics.endpoint' => 'endpoint is a map with the authorization that protects it, for example endpoint: {authorization: metrics, package: metrics}.',
+        'observability.metrics.endpoint.version' => 'Use a number or a string, for example version: 1.',
+        'observability.metrics.endpoint.package' => 'Use one URL segment, for example package: metrics.',
+        'observability.metrics.endpoint.action' => 'Use one URL segment, for example action: prometheus.',
+        'observability.tracing' => 'tracing is a map, for example tracing: {tracer: opentelemetry}.',
         'cors' => 'cors is a map, for example cors: {allowedOrigins: [https://app.example.com]}.',
         'cors.mode' => "Use '*', 'off', 'reflect-unsafe', or one origin like https://app.example.com.",
         'cors.allowedOrigins' => 'Use a list, for example allowedOrigins: [https://app.example.com].',
@@ -269,6 +289,9 @@ final readonly class ConfigSchema implements Schema
         }
         if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'endpoints.*.deprecation.')) {
             return 'A deprecation needs since, for example deprecation: {since: 2026-11-01, sunset: 2027-06-30}.';
+        }
+        if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'observability.')) {
+            return self::VALUES[self::key(array_slice($path, 0, -1))] ?? null;
         }
         if ($message->code === Message::MissingItem && str_starts_with(self::key($path), 'openapi.')) {
             return self::VALUES[self::key(array_slice($path, 0, -1))] ?? null;

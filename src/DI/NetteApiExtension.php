@@ -63,6 +63,12 @@ use Tomaj\NetteApi\Misc\CorsOriginAllowlist;
 use Tomaj\NetteApi\Misc\CorsOriginValidatorInterface;
 use Tomaj\NetteApi\Misc\IpDetector;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
+use Tomaj\NetteApi\Observability\MetricsCollectorInterface;
+use Tomaj\NetteApi\Observability\OpenTelemetry\OpenTelemetryTracer;
+use Tomaj\NetteApi\Observability\Prometheus\MetricsHandler;
+use Tomaj\NetteApi\Observability\Prometheus\PrometheusMetricsCollector;
+use Tomaj\NetteApi\Observability\RequestIdResolver;
+use Tomaj\NetteApi\Observability\RequestTracerInterface;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Output\Configurator\DebuggerConfigurator;
 use Tomaj\NetteApi\Output\Configurator\EnvConfigurator;
@@ -99,6 +105,8 @@ use Tomaj\NetteApi\RateLimit\TokenBucketLimiter;
 use Tomaj\NetteApi\Tracy\ApiPanel;
 use Tomaj\NetteApi\Tracy\TraceReport;
 use Symfony\Component\Console\Command\Command;
+use OpenTelemetry\API\Trace\TracerProviderInterface;
+use Prometheus\CollectorRegistry;
 use Tracy\IBarPanel;
 use Tracy\ILogger;
 
@@ -120,11 +128,14 @@ use Tracy\ILogger;
  * @phpstan-type IdempotencyValue bool|array{ttl: int|string|null, required: bool|null}
  * @phpstan-type OpenApiConfig object{export: string|null, format: string|null, version: string|int|float|null, baseUrl: string|null, initData: array<string, mixed>, allowedEndpoints: array<string|int, mixed>, specBuilder: ServiceValue|null, ui: object{type: string|null, spec: string|null, title: string, version: string|int|float|null, package: string, action: string|null, scriptUrl: string|null, scriptIntegrity: string|null}}
  * @phpstan-type PaginationValue object{defaultLimit: int, maxLimit: int, cursorSecret: mixed, keys: object{data: string, meta: string, links: string}}
+ * @phpstan-type MetricsConfig object{collector: ServiceValue|null, registry: ServiceValue|null, namespace: string, endpoint: object{authorization: ServiceValue, version: string|int|float, package: string, action: string|null}|null}
+ * @phpstan-type ObservabilityConfig object{requestId: object{header: string}, metrics: MetricsConfig, tracing: object{tracer: ServiceValue|null, provider: ServiceValue|null}}
  * @phpstan-type Config object{
  *     caching: object{defaultCacheControl: string|null, autoETag: bool},
  *     outputConfigurator: ServiceValue|null,
  *     ipDetector: ServiceValue|null,
  *     debug: object{panel: bool|null, bodyPreview: int|string},
+ *     observability: ObservabilityConfig,
  *     logger: ServiceValue|null,
  *     errors: object{format: string|null, typeBaseUri: string|null, handler: ServiceValue|null},
  *     cors: object{mode: string|null, allowedOrigins: list<string>|null, originValidator: ServiceValue|null, allowCredentials: bool, preflight: bool|array<string, string|list<string>>},
@@ -247,6 +258,26 @@ final class NetteApiExtension extends CompilerExtension
             'debug' => Expect::structure([
                 'panel' => Expect::bool()->nullable()->default(null),
                 'bodyPreview' => Expect::anyOf(Expect::int()->min(0), Expect::string())->default(TraceReport::DEFAULT_BODY_PREVIEW),
+            ]),
+            'observability' => Expect::structure([
+                'requestId' => Expect::structure([
+                    'header' => Expect::string(RequestIdResolver::DEFAULT_HEADER),
+                ]),
+                'metrics' => Expect::structure([
+                    'collector' => $service()->nullable()->default(null),
+                    'registry' => $service()->nullable()->default(null),
+                    'namespace' => Expect::string(PrometheusMetricsCollector::DEFAULT_NAMESPACE),
+                    'endpoint' => Expect::anyOf(Expect::structure([
+                        'authorization' => $service()->required(),
+                        'version' => Expect::anyOf(Expect::string(), Expect::int(), Expect::float())->default(1),
+                        'package' => Expect::string('metrics'),
+                        'action' => Expect::string()->nullable()->default(null),
+                    ]), null)->default(null),
+                ]),
+                'tracing' => Expect::structure([
+                    'tracer' => $service()->nullable()->default(null),
+                    'provider' => $service()->nullable()->default(null),
+                ]),
             ]),
             'cors' => Expect::structure([
                 'mode' => Expect::string()->nullable()->default(null),
@@ -471,6 +502,7 @@ final class NetteApiExtension extends CompilerExtension
         }
 
         $this->loadOpenApi($config->openapi);
+        $this->loadObservability($config->observability);
 
         if ($config->discovery->namespace !== null && $config->discovery->paths === []) {
             throw new InvalidConfigurationException(sprintf(
@@ -665,6 +697,138 @@ final class NetteApiExtension extends CompilerExtension
     }
 
     /**
+     * api.observability: the request ID header, the metrics collector with its endpoint, the tracer. Nothing is set up for what is not
+     * configured, and a package that is configured but not installed fails here, not at the first request.
+     *
+     * @param ObservabilityConfig $observability
+     */
+    private function loadObservability(object $observability): void
+    {
+        $builder = $this->getContainerBuilder();
+        self::checkHeaderName($observability->requestId->header, 'api.observability.requestId.header', 'for example header: X-Correlation-Id');
+
+        $metrics = $observability->metrics;
+        $tracing = $observability->tracing;
+        if ($metrics->collector === null) {
+            $unused = array_keys(array_filter([
+                'registry' => $metrics->registry !== null,
+                'namespace' => $metrics->namespace !== PrometheusMetricsCollector::DEFAULT_NAMESPACE,
+                'endpoint' => $metrics->endpoint !== null,
+            ]));
+            if ($unused !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    "api.observability.metrics.%s %s set, but api.observability.metrics.collector is not, so nothing collects metrics. Add the collector, for example metrics: {collector: prometheus, registry: @prometheusRegistry}, or remove %s.",
+                    implode(', api.observability.metrics.', $unused),
+                    count($unused) === 1 ? 'is' : 'are',
+                    count($unused) === 1 ? 'it' : 'them',
+                ));
+            }
+        } elseif ($metrics->collector === 'prometheus') {
+            $this->loadPrometheus($metrics);
+        } else {
+            $own = array_keys(array_filter([
+                'registry' => $metrics->registry !== null,
+                'namespace' => $metrics->namespace !== PrometheusMetricsCollector::DEFAULT_NAMESPACE,
+                'endpoint' => $metrics->endpoint !== null,
+            ]));
+            if ($own !== []) {
+                throw new InvalidConfigurationException(sprintf(
+                    "api.observability.metrics.%s %s set, but %s of the prometheus collector and the collector is '%s'. Use collector: prometheus, or remove %s.",
+                    implode(', api.observability.metrics.', $own),
+                    count($own) === 1 ? 'is' : 'are',
+                    count($own) === 1 ? 'it is a setting' : 'they are settings',
+                    is_string($metrics->collector) ? $metrics->collector : 'a statement',
+                    count($own) === 1 ? 'it' : 'them',
+                ));
+            }
+            $builder->addDefinition($this->prefix('observability.metrics'))
+                ->setType(MetricsCollectorInterface::class)
+                ->setFactory($this->service($metrics->collector, [], 'api.observability.metrics.collector', MetricsCollectorInterface::class))
+                ->setAutowired(false);
+        }
+
+        if ($tracing->tracer === null) {
+            if ($tracing->provider !== null) {
+                throw new InvalidConfigurationException('api.observability.tracing.provider is set, but api.observability.tracing.tracer is not, so nothing traces. Add the tracer, for example tracing: {tracer: opentelemetry}, or remove the provider.');
+            }
+            return;
+        }
+
+        if ($tracing->tracer === 'opentelemetry') {
+            if (!interface_exists(TracerProviderInterface::class)) {
+                throw new InvalidConfigurationException("api.observability.tracing.tracer is opentelemetry, which needs open-telemetry/api. Run 'composer require open-telemetry/api', and an SDK such as open-telemetry/sdk to export the spans, or remove api.observability.tracing.");
+            }
+            $provider = $tracing->provider === null ? null : $this->service($tracing->provider, [], 'api.observability.tracing.provider', TracerProviderInterface::class);
+            $factory = new Statement(OpenTelemetryTracer::class . '::create', [$provider]);
+        } else {
+            if ($tracing->provider !== null) {
+                throw new InvalidConfigurationException("api.observability.tracing.provider is a setting of the opentelemetry tracer, and the tracer is a class of your own. Use tracer: opentelemetry, or remove the provider.");
+            }
+            $factory = $this->service($tracing->tracer, [], 'api.observability.tracing.tracer', RequestTracerInterface::class);
+        }
+        $builder->addDefinition($this->prefix('observability.tracer'))
+            ->setType(RequestTracerInterface::class)
+            ->setFactory($factory)
+            ->setAutowired(false);
+    }
+
+    /**
+     * @param MetricsConfig $metrics
+     */
+    private function loadPrometheus(object $metrics): void
+    {
+        $builder = $this->getContainerBuilder();
+        if (!class_exists(CollectorRegistry::class)) {
+            throw new InvalidConfigurationException("api.observability.metrics.collector is prometheus, which needs promphp/prometheus_client_php. Run 'composer require promphp/prometheus_client_php', or remove api.observability.metrics.");
+        }
+        if ($metrics->registry === null) {
+            // PHP forgets everything between two requests: the default in-memory storage would answer every scrape with nothing
+            throw new InvalidConfigurationException('api.observability.metrics.registry is missing. The registry keeps the numbers between requests, so it needs a storage that outlives one: APCu, Redis or a database. Add it, for example registry: Prometheus\CollectorRegistry(Prometheus\Storage\APCng()).');
+        }
+        $registry = $builder->addDefinition($this->prefix('observability.registry'))
+            ->setType(CollectorRegistry::class)
+            ->setFactory($this->service($metrics->registry, [], 'api.observability.metrics.registry', CollectorRegistry::class))
+            ->setAutowired(false);
+        $builder->addDefinition($this->prefix('observability.metrics'))
+            ->setType(MetricsCollectorInterface::class)
+            ->setFactory(PrometheusMetricsCollector::class, [$registry, $metrics->namespace])
+            ->setAutowired(false);
+
+        if ($metrics->endpoint === null) {
+            return;
+        }
+        $version = $this->checkedVersion($metrics->endpoint->version, 'api.observability.metrics.endpoint.version');
+        // no default authorization and no default rate limit: the metrics are protected by the one named here, and a scraper is not a client to limit
+        $this->addEndpoint(new EndpointDefinition(
+            'GET',
+            $version,
+            $metrics->endpoint->package,
+            $metrics->endpoint->action,
+            new Statement(MetricsHandler::class, [$registry]),
+            $metrics->endpoint->authorization,
+            false,
+            'api.observability.metrics.endpoint',
+        ));
+    }
+
+    /**
+     * @param Config $config
+     */
+    private function configureObservability(ServiceDefinition $presenter, object $config): void
+    {
+        $builder = $this->getContainerBuilder();
+        if ($config->observability->requestId->header !== RequestIdResolver::DEFAULT_HEADER) {
+            $presenter->addSetup('setRequestIdResolver', [new Statement(RequestIdResolver::class, [$config->observability->requestId->header])]);
+        }
+        if ($builder->hasDefinition($this->prefix('observability.metrics'))) {
+            $presenter->addSetup('setMetricsCollector', [new Reference($this->prefix('observability.metrics'))]);
+        }
+        if ($builder->hasDefinition($this->prefix('observability.tracer'))) {
+            $presenter->addSetup('setRequestTracer', [new Reference($this->prefix('observability.tracer'))]);
+        }
+    }
+
+    /**
      * neon reads 1.10 as the number 1.1, and a version written like that is a typo
      */
     private function checkedVersion(string|int|float $version, string $key): string|int
@@ -780,6 +944,7 @@ final class NetteApiExtension extends CompilerExtension
 
         $this->configurePresenter($presenter, $config);
         $this->configureDebugPanel($presenter, $config);
+        $this->configureObservability($presenter, $config);
         $this->addPresenterMapping();
         $this->configureMiddlewares($presenter, $decider, $config);
 

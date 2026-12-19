@@ -240,7 +240,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
             {
                 return $type === ApiLoggerInterface::class
                     ? new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             return true;
                         }
@@ -268,7 +268,11 @@ final class ApiPresenterIpDetectorTest extends TestCase
             Debugger::setLogger($previous);
         }
         $this->assertSame(200, $presenter->response->getCode());
-        $this->assertSame([[$error, ILogger::EXCEPTION]], $tracy->logged);
+        // the exception, then a line that says which request it belongs to (issue #204)
+        $this->assertCount(2, $tracy->logged);
+        $this->assertSame([$error, ILogger::EXCEPTION], $tracy->logged[0]);
+        $this->assertMatchesRegularExpression('~^\[request [0-9a-f-]{36}\] RuntimeException: the detector is down$~', (string) $tracy->logged[1][0]);
+        $this->assertSame(ILogger::EXCEPTION, $tracy->logged[1][1]);
     }
 
     #[RequiresMethod(Debugger::class, 'log')]
@@ -287,7 +291,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
             {
                 return $type === ApiLoggerInterface::class
                     ? new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             throw new \RuntimeException('the log is down');
                         }
@@ -443,7 +447,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
                 return match ($type) {
                     IpDetectorInterface::class => $this->detector,
                     ApiLoggerInterface::class => new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             TestCase::assertSame('1.2.3.4', $requestIp);
                             TestCase::assertLessThan(60_000, $responseTime, 'the time of the request in ms');

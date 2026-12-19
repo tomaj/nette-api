@@ -316,6 +316,29 @@ or with the extension `api: logging: {maskHeaders: {patterns: {remove: ['*key*']
 * New: one-entry `add*`/`remove*` methods, getters, `maskQueryParams`, and `setLogMasking()` / `logging: masking` with `full`, `partial`, `hash`, `omit` or your own `LogValueMaskerInterface`. See the [documentation](https://tomaj.github.io/nette-api/guide/logging#masking).
 * The request body was never passed to the logger and still is not. The console and Tracy show raw values; keep Tracy in production mode.
 
+## Request ID for the logger
+
+`ApiLoggerInterface::log()` has a new last argument, `string $requestId` ([#204](https://github.com/tomaj/nette-api/issues/204)). Every class that implements the interface must accept it, or PHP stops with a fatal error when it loads the class:
+
+```php
+public function log(
+    int $responseCode,
+    string $requestMethod,
+    string $requestHeader,
+    string $requestUri,
+    string $requestIp,
+    string $requestAgent,
+    int $responseTime,
+    string $requestId,
+): bool {
+```
+
+The ID is a valid `X-Request-Id` of the request, else the trace ID of a valid `traceparent`, else a generated UUIDv7, and it is also the `X-Request-Id` header of every response. Write it to the log line, and your logs, [metrics and traces](https://tomaj.github.io/nette-api/guide/observability) can be followed together. Nothing else changes: a project with an own logger only adds the argument.
+
+* Every response has an `X-Request-Id` header, and Problem Details have a `requestId` member.
+* The lines that Nette API writes to the Tracy log, or to `error_log` without Tracy, start with `[request ID]`.
+* Metrics and tracing are optional (`api: observability: metrics`, `tracing`). `promphp/prometheus_client_php` and `open-telemetry/api` are only suggested; nothing of them is loaded unless you configure it.
+
 ## Problem Details (optional, recommended)
 
 4.0 can send errors as RFC 9457 `application/problem+json`, the recommended format for new projects. Nothing changes until you register `Tomaj\NetteApi\Error\ProblemDetailsErrorHandler` or `NegotiatingErrorHandler`. See the [documentation](https://tomaj.github.io/nette-api/guide/problem-details) and `examples/problem-details`.

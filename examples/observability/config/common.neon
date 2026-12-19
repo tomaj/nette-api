@@ -1,0 +1,40 @@
+extensions:
+	api: Tomaj\NetteApi\DI\NetteApiExtension
+
+parameters:
+	metricsToken: scrape-secret-token
+
+services:
+	router: App\RouterFactory::create
+	- App\FileApiLogger(%appDir%/../log/api.log)
+	- Tomaj\NetteApi\Misc\IpDetector
+	registry: App\Services::registry(%appDir%/../temp/metrics.sqlite)
+	tracerProvider: App\Services::tracerProvider(%appDir%/../log/spans.log)
+
+api:
+	outputConfigurator: Tomaj\NetteApi\Output\Configurator\EnvConfigurator('APP_ENV', 'production')
+
+	authorizations:
+		scrape: Tomaj\NetteApi\Authorization\BearerTokenAuthorization(Tomaj\NetteApi\Misc\StaticTokenRepository([%metricsToken%: '*']))
+
+	errors:
+		format: problemDetails
+
+	observability:
+		requestId:
+			# the header that comes in and goes out; X-Request-Id is the default
+			header: X-Request-Id
+		metrics:
+			collector: prometheus
+			registry: @registry
+			namespace: shop
+			# GET /api/v1/metrics, for the Prometheus scraper
+			endpoint:
+				authorization: scrape
+		tracing:
+			tracer: opentelemetry
+			provider: @tracerProvider
+
+	endpoints:
+		- {method: GET, version: 1, package: hello, handler: App\Api\HelloHandler}
+		- {method: GET, version: 1, package: broken, handler: App\Api\BrokenHandler}

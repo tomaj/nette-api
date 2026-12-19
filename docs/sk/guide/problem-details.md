@@ -54,7 +54,7 @@ Nechajte len jednu službu error handlera: pri dvoch Nette DI nevie autowirovať
 | výnimka v `authorized()`, `handleAuthorizationException()` | `500` | `internal-error` | text výnimky, len so zapnutými detailmi | |
 | výstup nesedí, `handleSchema()` | `500` | `invalid-output` | žiadny | `outputErrors`, len so zapnutými detailmi |
 
-`type` je `typeBaseUri` a za ním skratka. Každá výnimka sa zaloguje do Tracy, alebo bez `tracy/tracy` do PHP `error_log`.
+`type` je `typeBaseUri` a za ním skratka. Každá výnimka sa zaloguje do Tracy, alebo bez `tracy/tracy` do PHP `error_log`. Každý problém má člen `requestId` s [ID požiadavky](/sk/guide/observability), rovnaké ako hlavička `X-Request-Id` odpovede.
 
 Chyby validácie sú zoznam `{"parameter": ..., "detail": ...}` a posielajú sa aj v produkcii, lebo klient ich potrebuje na opravu požiadavky. Texty výnimiek a chyby výstupnej schémy sa posielajú, len keď je `showErrorDetail()` true. Chyby výstupnej schémy idú do `outputErrors`, jeden zoznam za každý deklarovaný výstup, takže `errors` má vždy tvar uvedený vyššie.
 

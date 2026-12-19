@@ -41,7 +41,7 @@ final class LoggingMiddlewareTest extends TestCase
             {
             }
 
-            public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+            public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
             {
                 $this->calls[] = func_get_args();
                 return $this->fails ? throw new \RuntimeException('log down') : true;

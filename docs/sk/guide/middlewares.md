@@ -113,6 +113,7 @@ Hlavička nastavená takto nahradí hlavičku s rovnakým názvom, ktorú odpove
 | `SECURITY_IDENTITY` | volajúci z `IdentityAuthorizationInterface`, `Nette\Security\IIdentity` alebo `null`, pozrite si [Roly a ACL](/sk/guide/nette-security) | po autorizácii |
 | `APPLICATION_REQUEST` | `Nette\Application\Request` | vždy |
 | `STARTED` | `microtime(true)` štartu, `float` | vždy |
+| `REQUEST_ID` | [ID požiadavky](/sk/guide/observability), `string` | vždy |
 | `TRACE` | `Trace\RequestTrace`, z ktorého sa plní [panel Tracy](/sk/guide/tracy-panel) | len keď panel zbiera údaje |
 
 `PARAMS`, `IDENTITY` a `SECURITY_IDENTITY` existujú len pre kroky a handler po autorizácii. Váš middleware beží pred nimi a vidí endpoint, handler a API. Ak potrebujete identitu, použite [`PsrHandlerInterface`](#handler-s-poziadavkou-psr-7).

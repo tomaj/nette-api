@@ -41,6 +41,16 @@ final class RequestAttributes
     /** The Tomaj\NetteApi\Trace\RequestTrace of the request, only while the debug panel collects it */
     public const string TRACE = 'nette-api.trace';
 
+    /** The ID of the request as a string: the valid X-Request-Id or traceparent of the client, or a new UUIDv7; the response has it in a header */
+    public const string REQUEST_ID = 'nette-api.request-id';
+
+    /**
+     * The Tomaj\NetteApi\Observability\Observation of the request, only while a metrics collector or a tracer is set
+     *
+     * @internal
+     */
+    public const string OBSERVATION = 'nette-api.observation';
+
     /**
      * Params read, not yet used: ParamsProcessor, or the Throwable of reading them
      *

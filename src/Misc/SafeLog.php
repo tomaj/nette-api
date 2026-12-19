@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tomaj\NetteApi\Misc;
 
+use Tomaj\NetteApi\Observability\CurrentRequestId;
 use Tracy\Debugger;
 use Tracy\ILogger;
 
@@ -34,17 +35,34 @@ final class SafeLog
     }
 
     /**
-     * Debugger::log() when Tracy is installed, error_log() otherwise
+     * Debugger::log() when Tracy is installed, error_log() otherwise. While ApiPresenter runs a request, the entry names its ID.
      */
     public static function tracy(mixed $value, string $level): void
     {
+        $requestId = CurrentRequestId::get();
+        $prefix = $requestId === null ? '' : '[request ' . $requestId . '] ';
         if (class_exists(Debugger::class)) {
-            Debugger::log($value, $level);
+            if ($requestId === null) {
+                Debugger::log($value, $level);
+            } elseif ($value instanceof \Throwable) {
+                $file = Debugger::log($value, $level);
+                // Tracy writes an exception to a file of its own that names no request, so this line is what links the two
+                Debugger::log($prefix . $value::class . ': ' . $value->getMessage() . (is_string($file) ? ' (' . basename($file) . ')' : ''), $level);
+            } else {
+                Debugger::log($prefix . self::text($value), $level);
+            }
             return;
         }
-        // a Throwable as a string has its trace, which is all the project gets without Tracy
-        $text = (string) (is_string($value) || $value instanceof \Stringable ? $value : var_export($value, true));
+
         // error_log() stops at a NUL byte, which the name of an anonymous class has
-        error_log($level . ': ' . str_replace("\0", '', $text));
+        error_log($level . ': ' . $prefix . str_replace("\0", '', self::text($value)));
+    }
+
+    /**
+     * A Throwable as a string has its trace, which is all the project gets without Tracy
+     */
+    private static function text(mixed $value): string
+    {
+        return (string) (is_string($value) || $value instanceof \Stringable ? $value : var_export($value, true));
     }
 }

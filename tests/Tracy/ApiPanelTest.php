@@ -119,7 +119,10 @@ final class ApiPanelTest extends TestCase
             'Header origin' => 'https://app.example.com',
             'Header accept' => 'application/json',
             'Query role' => 'admin',
-        ], array_diff_key($sections['Request'], ['Header Host' => true]));
+        ], array_diff_key($sections['Request'], ['Header Host' => true, 'Request ID' => true]));
+        // issue #204: the request ID of the response header is in the request section, the request sent none
+        $this->assertSame($sections['Response']['Header X-Request-Id'], $sections['Request']['Request ID']);
+        $this->assertMatchesRegularExpression('~^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$~', $sections['Request']['Request ID']);
         $this->assertSame('200', $sections['Response']['Status']);
         $this->assertSame('application/json', $sections['Response']['Header Content-Type']);
         $this->assertSame('"test";q=4;w=60, "test";q=4;w=60', $sections['Response']['Header RateLimit-Policy']);

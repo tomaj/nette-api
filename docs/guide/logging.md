@@ -23,7 +23,8 @@ public function log(
     string $requestUri,
     string $requestIp,
     string $requestAgent,
-    int $responseTime
+    int $responseTime,
+    string $requestId
 ): bool;
 ```
 
@@ -34,6 +35,7 @@ public function log(
 | `$requestUri` | `REQUEST_URI`, with the query string, [masked](#masking) |
 | `$requestIp` | from the `IpDetectorInterface` service, which must exist |
 | `$responseTime` | milliseconds |
+| `$requestId` | the [request ID](/guide/observability), never empty for a request that went through `ApiPresenter` |
 
 ## Example
 
