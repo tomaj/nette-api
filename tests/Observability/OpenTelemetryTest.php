@@ -14,6 +14,7 @@ use Nyholm\Psr7\ServerRequest;
 use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\TestCase;
 use Tomaj\NetteApi\Observability\OpenTelemetry\OpenTelemetryTracer;
@@ -148,6 +149,32 @@ final class OpenTelemetryTest extends TestCase
         $span->end(200, null);
 
         $this->assertSame(['handler', 'HTTP GET'], array_map(static fn (ImmutableSpan $span): string => $span->getName(), $exporter->getSpans()));
+    }
+
+    /**
+     * A client chooses its HTTP method, so a name that is not one of the standard methods must not become a span name or an attribute value
+     */
+    #[DataProvider('methods')]
+    public function testAnInventedMethodIsNotAnAttributeValue(string $sent, string $recorded): void
+    {
+        $exporter = new InMemoryExporter();
+        $tracer = OpenTelemetryTracer::create(new TracerProvider(new SimpleSpanProcessor($exporter)));
+
+        $tracer->start(new ServerRequest($sent, 'https://api.example.com/backend/v1/echo'), 'id-1')->end(200, null);
+
+        $span = $this->server($exporter->getSpans());
+        $this->assertSame('HTTP ' . $recorded, $span->getName());
+        $this->assertSame($recorded, $span->getAttributes()->toArray()['http.request.method']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function methods(): iterable
+    {
+        yield 'standard' => ['PATCH', 'PATCH'];
+        yield 'invented' => ['SCAN12345', '_OTHER'];
+        yield 'webdav' => ['PROPFIND', '_OTHER'];
     }
 
     public function testTheRequestSpanHasTheAttributesOfTheRequest(): void
