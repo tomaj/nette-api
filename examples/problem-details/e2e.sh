@@ -31,13 +31,13 @@ ok "a handler returns its own 409 problem"
 request -X POST -d 'product=crash&quantity=1' "$BASE/api/v1/orders"
 expect_status 500 "exception"
 expect_header 'Content-Type: application/problem+json' "500 content type"
-expect_body "{\"type\":\"${P}internal-error\",\"status\":500,\"title\":\"Internal Server Error\",\"detail\":\"SQLSTATE[08006] connection to orders-db:5432 refused\"}" "500 debug"
+expect_body "{\"type\":\"${P}internal-error\",\"status\":500,\"title\":\"Internal Server Error\",\"detail\":\"SQLSTATE[08006] connection to orders-db:5432 refused\",\"requestId\":\"" "500 debug"
 grep -q "orders-db:5432 refused" log/exception.log || { echo "fail: the exception is not in log/exception.log" >&2; exit 1; }
 ok "an exception answers 500 problem with the message in development and is logged"
 
 request "$BASE/api/v1/me"
 expect_status 401 "no token"
-expect_body "{\"type\":\"${P}unauthorized\",\"status\":401,\"title\":\"Unauthorized\",\"detail\":\"Authorization header HTTP_Authorization is not set\"}" "401 body"
+expect_body "{\"type\":\"${P}unauthorized\",\"status\":401,\"title\":\"Unauthorized\",\"detail\":\"Authorization header HTTP_Authorization is not set\",\"requestId\":\"" "401 body"
 ok "a missing token answers 401 problem"
 
 request -H 'Authorization: Bearer secret-token' "$BASE/api/v1/me"
@@ -48,13 +48,13 @@ request "$BASE/api/v1/limited"
 expect_status 429 "rate limit"
 expect_header 'Content-Type: application/problem+json' "429 content type"
 expect_header 'Retry-After: 30' "429 Retry-After"
-expect_body "{\"type\":\"${P}rate-limited\",\"status\":429,\"title\":\"Too Many Requests\",\"detail\":\"Too many requests. Retry after 30 seconds.\",\"limit\":10,\"retryAfter\":30}" "429 body"
+expect_body "{\"type\":\"${P}rate-limited\",\"status\":429,\"title\":\"Too Many Requests\",\"detail\":\"Too many requests. Retry after 30 seconds.\",\"limit\":10,\"retryAfter\":30,\"requestId\":\"" "429 body"
 ok "an exhausted rate limit answers 429 problem"
 
 request "$BASE/api/v1/nothing"
 expect_status 404 "unknown endpoint"
 expect_header 'Content-Type: application/problem+json' "404 content type"
-expect_body "{\"type\":\"${P}not-found\",\"status\":404,\"title\":\"Not Found\",\"detail\":\"Unknown api endpoint\"}" "404 body"
+expect_body "{\"type\":\"${P}not-found\",\"status\":404,\"title\":\"Not Found\",\"detail\":\"Unknown api endpoint\",\"requestId\":\"" "404 body"
 ok "an unknown endpoint answers 404 problem"
 
 request "$BASE/api/v1/openapi"
@@ -67,7 +67,7 @@ ok "the OpenAPI spec documents errors with the ProblemDetails schema"
 APP_ENV=production serve 8092
 request -X POST -d 'product=crash&quantity=1' "$BASE/api/v1/orders"
 expect_status 500 "production exception"
-expect_body "{\"type\":\"${P}internal-error\",\"status\":500,\"title\":\"Internal Server Error\"}" "500 production"
+expect_body "{\"type\":\"${P}internal-error\",\"status\":500,\"title\":\"Internal Server Error\",\"requestId\":\"" "500 production"
 if [[ "$BODY" == *SQLSTATE* ]]; then echo "fail: production leaks the exception message" >&2; exit 1; fi
 ok "production hides the exception message"
 
