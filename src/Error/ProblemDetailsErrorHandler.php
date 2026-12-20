@@ -10,6 +10,7 @@ use Throwable;
 use Tomaj\NetteApi\Authorization\ApiAuthorizationInterface;
 use Tomaj\NetteApi\EndpointInterface;
 use Tomaj\NetteApi\Misc\SafeLog;
+use Tomaj\NetteApi\Observability\CurrentRequestId;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\RateLimit\RateLimitResponse;
 use Tomaj\NetteApi\Response\ProblemDetailsResponse;
@@ -172,6 +173,10 @@ final readonly class ProblemDetailsErrorHandler implements ErrorHandlerInterface
      */
     private function problem(int $status, string $title, string $type, ?string $detail, array $extensions = []): ProblemDetailsResponse
     {
+        $requestId = CurrentRequestId::get();
+        if ($requestId !== null) {
+            $extensions['requestId'] = $requestId;
+        }
         $typeUri = $this->typeBaseUri === null ? ProblemDetails::DEFAULT_TYPE : $this->typeBaseUri . $type;
         return new ProblemDetailsResponse(new ProblemDetails($status, $title, $detail, $typeUri, null, $extensions));
     }

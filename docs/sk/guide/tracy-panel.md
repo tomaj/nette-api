@@ -57,7 +57,7 @@ Volanie z `curl` alebo z inej aplikácie nemá lištu, v ktorej by sa ukázalo. 
 | Rate limit | každá politika, či požiadavku prijala a koľko zostáva |
 | CORS | nastavenie, origin požiadavky a rozhodnutie |
 | Timing | parametre, autorizácia, handler, kontrola výstupu a spolu |
-| Request | URL, hlavičky, query, polia formulára, súbory alebo surové telo |
+| Request | ID požiadavky, URL, hlavičky, query, polia formulára, súbory alebo surové telo |
 | Response | stav, hlavičky a náhľad tela |
 
 Náhľad surového tela a tela odpovede sa ukáže len pre JSON a formulárové dáta, iné formáty sa nedajú maskovať.

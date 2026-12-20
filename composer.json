@@ -47,13 +47,18 @@
         "symfony/console": "^7.4 || ^8.0",
         "middlewares/response-time": "^2.1",
         "nette/security": "^3.2",
-        "tracy/tracy": "^2.10"
+        "tracy/tracy": "^2.10",
+        "promphp/prometheus_client_php": "^2.15",
+        "open-telemetry/api": "^1.14",
+        "open-telemetry/sdk": "^1.20"
     },
     "suggest": {
         "ext-redis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PhpRedisClient",
         "nette/security": "Roles and ACL on endpoints: #[Authorize], AclAuthorization, NetteUserAuthorization and identities from tokens",
+        "open-telemetry/api": "One OpenTelemetry span per request with a child span for each step: api: observability: tracing; the spans are exported by the SDK you configure",
         "phpunit/phpunit": "Testing endpoints without a web server with Testing\\ApiTester and its assertions",
         "predis/predis": "Atomic rate limits (RedisStorage) and idempotency keys (RedisIdempotencyStorage) in Redis with PredisClient, without the redis extension",
+        "promphp/prometheus_client_php": "Request metrics for Prometheus and the protected metrics endpoint: api: observability: metrics",
         "symfony/console": "The api:openapi:export command that writes the OpenAPI spec to a file or checks it against a snapshot",
         "symfony/yaml": "YAML output of OpenApiHandler and of api:openapi:export",
         "tracy/tracy": "The debug panel of API requests, the Debugger output configurator and error logs in Tracy files instead of error_log"
@@ -93,7 +98,8 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "infection/extension-installer": true
+            "infection/extension-installer": true,
+            "php-http/discovery": false
         }
     }
 }

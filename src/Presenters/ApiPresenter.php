@@ -48,7 +48,14 @@ use Tomaj\NetteApi\Misc\CorsOriginCallback;
 use Tomaj\NetteApi\Misc\CorsOriginPolicy;
 use Tomaj\NetteApi\Misc\CorsOriginValidatorInterface;
 use Tomaj\NetteApi\Misc\IpDetectorInterface;
+use Tomaj\NetteApi\Misc\SafeLog;
 use Tomaj\NetteApi\Misc\TypeHelper;
+use Tomaj\NetteApi\Observability\CurrentRequestId;
+use Tomaj\NetteApi\Observability\MetricsCollectorInterface;
+use Tomaj\NetteApi\Observability\Observation;
+use Tomaj\NetteApi\Observability\RequestIdResolver;
+use Tomaj\NetteApi\Observability\RequestTracerInterface;
+use Tomaj\NetteApi\Observability\StepMiddleware;
 use Tomaj\NetteApi\Output\Configurator\ConfiguratorInterface;
 use Tomaj\NetteApi\Input\RequestInput;
 use Tomaj\NetteApi\Params\PathValues;
@@ -120,6 +127,12 @@ final class ApiPresenter implements IPresenter
     private ?ApiPanel $debugPanel = null;
 
     private ?CachingConfig $caching = null;
+
+    private ?RequestIdResolver $requestIds = null;
+
+    private ?MetricsCollectorInterface $metrics = null;
+
+    private ?RequestTracerInterface $tracer = null;
 
     /** @var list<MiddlewareInterface> */
     private array $middlewares = [];
@@ -331,6 +344,31 @@ final class ApiPresenter implements IPresenter
     }
 
     /**
+     * The header the request ID is read from and sent in, X-Request-Id by default; api.observability.requestId.header in neon.
+     * A valid traceparent header and a new UUIDv7 are the other sources of the ID, in this order.
+     */
+    public function setRequestIdResolver(RequestIdResolver $resolver): void
+    {
+        $this->requestIds = $resolver;
+    }
+
+    /**
+     * Receives a record of every request after it was answered; api.observability.metrics in neon
+     */
+    public function setMetricsCollector(MetricsCollectorInterface $metrics): void
+    {
+        $this->metrics = $metrics;
+    }
+
+    /**
+     * Starts a span for every request, with a child span for each step of the pipeline; api.observability.tracing in neon
+     */
+    public function setRequestTracer(RequestTracerInterface $tracer): void
+    {
+        $this->tracer = $tracer;
+    }
+
+    /**
      * For Testing\ApiTester: the status and the headers go to $response in place of the Nette response, which sends them
      * with header(), and $endpoint sees the endpoint of the request and returns the one that runs
      *
@@ -403,20 +441,74 @@ final class ApiPresenter implements IPresenter
             ->withAttribute(RequestAttributes::STARTED, microtime(true))
             ->withAttribute(RequestAttributes::IP, $ip);
 
-        $trace = $this->debugPanel?->start($psrRequest, $this->logMasking(), $this->apiDecider->getAuthorizations(...));
-        if ($trace !== null) {
-            $psrRequest = $psrRequest->withAttribute(RequestAttributes::TRACE, $trace);
+        $requestIds = $this->requestIds ??= new RequestIdResolver();
+        $requestId = $requestIds->resolve($psrRequest);
+        $psrRequest = $psrRequest->withAttribute(RequestAttributes::REQUEST_ID, $requestId);
+        // the error handlers and the log of the library have no request, they read the ID from here; it stays until the
+        // metrics and the trace are finished, because their failures are logged too
+        CurrentRequestId::set($requestId);
+        try {
+            $observation = $this->observe($psrRequest, $requestId);
+            if ($observation !== null) {
+                $psrRequest = $psrRequest->withAttribute(RequestAttributes::OBSERVATION, $observation);
+            }
+
+            $trace = $this->debugPanel?->start($psrRequest, $this->logMasking(), $this->apiDecider->getAuthorizations(...));
+            if ($trace !== null) {
+                $psrRequest = $psrRequest->withAttribute(RequestAttributes::TRACE, $trace);
+            }
+
+            try {
+                $psrResponse = $this->pipeline($request)->handle($psrRequest);
+            } catch (\Throwable $throwable) {
+                // nobody answers this one, Nette does: its error page is a 500 that the metrics and the trace have to know
+                $observation?->failed($throwable);
+                $observation?->finish(Response::S500_INTERNAL_SERVER_ERROR);
+                throw $throwable;
+            }
+            $psrResponse = $psrResponse->withHeader($requestIds->header(), $requestId);
+
+            // output to nette
+            $output = $this->recording ?? $this->response;
+            $output->setCode($psrResponse->getStatusCode());
+            $result = $bridge->toNette($psrResponse, $output);
+            $trace?->finish($psrResponse, $output->getHeaders(), $result);
+            $observation?->finish($psrResponse->getStatusCode());
+
+            return $result;
+        } finally {
+            CurrentRequestId::set(null);
+        }
+    }
+
+    /**
+     * A stage is a step up to the call of the next one; the stages that log or answer after the call have no step of their own
+     *
+     * @param non-empty-string $name
+     */
+    private function step(string $name, MiddlewareInterface $stage): MiddlewareInterface
+    {
+        return $this->metrics !== null || $this->tracer !== null ? new StepMiddleware($name, $stage) : $stage;
+    }
+
+    /**
+     * Null when neither metrics nor traces are on, so a request without them pays nothing. A tracer that fails
+     * leaves the request without a span.
+     */
+    private function observe(ServerRequestInterface $request, string $requestId): ?Observation
+    {
+        if ($this->metrics === null && $this->tracer === null) {
+            return null;
         }
 
-        $psrResponse = $this->pipeline($request)->handle($psrRequest);
+        $span = null;
+        try {
+            $span = $this->tracer?->start($request, $requestId);
+        } catch (\Throwable $throwable) {
+            SafeLog::write($throwable, SafeLog::EXCEPTION, context: 'The trace of the request failed to start: ');
+        }
 
-        // output to nette
-        $output = $this->recording ?? $this->response;
-        $output->setCode($psrResponse->getStatusCode());
-        $result = $bridge->toNette($psrResponse, $output);
-        $trace?->finish($psrResponse, $output->getHeaders(), $result);
-
-        return $result;
+        return new Observation($request, $requestId, $this->metrics, $span);
     }
 
     /**
@@ -440,10 +532,10 @@ final class ApiPresenter implements IPresenter
     private function pipeline(Request $request): RequestHandlerInterface
     {
         $stages = [
-            new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::BeforeAuthorization),
-            new ParamsMiddleware(),
-            new AuthorizationMiddleware($this->errorHandler),
-            new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::AfterAuthorization),
+            $this->step('rate_limit', new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::BeforeAuthorization)),
+            $this->step('params', new ParamsMiddleware()),
+            $this->step('authorization', new AuthorizationMiddleware($this->errorHandler)),
+            $this->step('rate_limit', new RateLimitMiddleware($this->errorHandler, stage: RateLimitStage::AfterAuthorization)),
             new InputErrorMiddleware($this->errorHandler),
             new LoggingMiddleware(
                 fn (): ?ApiLoggerInterface => $this->context->findByType(ApiLoggerInterface::class) ? $this->context->getByType(ApiLoggerInterface::class) : null,
@@ -452,12 +544,12 @@ final class ApiPresenter implements IPresenter
                 fn (): IpDetectorInterface => $this->context->getByType(IpDetectorInterface::class),
             ),
             // around the conditional request: the response it keeps has the Cache-Control of api: caching:, as it is sent
-            new IdempotencyMiddleware(
+            $this->step('idempotency', new IdempotencyMiddleware(
                 $this->errorHandler,
                 $this->idempotencyStorage ?? fn (): ?IdempotencyStorageInterface => $this->context->getByType(IdempotencyStorageInterface::class, false),
-            ),
+            )),
             // inside the log, so it has the status that is sent
-            new ConditionalRequestMiddleware($this->errorHandler, $this->caching ?? new CachingConfig()),
+            $this->step('conditional_request', new ConditionalRequestMiddleware($this->errorHandler, $this->caching ?? new CachingConfig())),
         ];
 
         $lookup = new EndpointLookup(
@@ -465,12 +557,13 @@ final class ApiPresenter implements IPresenter
                 $api = $this->getApi($request);
                 $api = $this->endpoint === null ? $api : ($this->endpoint)($api);
                 RequestTrace::of($psrRequest)?->endpoint($api, $this->apiDecider->getEndpoints(...));
+                Observation::of($psrRequest)?->route($api);
                 return $api;
             },
             $this->middlewares,
             $this->apiDecider->getVersionMiddlewares(...),
             $stages,
-            new DeprecationMiddleware($this->errorHandler, $this->goneAfterSunset, $this->clock),
+            $this->step('deprecation', new DeprecationMiddleware($this->errorHandler, $this->goneAfterSunset, $this->clock)),
             new ApiRequestHandler($this->errorHandler, $this->outputConfigurator),
         );
 

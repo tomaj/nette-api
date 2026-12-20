@@ -86,7 +86,7 @@ final class WithoutTracyTest extends TestCase
         $this->assertSame(['status' => 'error', 'message' => 'Internal server error'], $response->getPayload());
         $this->assertFalse($configurator->validateSchema());
         $log = (string) file_get_contents($this->log);
-        $this->assertStringContainsString('exception: RuntimeException: database is down', $log);
+        $this->assertMatchesRegularExpression('~exception: \[request [0-9a-f-]{36}\] RuntimeException: database is down~', $log);
     }
 
     public function testBothErrorHandlersLogTheOutputErrors(): void

@@ -99,6 +99,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `RateLimit\Key\RateLimitKeyInterface`, `IpKey`, `IdentityKey`, `EndpointKey`, `CompositeKey`, `RateLimitKeys` | whose quota a request uses (4.0.0) | [Rate limiting](/guide/rate-limit) |
 | `RateLimit\Interval`, `SystemClock`, `Authorization\AuthorizationIdentityInterface` | interval parsing, the clock of the limiters and the identity of a caller (4.0.0) | [Rate limiting](/guide/rate-limit) |
 | `Idempotency\IdempotencyPolicy`, `IdempotencyStorageInterface`, `IdempotencyRecord`, `StoredResponse`, `IdempotencyStorageException`, `Storage\NetteCacheIdempotencyStorage`, `RedisIdempotencyStorage`, `InMemoryIdempotencyStorage` | how an endpoint answers a repeated `Idempotency-Key`, and where the first responses are kept (4.0.0) | [Idempotency keys](/guide/idempotency) |
+| `Observability\MetricsCollectorInterface`, `InMemoryMetricsCollector`, `RequestMetrics`, `RequestIdResolver`, `RequestTracerInterface`, `RequestSpanInterface`, `OpenTelemetry\OpenTelemetryTracer`, `Prometheus\PrometheusMetricsCollector`, `MetricsHandler`, `MetricsResponse` | request IDs, the metrics collector with its Prometheus adapter and the endpoint that serves them, the tracer with its OpenTelemetry adapter (4.0.0) | [Observability](/guide/observability) |
 | `Exception\InvalidTokenException` | thrown by a token repository for a token that is not valid | [Authorization](/guide/authorization#tokens-and-ip-restrictions) |
 | `RateLimit\RateLimitInterface` (deprecated), `LegacyRateLimitAdapter`, `RateLimitResponse` | the 3.x rate limit; `RateLimitInterface` and its adapter are removed in 5.0 | [Rate limiting](/guide/rate-limit) |
 
@@ -119,7 +120,7 @@ The other classes of the `Input` namespace are the machinery behind these (compi
 | `Trace\RequestTrace` | what happened to one request in the pipeline, filled only for the panel (4.0.0) | [Debugging with Tracy](/guide/tracy-panel) |
 | `OpenApi\IdempotencyResponseBuilderInterface` | for an own response builder: the `409`, `422` and `Idempotent-Replayed` of an idempotent endpoint (4.0.0) | [Idempotency keys](/guide/idempotency#openapi) |
 
-The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` and `TestHttpRequest` are `@internal`: they may change in any release and are not listed above.
+The classes `Caching\ETag`, `HttpDate`, `Preconditions`, `Output\CachingHeaders`, `OpenApi\CachingBuilder`, `DI\AttributeDiscovery`, `ConfigSchema`, `EndpointCollector`, `Error\GoneResponse`, `Hint`, `LoggingConfig`, `Misc\CorsOriginCallback`, `CorsOriginPolicy`, `SafeLog`, `TypeHelper`, `Pagination\PaginationLimits`, `Observability\CurrentRequestId`, `Observation`, `StepMiddleware`, `OpenTelemetry\OpenTelemetrySpan`, `Params\SapiInput`, `RateLimit\AutowiredRateLimit`, `Testing\ActingAs`, `RecordingErrorHandler`, `TestContainer` and `TestHttpRequest` are `@internal`: they may change in any release and are not listed above.
 
 ## Middlewares (PSR-15, 4.0.0)
 

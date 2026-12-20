@@ -49,6 +49,16 @@ final class ApiPresenterRateLimitTest extends TestCase
     /** @var array<string, mixed> */
     private array $server;
 
+    /**
+     * The headers sent since $before, without the X-Request-Id that every response has; tests/Observability owns it
+     *
+     * @return list<string>
+     */
+    private static function headersSince(int $before): array
+    {
+        return array_values(array_filter(array_slice(xdebug_get_headers(), $before), static fn (string $header): bool => !str_starts_with($header, 'X-Request-Id:')));
+    }
+
     protected function setUp(): void
     {
         $this->server = $_SERVER;
@@ -93,7 +103,7 @@ final class ApiPresenterRateLimitTest extends TestCase
         $before = count(xdebug_get_headers());
         $result = $presenter->run(new Request('Api:Api:default', 'GET', ['version' => '1', 'package' => 'test', 'apiAction' => 'api']));
         $headers = array_values(array_filter(
-            array_slice(xdebug_get_headers(), $before),
+            self::headersSince($before),
             fn(string $header): bool => preg_match('~^(RateLimit|Retry-After)~i', $header) === 1,
         ));
         return [$result, $headers];
@@ -123,7 +133,9 @@ final class ApiPresenterRateLimitTest extends TestCase
         [$result] = $this->call($presenter);
         $this->assertInstanceOf(ProblemDetailsResponse::class, $result);
         $this->assertSame(429, $result->getCode());
-        $this->assertSame(['limit' => 1, 'retryAfter' => 60], $result->getProblem()->extensions);
+        $extensions = $result->getProblem()->extensions;
+        unset($extensions['requestId']);
+        $this->assertSame(['limit' => 1, 'retryAfter' => 60], $extensions);
     }
 
     public function testBeforeAndAfterAuthorization(): void

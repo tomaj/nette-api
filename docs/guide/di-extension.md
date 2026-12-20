@@ -345,6 +345,17 @@ api:
 		originValidator: null  # Class | Class(args) | @service implementing CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | map of headers
+	observability:
+		requestId:
+			header: X-Request-Id   # the header of the request and the response
+		metrics:
+			collector: null    # prometheus | Class | Class(args) | @service
+			registry: null     # @service, a CollectorRegistry; only with prometheus
+			namespace: nette_api   # only with prometheus
+			endpoint: null     # {authorization, version: 1, package: metrics, action}, only with prometheus
+		tracing:
+			tracer: null       # opentelemetry | Class | Class(args) | @service
+			provider: null     # @service, a TracerProviderInterface; only with opentelemetry
 	debug:
 		panel: null            # true | false, default %debugMode%
 		bodyPreview: 4096      # bytes or "4 kB", 0 shows no body

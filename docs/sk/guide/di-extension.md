@@ -345,6 +345,17 @@ api:
 		originValidator: null  # Trieda | Trieda(args) | @sluzba s CorsOriginValidatorInterface
 		allowCredentials: false
 		preflight: false       # true | mapa hlavičiek
+	observability:
+		requestId:
+			header: X-Request-Id   # hlavička požiadavky aj odpovede
+		metrics:
+			collector: null    # prometheus | Class | Class(args) | @service
+			registry: null     # @service, CollectorRegistry; len s prometheus
+			namespace: nette_api   # len s prometheus
+			endpoint: null     # {authorization, version: 1, package: metrics, action}, len s prometheus
+		tracing:
+			tracer: null       # opentelemetry | Class | Class(args) | @service
+			provider: null     # @service, TracerProviderInterface; len s opentelemetry
 	debug:
 		panel: null            # true | false, predvolene %debugMode%
 		bodyPreview: 4096      # bajty alebo "4 kB", 0 telo neukáže

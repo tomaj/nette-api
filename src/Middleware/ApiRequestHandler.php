@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
+use Tomaj\NetteApi\Observability\Observation;
 use Tomaj\NetteApi\Trace\RequestTrace;
 use Tomaj\NetteApi\Api;
 use Tomaj\NetteApi\Caching\Preconditions;
@@ -51,6 +52,9 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         $bridge = HttpBridge::of($request);
 
         if ($input instanceof Throwable) {
+            if (!$input instanceof UnsupportedMediaTypeException) {
+                Observation::of($request)?->failed($input);
+            }
             return $bridge->response($input instanceof UnsupportedMediaTypeException
                 ? $this->errorHandler->handleUnsupportedMediaType($input->getMessage())
                 : $this->errorHandler->handle($input, $params));
@@ -64,7 +68,9 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
         }
 
         $trace = RequestTrace::of($request);
+        $observation = Observation::of($request);
         $trace?->start('handler');
+        $observation?->startStep('handler');
         try {
             try {
                 if ($handler instanceof PsrHandlerInterface) {
@@ -76,8 +82,10 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
                     : $handler->handle($params);
             } finally {
                 $trace?->stop('handler');
+                $observation?->endStep('handler');
             }
             $trace?->start('output');
+            $observation?->startStep('output');
 
             // the answers of notModified() and preconditionFailed() are not outputs of the handler
             if ($response instanceof PreconditionFailedResponse) {
@@ -113,9 +121,11 @@ final readonly class ApiRequestHandler implements RequestHandlerInterface
             return $bridge->response($this->errorHandler->handleInputParams([$exception->getParam() => [$exception->getMessage()]]));
         } catch (Throwable $throwable) {
             $trace?->failed($throwable);
+            $observation?->failed($throwable);
             return $bridge->response($this->errorHandler->handle($throwable, $params));
         } finally {
             $trace?->stop('output');
+            $observation?->endStep('output');
         }
     }
 }

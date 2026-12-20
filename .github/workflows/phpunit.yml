@@ -85,7 +85,7 @@ jobs:
 
   without-tracy:
     runs-on: ubuntu-latest
-    name: PHPunit without Tracy
+    name: PHPunit without the optional packages
 
     services:
       # RedisStorage and the Redis clients are tested against a real Redis
@@ -106,9 +106,9 @@ jobs:
           coverage: xdebug
           extensions: redis
 
-      # tracy/tracy is only suggested: the library has to work without it
-      - name: Composer update without tracy/tracy
-        run: composer remove --dev tracy/tracy --no-progress --no-interaction
+      # tracy/tracy, promphp/prometheus_client_php and open-telemetry are only suggested: the library has to work without them
+      - name: Composer update without the optional packages
+        run: composer remove --dev tracy/tracy promphp/prometheus_client_php open-telemetry/api open-telemetry/sdk --no-progress --no-interaction
 
       - name: PHPunit
         run: vendor/bin/phpunit --no-coverage

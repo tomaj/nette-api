@@ -240,7 +240,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
             {
                 return $type === ApiLoggerInterface::class
                     ? new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             return true;
                         }
@@ -268,6 +268,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
             Debugger::setLogger($previous);
         }
         $this->assertSame(200, $presenter->response->getCode());
+        // a logger that is not the file logger of Tracy gets the exception once (issue #204)
         $this->assertSame([[$error, ILogger::EXCEPTION]], $tracy->logged);
     }
 
@@ -287,7 +288,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
             {
                 return $type === ApiLoggerInterface::class
                     ? new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             throw new \RuntimeException('the log is down');
                         }
@@ -443,7 +444,7 @@ final class ApiPresenterIpDetectorTest extends TestCase
                 return match ($type) {
                     IpDetectorInterface::class => $this->detector,
                     ApiLoggerInterface::class => new class implements ApiLoggerInterface {
-                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+                        public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
                         {
                             TestCase::assertSame('1.2.3.4', $requestIp);
                             TestCase::assertLessThan(60_000, $responseTime, 'the time of the request in ms');

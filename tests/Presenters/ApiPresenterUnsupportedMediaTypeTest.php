@@ -175,7 +175,7 @@ final class ApiPresenterUnsupportedMediaTypeTest extends TestCase
             {
             }
 
-            public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime): bool
+            public function log(int $responseCode, string $requestMethod, string $requestHeader, string $requestUri, string $requestIp, string $requestAgent, int $responseTime, string $requestId): bool
             {
                 $this->test->logged[] = $responseCode;
                 return true;

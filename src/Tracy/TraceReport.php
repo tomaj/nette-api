@@ -19,6 +19,7 @@ use Tomaj\NetteApi\Logger\LogValueMasker;
 use Tomaj\NetteApi\Psr\PsrApiResponse;
 use Tomaj\NetteApi\Response\JsonApiResponse;
 use Tomaj\NetteApi\Response\NotModifiedResponse;
+use Tomaj\NetteApi\Middleware\RequestAttributes;
 use Tomaj\NetteApi\Trace\RequestTrace;
 
 /**
@@ -175,6 +176,10 @@ final class TraceReport
     {
         $request = $this->trace->request;
         $rows = [['URL', $request->getMethod() . ' ' . $this->uri()]];
+        $requestId = $request->getAttribute(RequestAttributes::REQUEST_ID);
+        if (is_string($requestId) && $requestId !== '') {
+            $rows[] = ['Request ID', $requestId];
+        }
         foreach ($request->getHeaders() as $name => $values) {
             $name = (string) $name;
             $value = $this->masking->header($name, implode(', ', $values), $this->authHeaders, $this->authCookies);

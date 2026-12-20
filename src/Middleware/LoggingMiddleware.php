@@ -92,6 +92,7 @@ final readonly class LoggingMiddleware implements MiddlewareInterface
 
         $attribute = $request->getAttribute(RequestAttributes::IP);
         $ip = $attribute instanceof \Closure ? $attribute() : null;
+        $requestId = $request->getAttribute(RequestAttributes::REQUEST_ID);
         $logger->log(
             $code,
             $request->getMethod(),
@@ -100,6 +101,7 @@ final readonly class LoggingMiddleware implements MiddlewareInterface
             is_string($ip) ? $ip : ($this->ipDetector)()->getRequestIp(),
             $request->getHeaderLine('User-Agent'),
             (int) ($elapsed * self::TO_MILLISECONDS),
+            is_string($requestId) ? $requestId : '',
         );
     }
 }

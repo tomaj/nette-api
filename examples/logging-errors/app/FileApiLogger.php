@@ -23,7 +23,8 @@ final class FileApiLogger implements ApiLoggerInterface
         string $requestUri,
         string $requestIp,
         string $requestAgent,
-        int $responseTime
+        int $responseTime,
+        string $requestId,
     ): bool {
         $headers = [];
         foreach (explode(PHP_EOL, trim($requestHeader)) as $line) {
@@ -38,6 +39,7 @@ final class FileApiLogger implements ApiLoggerInterface
             'ip' => $requestIp,
             'agent' => $requestAgent,
             'time_ms' => $responseTime,
+            'request_id' => $requestId,
             'headers' => $headers,
         ], JSON_UNESCAPED_SLASHES);
 

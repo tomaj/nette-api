@@ -1,6 +1,6 @@
 ---
 title: Examples
-description: 'Twenty-five runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, ETag, authorization, roles and ACL, rate limit, idempotency, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints, OpenAPI snapshot, client generation, PSR-15 middlewares, endpoint deprecation, Tracy panel.'
+description: 'Twenty-six runnable Nette API projects tested in CI: params, typed input, JSON body, uploads, pagination, ETag, authorization, roles and ACL, rate limit, idempotency, CORS, versions, OpenAPI, logging, testing, DI extension, attribute endpoints, OpenAPI snapshot, client generation, PSR-15 middlewares, endpoint deprecation, Tracy panel, request IDs, metrics and tracing.'
 ---
 
 # Examples
@@ -16,7 +16,7 @@ composer install
 
 ## Library version
 
-Eight examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Seventeen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [Idempotency](/examples/idempotency), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation), [Pagination](/examples/pagination), [Testing](/examples/testing) and [Tracy panel](/examples/tracy-panel). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
+Eight examples require `tomaj/nette-api` `^3.6` and PHP 8.3 or newer, so `composer install` gets the latest 3.x release; some of them use features added in 3.6.0. Eighteen examples need 4.0, which is not released yet: [Typed input](/examples/typed-input), [OpenAPI snapshot](/examples/openapi-snapshot), [Client generation](/examples/client-generation), [Authorization and rate limit](/examples/auth), [Logging and errors](/examples/logging-errors), [Problem Details](/examples/problem-details), [DI extension](/examples/di-extension), [Attribute endpoints](/examples/attributes), [Rate limit](/examples/rate-limit), [Idempotency](/examples/idempotency), [ETag](/examples/etag), [PSR-15 middlewares](/examples/psr15-middlewares), [Nette Security roles and ACL](/examples/nette-security-acl), [Deprecation](/examples/deprecation), [Pagination](/examples/pagination), [Testing](/examples/testing), [Tracy panel](/examples/tracy-panel) and [Request IDs, metrics and tracing](/examples/observability). They require `^4.0` and PHP 8.4 or newer, and the e2e script in CI runs them against this checkout.
 
 To run an example against your local checkout, as CI does, use `examples/ci/example.sh hello-world` from the repository root.
 
@@ -45,6 +45,7 @@ To run an example against your local checkout, as CI does, use `examples/ci/exam
   { title: 'Deprecation', text: 'Deprecation, Sunset and Link headers on every response of an endpoint that ends, and 410 Gone after the sunset (needs 4.0).', link: '/examples/deprecation' },
   { title: 'Nette Security roles and ACL', text: '#[Authorize] with the roles and the ACL of nette/security, an identity from a token, 401 and 403 (needs 4.0).', link: '/examples/nette-security-acl' },
   { title: 'Tracy panel', text: 'The API panel of the Tracy Bar for a match, a refused token, wrong input and an unknown endpoint (needs 4.0).', link: '/examples/tracy-panel' },
+  { title: 'Request IDs, metrics and tracing', text: 'X-Request-Id and traceparent, Prometheus metrics behind a token and OpenTelemetry spans (needs 4.0).', link: '/examples/observability' },
   { title: 'Testing', text: 'PHPUnit tests that call the endpoint through ApiTester (needs 4.0).', link: '/examples/testing' },
 ]" />
 

@@ -78,7 +78,7 @@ The `params()` tab is the [hello world example](/examples/hello-world), which ru
 <LinkCards :items="[
   { title: 'Getting started', text: 'Install the library, add a route and your first endpoint.', link: '/guide/getting-started' },
   { title: 'Architecture', text: 'What happens to a request, step by step.', link: '/guide/architecture' },
-  { title: 'Examples', text: 'Twenty-five runnable projects, tested on every push.', link: '/examples/' },
+  { title: 'Examples', text: 'Twenty-six runnable projects, tested on every push.', link: '/examples/' },
   { title: 'Reference', text: 'Every class and interface.', link: '/api/reference' },
 ]" />
 

@@ -54,7 +54,7 @@ Keep only one error handler service: with two, Nette DI cannot autowire `ErrorHa
 | exception in `authorized()`, `handleAuthorizationException()` | `500` | `internal-error` | the message, only with error details on | |
 | output does not match, `handleSchema()` | `500` | `invalid-output` | none | `outputErrors`, only with error details on |
 
-The `type` is `typeBaseUri` followed by the slug. Every exception is logged to Tracy, or to PHP's `error_log` without `tracy/tracy`.
+The `type` is `typeBaseUri` followed by the slug. Every exception is logged to Tracy, or to PHP's `error_log` without `tracy/tracy`. Every problem has a `requestId` member with the [request ID](/guide/observability), the same as the `X-Request-Id` header of the response.
 
 Validation errors are a list of `{"parameter": ..., "detail": ...}` and are sent in production too, because the client needs them to fix the request. Exception messages and output schema errors are sent only when `showErrorDetail()` is true. Output schema errors go to `outputErrors`, one list per declared output, so `errors` always has the shape above.
 

@@ -94,6 +94,8 @@ final class SecurityExtensionTest extends TestCase
         self::assertInstanceOf(JsonApiResponse::class, $response);
         $payload = $response instanceof ProblemDetailsResponse ? $response->getProblem()->toArray() : $response->getPayload();
         self::assertIsArray($payload);
+        // the request ID differs on every call; tests/Observability owns it
+        unset($payload['requestId']);
         return [$response->getCode(), $payload];
     }
 

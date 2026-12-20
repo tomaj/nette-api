@@ -183,7 +183,10 @@ final class ApiPresenterTest extends TestCase
         $presenter = $this->presenter(new ApiDecider($this->container), new ProblemDetailsErrorHandler(new StaticConfigurator(false)));
         $result = $presenter->run($this->request('missing'));
         $this->assertInstanceOf(ProblemDetailsResponse::class, $result);
-        $this->assertSame(['type' => 'about:blank', 'status' => 404, 'title' => 'Not Found', 'detail' => 'Unknown api endpoint'], $result->getProblem()->toArray());
+        $problem = $result->getProblem()->toArray();
+        $this->assertMatchesRegularExpression('~^[0-9a-f-]{36}$~', $problem['requestId']);
+        unset($problem['requestId']);
+        $this->assertSame(['type' => 'about:blank', 'status' => 404, 'title' => 'Not Found', 'detail' => 'Unknown api endpoint'], $problem);
         $this->assertSame(404, $presenter->response->getCode());
     }
 
@@ -197,7 +200,10 @@ final class ApiPresenterTest extends TestCase
         $this->assertInstanceOf(ProblemDetailsResponse::class, $result);
         $this->assertSame(429, $result->getCode());
         $this->assertSame(429, $presenter->response->getCode());
-        $this->assertSame(['limit' => 10, 'retryAfter' => 60], $result->getProblem()->extensions);
+        $extensions = $result->getProblem()->extensions;
+        $this->assertMatchesRegularExpression('~^[0-9a-f-]{36}$~', $extensions['requestId']);
+        unset($extensions['requestId']);
+        $this->assertSame(['limit' => 10, 'retryAfter' => 60], $extensions);
 
         $result = $this->presenter($apiDecider)->run($this->request());
         $this->assertInstanceOf(JsonApiResponse::class, $result);

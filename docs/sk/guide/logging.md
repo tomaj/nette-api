@@ -23,7 +23,8 @@ public function log(
     string $requestUri,
     string $requestIp,
     string $requestAgent,
-    int $responseTime
+    int $responseTime,
+    string $requestId
 ): bool;
 ```
 
@@ -34,6 +35,7 @@ public function log(
 | `$requestUri` | `REQUEST_URI` aj s query stringom, [zamaskované](#maskovanie) |
 | `$requestIp` | zo služby `IpDetectorInterface`, ktorá musí existovať |
 | `$responseTime` | milisekundy |
+| `$requestId` | [ID požiadavky](/sk/guide/observability), vždy neprázdne pri požiadavke cez `ApiPresenter` |
 
 ## Príklad
 
