@@ -5,7 +5,7 @@ description: Which Nette API release this documentation describes, how “Since 
 
 # Versions of this documentation
 
-This site describes **3.x**, the current release line; the latest release is 3.6.0. Install it with `composer require tomaj/nette-api`. It needs PHP 8.3 or newer.
+This site describes **3.x**, the current release line; the latest release is 3.8.0. Install it with `composer require tomaj/nette-api`. It needs PHP 8.3 or newer.
 
 <Diagram name="versioning-1" alt="Today 3.x is at the root; when 4.x ships it takes the root and 3.x moves to /3.x/" />
 

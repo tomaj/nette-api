@@ -3,9 +3,27 @@ All notable changes to this project will be documented in this file.
 Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## [Unreleased][unreleased]
+
+## 3.8.0 - 2026-12-30
+
+**Behind a reverse proxy or a load balancer, list it in `http: proxy:` before you update.** Otherwise every caller has the proxy's address. A token limited to the proxy's own address (`127.0.0.1` behind a local nginx, a range of your load balancer) then works for every caller who has it.
+
+```neon
+http:
+	proxy: 10.0.0.0/8 # the addresses of your proxies
+```
+
+The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: some `nette/http` versions read it first, and a caller can write it.
+
+### Security
+* `IpDetector` no longer takes the address from the `Client-IP` and `X-Forwarded-For` headers that any caller can send, so they can no longer pass a token's IP restriction. It uses `Nette\Http\IRequest::getRemoteAddress()`, which trusts forwarded headers only from the proxies in `http: proxy:`. `Client-IP` is not read at all.
+
+### Changed
+* The address in logs and in everything else that uses `IpDetectorInterface` changes the same way.
+* The default content type of the YAML document from `OpenApiHandler` is now `application/yaml`.
+
 ### Added
-* OpenApiHandler now sets the `Content-Type` header to `application/yaml` for YAML responses.
-* TextApiResponse now accepts a third parameter for the content type.
+* `TextApiResponse` accepts a third parameter for the content type.
 
 ## 3.7.0 - 2026-11-07
 

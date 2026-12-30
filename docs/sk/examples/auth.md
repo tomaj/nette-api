@@ -28,7 +28,7 @@ description: 'Spustiteľný príklad Nette API: bearer token, hlavička X-API-Ke
 
 <<< @/../examples/auth/app/RemoteAddrIpDetector.php
 
-Vstavaný `IpDetector` dôveruje hlavičkám klienta. Tento číta len `REMOTE_ADDR`. Pozrite si [Autorizáciu](/sk/guide/authorization#tokeny-a-obmedzenie-ip).
+Vstavaný `IpDetector` pred verziou 3.8.0 dôveroval hlavičkám klienta. Tento číta len `REMOTE_ADDR`. Pozrite si [Autorizáciu](/sk/guide/authorization#tokeny-a-obmedzenie-ip).
 
 ## HTTP Basic
 

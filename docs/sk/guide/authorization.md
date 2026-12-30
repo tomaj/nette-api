@@ -40,8 +40,20 @@ Tokenové triedy zdieľajú `TokenAuthorization`: token musí byť platný v rep
 
 V reálnej aplikácii implementujte `TokenRepositoryInterface` nad vašou databázou.
 
+Od verzie 3.8.0 berie vstavaný `IpDetector` adresu klienta z `Nette\Http\IRequest::getRemoteAddress()`, takže `Client-IP` ani `X-Forwarded-For` od klienta obmedzením neprejdú. Staršie vydania dôverovali obom.
+
+::: warning Za reverznou proxy alebo load balancerom
+Uveďte ju v `http: proxy:`, inak má každý klient adresu proxy a token obmedzený na túto adresu funguje každému klientovi, ktorý ho má:
+
+```neon
+http:
+	proxy: 10.0.0.0/8 # adresy vašich proxy
+```
+
+Proxy musí nastaviť `X-Forwarded-For` a odstrániť každú hlavičku `Forwarded`, ktorú nenastavuje sama: niektoré verzie `nette/http` ju čítajú ako prvú a klient ju môže napísať.
+:::
+
 ::: warning Známe obmedzenia v 3.x
-- **Detekciu IP sa dá podvrhnúť.** Vstavaný `IpDetector` uprednostňuje hlavičky `Client-IP` a `X-Forwarded-For`, ktoré môže poslať ktorýkoľvek klient. Používajte ho len za proxy, ktorá ich prepisuje, alebo vlastný detektor ako `RemoteAddrIpDetector` z [príkladu autorizácie](/sk/examples/auth).
 - **Počíta sa len prvý rozsah.** V zozname kontrola skončí pri prvej položke s `/`, takže `10.0.0.0/8, 192.168.0.0/16` sa s druhým rozsahom nikdy nezhoduje. Dajte rozsah na koniec, alebo jeden rozsah na token.
 - **Číselné tokeny sa nikdy nezhodujú** v `StaticTokenRepository`: PHP zmení kľúč ako `'12345'` na celé číslo, ktoré sa s reťazcovým tokenom nikdy nerovná. Používajte kľúče s písmenom.
 - **BasicAuthentication číta meno z URL požiadavky**, ktorú `nette/http` 3.2 a novší nechá prázdnu, takže tam nikdy neprejde. Príklad obsahuje `BasicCredentialsAuthorization`, ktorý číta hlavičku `Authorization`.
