@@ -47,10 +47,10 @@ List it in `http: proxy:`, otherwise every client has the address of the proxy, 
 
 ```neon
 http:
-    proxy: 10.0.0.0/8 # the addresses of your proxies
+	proxy: 10.0.0.0/8 # the addresses of your proxies
 ```
 
-The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: Nette reads `Forwarded` too, and a client can write it.
+The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: some `nette/http` versions read it first, and a client can write it.
 :::
 
 ::: warning Known limits in 3.x

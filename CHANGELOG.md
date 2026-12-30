@@ -10,10 +10,10 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
 
 ```neon
 http:
-    proxy: 10.0.0.0/8 # the addresses of your proxies
+	proxy: 10.0.0.0/8 # the addresses of your proxies
 ```
 
-The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: Nette reads `Forwarded` too, and a caller can write it.
+The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: some `nette/http` versions read it first, and a caller can write it.
 
 ### Security
 * `IpDetector` no longer takes the address from the `Client-IP` and `X-Forwarded-For` headers that any caller can send, so they can no longer pass a token's IP restriction. It uses `Nette\Http\IRequest::getRemoteAddress()`, which trusts forwarded headers only from the proxies in `http: proxy:`. `Client-IP` is not read at all.

@@ -133,7 +133,7 @@ Behind a reverse proxy or a load balancer list it, otherwise every client has th
 
 ```neon
 http:
-    proxy: 10.0.0.0/8 # the addresses of your proxies
+	proxy: 10.0.0.0/8 # the addresses of your proxies
 ```
 
 The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself. `Client-IP` is not read at all.

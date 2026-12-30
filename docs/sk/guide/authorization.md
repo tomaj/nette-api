@@ -47,10 +47,10 @@ Uveďte ju v `http: proxy:`, inak má každý klient adresu proxy a token obmedz
 
 ```neon
 http:
-    proxy: 10.0.0.0/8 # adresy vašich proxy
+	proxy: 10.0.0.0/8 # adresy vašich proxy
 ```
 
-Proxy musí nastaviť `X-Forwarded-For` a odstrániť každú hlavičku `Forwarded`, ktorú nenastavuje sama: Nette číta aj `Forwarded` a klient ju môže napísať.
+Proxy musí nastaviť `X-Forwarded-For` a odstrániť každú hlavičku `Forwarded`, ktorú nenastavuje sama: niektoré verzie `nette/http` ju čítajú ako prvú a klient ju môže napísať.
 :::
 
 ::: warning Známe obmedzenia v 3.x
