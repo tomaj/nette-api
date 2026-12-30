@@ -28,7 +28,7 @@ Four endpoints with the same handler, each protected differently.
 
 <<< @/../examples/auth/app/RemoteAddrIpDetector.php
 
-The bundled `IpDetector` trusts client headers. This one reads only `REMOTE_ADDR`. See [Authorization](/guide/authorization#tokens-and-ip-restrictions).
+Before 3.8.0 the bundled `IpDetector` trusted client headers. This one reads only `REMOTE_ADDR`. See [Authorization](/guide/authorization#tokens-and-ip-restrictions).
 
 ## HTTP Basic
 

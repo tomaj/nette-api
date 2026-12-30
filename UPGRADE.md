@@ -123,3 +123,20 @@ With new version of Nette API you can:
 - add description to your API handlers, also you can mark some handlers as deprecated and add tags for them.
 - add description, default value and example for all your input params.
 - add list of possible outputs which are validate before response is sent to user. If output is not valid, error is sent.
+
+## Upgrade from 3.7 to 3.8.0
+
+### IpDetector no longer trusts headers sent by the client
+`IpDetector` takes the address from `Nette\Http\IRequest::getRemoteAddress()` instead of the `Client-IP` and `X-Forwarded-For` headers. Without a proxy you have nothing to do.
+
+Behind a reverse proxy or a load balancer list it, otherwise every client has the address of the proxy, and a token restricted to that address works for every client who has it:
+
+```neon
+http:
+    proxy: 10.0.0.0/8 # the addresses of your proxies
+```
+
+The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself. `Client-IP` is not read at all.
+
+### Content type of the YAML document
+`OpenApiHandler` sends the YAML document as `application/yaml`.

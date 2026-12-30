@@ -40,8 +40,20 @@ The token classes share `TokenAuthorization`: the token must be valid in the rep
 
 For a real app, implement `TokenRepositoryInterface` on top of your database.
 
+Since 3.8.0 the bundled `IpDetector` takes the client address from `Nette\Http\IRequest::getRemoteAddress()`, so `Client-IP` and `X-Forwarded-For` sent by a client cannot pass a restriction. Older releases trusted both.
+
+::: warning Behind a reverse proxy or a load balancer
+List it in `http: proxy:`, otherwise every client has the address of the proxy, and a token restricted to that address works for every client who has it:
+
+```neon
+http:
+    proxy: 10.0.0.0/8 # the addresses of your proxies
+```
+
+The proxy must set `X-Forwarded-For` and remove any `Forwarded` header it does not set itself: Nette reads `Forwarded` too, and a client can write it.
+:::
+
 ::: warning Known limits in 3.x
-- **IP detection can be spoofed.** The bundled `IpDetector` prefers the `Client-IP` and `X-Forwarded-For` headers, which any client can send. Use it only behind a proxy that overwrites them, or use your own detector like `RemoteAddrIpDetector` in the [authorization example](/examples/auth).
 - **Only the first range counts.** In a list, checking stops at the first entry with a `/`, so `10.0.0.0/8, 192.168.0.0/16` never matches the second range. Put the range last, or one range per token.
 - **Numeric tokens never match** in `StaticTokenRepository`: PHP turns a key like `'12345'` into an integer, which is never equal to the string token. Use keys with a letter.
 - **BasicAuthentication reads the user from the request URL**, which `nette/http` 3.2 and newer leaves empty, so it never passes there. The example ships `BasicCredentialsAuthorization`, which reads the `Authorization` header.
